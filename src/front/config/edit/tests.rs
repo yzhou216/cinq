@@ -1,0 +1,127 @@
+// SPDX-FileCopyrightText: 2026 Yiyu Zhou <yiyu@yiyuzhou.io>
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use std::{fs, io};
+
+use tempfile::TempDir;
+
+use super::{keep_audio_device, with_audio_device};
+
+const MADE: &str = "# Settings of cinq\n";
+
+#[test]
+fn new_setting_goes_after_the_comments_and_before_the_tables() {
+    let device = Some("alsa:plughw:CARD=1,DEV=0");
+    let cases = [
+        ("", "audio_device = \"alsa:plughw:CARD=1,DEV=0\"\n"),
+        (
+            MADE,
+            "# Settings of cinq\naudio_device = \"alsa:plughw:CARD=1,DEV=0\"\n",
+        ),
+        (
+            "# Settings of cinq\n\nkeymap = \"vi\" # Booth keys\n[keys]\ngo = \"F5\"\n",
+            "# Settings of cinq\n\naudio_device = \"alsa:plughw:CARD=1,DEV=0\"\nkeymap = \"vi\" # Booth keys\n[keys]\ngo = \"F5\"\n",
+        ),
+        (
+            "# No line break at the end",
+            "# No line break at the end\naudio_device = \"alsa:plughw:CARD=1,DEV=0\"\n",
+        ),
+    ];
+    cases.into_iter().for_each(|(text, expected)| {
+        assert_eq!(
+            with_audio_device(text, device).as_deref(),
+            Ok(expected),
+            "{text:?}"
+        );
+    });
+}
+
+#[test]
+fn setting_there_changes_in_place_or_goes_for_the_default_device() {
+    let text = "keymap = \"vi\"\naudio_device = \"alsa:default\" # House\nready_ahead = 5\n";
+    assert_eq!(
+        with_audio_device(text, Some("alsa:pipewire")).as_deref(),
+        Ok("keymap = \"vi\"\naudio_device = \"alsa:pipewire\" # House\nready_ahead = 5\n")
+    );
+    assert_eq!(
+        with_audio_device(text, None).as_deref(),
+        Ok("keymap = \"vi\"\nready_ahead = 5\n")
+    );
+    assert_eq!(with_audio_device(MADE, None).as_deref(), Ok(MADE));
+}
+
+#[test]
+fn id_with_quotes_stays_one_string() {
+    let id = "coreaudio:Studio \"A\" \\ B";
+    let text = with_audio_device("", Some(id)).expect("empty text is TOML");
+    let read: toml::Table = toml::from_str(&text).expect("the setting is TOML");
+    assert_eq!(read["audio_device"].as_str(), Some(id));
+}
+
+#[test]
+fn file_that_is_not_toml_keeps_no_device() -> io::Result<()> {
+    let home = TempDir::new()?;
+    let file = home.path().join("config.toml");
+    fs::write(&file, "[keys\n")?;
+    let kept = keep_audio_device(&file, Some("alsa:default"));
+    assert_eq!(
+        kept,
+        Err("config.toml cannot keep the audio device: it is not TOML".to_owned())
+    );
+    assert_eq!(fs::read_to_string(&file)?, "[keys\n");
+    Ok(())
+}
+
+#[test]
+fn missing_file_is_made_to_keep_the_device() -> io::Result<()> {
+    let home = TempDir::new()?;
+    let file = home.path().join("cinq").join("config.toml");
+    assert_eq!(keep_audio_device(&file, Some("alsa:default")), Ok(()));
+    assert!(fs::read_to_string(&file)?.ends_with("\naudio_device = \"alsa:default\"\n"));
+    Ok(())
+}
+
+#[test]
+fn new_setting_goes_after_the_byte_order_mark_that_an_editor_wrote() {
+    let device = Some("alsa:default");
+    let cases = [
+        ("\u{feff}", "\u{feff}\naudio_device = \"alsa:default\"\n"),
+        (
+            "\u{feff}# Booth\n",
+            "\u{feff}# Booth\naudio_device = \"alsa:default\"\n",
+        ),
+        (
+            "\u{feff}keymap = \"vi\"\n",
+            "\u{feff}audio_device = \"alsa:default\"\nkeymap = \"vi\"\n",
+        ),
+    ];
+    cases.into_iter().for_each(|(text, expected)| {
+        let kept = with_audio_device(text, device).expect("the text is TOML");
+        assert_eq!(kept, expected, "{text:?}");
+        assert!(toml::from_str::<toml::Table>(&kept).is_ok(), "{kept:?}");
+    });
+}
+
+#[test]
+fn table_named_audio_device_stays_since_it_has_no_line_to_replace() {
+    let cases = [
+        "[audio_device]\ngo = 1\n",
+        "keymap = \"vi\"\n[[audio_device]]\na = 1\n",
+        "audio_device.a = 1\nkeymap = \"vi\"\n",
+    ];
+    cases.into_iter().for_each(|text| {
+        [Some("alsa:default"), None].into_iter().for_each(|device| {
+            assert_eq!(
+                with_audio_device(text, device),
+                Err("audio_device is a table, not an ID".to_owned()),
+                "{text:?}"
+            );
+        });
+    });
+    let inline = "audio_device = { a = 1 }\n";
+    assert_eq!(
+        with_audio_device(inline, Some("alsa:default")).as_deref(),
+        Ok("audio_device = \"alsa:default\"\n")
+    );
+}

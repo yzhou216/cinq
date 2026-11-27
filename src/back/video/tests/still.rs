@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the pictures of picture cues: reading their files, decoding
-//! them onto black, and the video output showing them and making them
-//! ready ahead
-
 use std::{fs, path::PathBuf};
 
 use image::{Rgb, RgbImage, Rgba, RgbaImage};
