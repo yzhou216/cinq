@@ -54,7 +54,7 @@ use iced::{
 };
 
 use crate::{
-    back::{Cue, CueId, CueList, Place, Workspace, audio, loaded, sound},
+    back::{Cue, CueId, CueList, Place, Workspace, audio, fresh, loaded, sound},
     front::{
         App, Message, Setting, Tab,
         app::Held,
@@ -138,7 +138,7 @@ fn on_levels(selected: Option<CueId>) -> App {
 
 fn one_list(cues: Vec<Cue>, selected: Option<CueId>) -> App {
     App {
-        workspace: Workspace::new(vec![CueList::new("Main", cues)]),
+        workspace: fresh(cues),
         selected,
         ..App::default()
     }
