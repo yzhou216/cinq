@@ -11,7 +11,6 @@ fn operator_key_follows_a_rebinding_that_doubles_a_key() {
     assert_eq!(across("D j"), Some((Action::Cut, Action::Next, None)));
     assert_eq!(across("2 D G"), Some((Action::Cut, Action::Last, Some(2))));
     assert_eq!(across("d j"), None);
-    // Key of Copy stays an operator
     assert_eq!(across("y k"), Some((Action::Copy, Action::Previous, None)));
 }
 
@@ -50,4 +49,15 @@ fn a_keymap_of_single_keys_has_no_operator() {
     let outcome = typed_on(&keymap, "Control+x ArrowDown");
     assert_eq!(outcome.across(), None);
     assert_eq!(outcome.action, Some((Action::Next, None)));
+}
+
+#[test]
+fn box_leaves_out_a_motion_that_an_own_binding_takes() {
+    let keymap = Keymap::default().with(Action::Standby, vec![keys("d j")]);
+    let next = following(&keymap, "d");
+    assert!(next.contains(&("j".to_owned(), Action::Standby, None)));
+    assert!(!next.contains(&("j".to_owned(), Action::Next, Some(Action::Cut))));
+    assert!(next.contains(&("ArrowDown".to_owned(), Action::Next, Some(Action::Cut))));
+    let counted = following(&keymap, "d 3");
+    assert!(counted.contains(&("j".to_owned(), Action::Next, Some(Action::Cut))));
 }

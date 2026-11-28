@@ -95,3 +95,30 @@ fn the_key_of_standby_opens_the_tutorial_once_from_the_help_page_and_leaves_it_o
     let (_, repeat) = page(true).typed(enter, true);
     assert_eq!(repeat.units(), 0);
 }
+
+#[test]
+fn holding_the_key_of_help_leaves_the_page_as_it_is() {
+    [Key::Named(Named::F1), Key::Character("?".into())]
+        .into_iter()
+        .for_each(|key| {
+            assert!(!App::default().typed(press(key.clone()), true).0.help);
+            assert!(helping(App::default()).typed(press(key), true).0.help);
+        });
+}
+
+#[test]
+fn holding_the_key_of_open_or_save_opens_one_file_dialog() {
+    ["Control+l", "Control+s", "Control+S"]
+        .into_iter()
+        .for_each(|keys| {
+            let key = sequence(keys)
+                .expect("keys in the tests are valid")
+                .remove(0);
+            // First press builds a file chooser, which rfd builds only on the
+            // main thread on Darwin
+            if !cfg!(target_os = "macos") {
+                assert!(App::default().typed(key, false).1.units() > 0, "{keys}");
+            }
+            assert_eq!(App::default().typed(key, true).1.units(), 0, "{keys}");
+        });
+}
