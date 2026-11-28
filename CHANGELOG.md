@@ -416,6 +416,10 @@ Major changes and improvements in each release of cinq, newest first.
   behind it when cinq warns of a sound that stopped early or an OSC command
   that names no cue.  A thread of its own writes standard error, and cinq
   waits at most two seconds for it as the program ends.
+- The deb, rpm, and Arch packages that Nix builds for riscv64, armv6l, armv7l,
+  and powerpc64le start cinq.  Before, they named the loader of the program
+  with a `*` in it, which no system has, and the packages for powerpc64le
+  looked for the loader in `/lib` rather than `/lib64`.
 
 ## v0.1.7
 
