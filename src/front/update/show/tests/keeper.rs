@@ -2,8 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keeper of unsaved changes, which keeps them in the state
-//! directory until they are gone
+use std::time::Duration;
 
 use super::*;
 
@@ -50,6 +49,23 @@ fn kept_changes_move_along_with_their_show() {
     keeper.settled();
     assert!(!kept.exists());
     assert!(kept_file(directory.path(), Some(Path::new(moved))).exists());
+}
+
+#[test]
+fn saving_over_another_show_takes_away_the_changes_kept_for_that_show() {
+    let (mut keeper, directory) = keeper();
+    let kept = kept_file(directory.path(), Some(Path::new(STORM)));
+    keeper.keep(&renamed(storm(), "Cue").show);
+    let calm = renamed(storm(), "Cue").opened(found(Some(CALM), Some(SHOW), None));
+    let changed = renamed(calm, "Later");
+    keeper.keep(&changed.show);
+    keeper.settled();
+    assert!(kept.exists());
+    let save = saving(&changed, STORM);
+    let saved = changed.saved(save);
+    assert_eq!(keeper.keep(&saved.show), None);
+    keeper.settled();
+    assert!(!kept.exists());
 }
 
 #[test]
@@ -116,4 +132,13 @@ fn reading_kept_changes_waits_for_the_newest_change_sent_before_the_asking() {
     let answer = reader.asked(file);
     drop(release);
     assert_eq!(answer.recv(), Ok(Ok(Some(later.show.text))));
+}
+
+#[test]
+fn waiting_for_a_thread_that_a_slow_disk_holds_ends_at_the_limit() {
+    let (keeper, _directory) = keeper();
+    let release = stalled(&keeper);
+    assert!(!keeper.settled_within(Duration::from_millis(50)));
+    drop(release);
+    assert!(keeper.settled_within(Duration::from_secs(10)));
 }

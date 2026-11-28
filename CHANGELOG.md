@@ -145,6 +145,43 @@ Major changes and improvements in each release of cinq, newest first.
 - Holding the key of open, save, or save as opens one file dialog, as holding
   the key of help opens one page.  Before, each repeat of the held key started
   another request to the file chooser.
+- Opening another show, or the stage window taking the keyboard as it does by
+  Alt+Tab, takes the hint mode labels away.  Before, the labels stayed up, and
+  a label typed then acted on the new show or pressed a button of the main
+  window out of sight.
+- A file chosen for a cue after another show has opened is dropped.  Before,
+  a cue of the new show could take the file.
+- A click on a cue list that an undo took away in the same moment leaves cinq
+  as it is, where it stopped with an error.
+- Saving a show over a file that has unsaved changes kept for it, as Save As
+  does when the chosen file is another show with changes that were never saved,
+  removes those changes.  Before, opening the saved file brought them back as
+  unsaved changes that replaced what was saved.
+- Following the tutorial link of the help page, where the tutorial is not
+  installed, reads `The tutorial is not installed` even when standard error is
+  a closed pipe or a full disk, and the directories searched no longer land on
+  the problems screen of `config.toml`.  Before, the page told nothing.
+- Saving a show whose file is a symbolic link to a file that is not there, as
+  one that a dotfiles directory has yet to hold, creates the file that the link
+  names and keeps the link.  Before, the save put a plain file in place of the
+  link.
+- A click or a turn of the wheel in the stage window no longer acts as one in
+  the main window.  Before, it closed the search line and hint mode, dropped a
+  command typed halfway, and made the cue list measure its rows anew.
+- Closing the window no longer keeps cinq running for good when the disk that
+  holds the unsaved changes hangs.  It waits for them to be written for five
+  seconds at most.
+- Moving between the cue lists and the outputs no longer leaves the notice of a
+  copy in the status bar, whose paste key acts on the other register.
+  Before, it kept saying `Copied the output House R | p: paste` over a cue
+  list, where `p` pasted an older cue or found the clipboard empty.
+- An OSC command that moves the selection, such as `/go` from the standby cue,
+  closes the search line as it takes the keyboard out of it.  Before, the line
+  stayed drawn with no field to type in, until a click or Control+c closed it.
+- The box of keys that can follow those typed halfway no longer lists keys that
+  show mode or the stage window refuse, as `d` with its motions in show mode,
+  which the status bar already left unhinted.  Before, the box taught them and
+  the next key answered `Leave show mode to edit`.
 
 ## v0.1.7
 
