@@ -41,11 +41,14 @@ pub(super) struct App {
     /// Way to read the unsaved changes kept for shows, if the platform has
     /// a directory to keep them in
     pub(super) reader: Option<Reader>,
-    /// Interval at which to look for news of the network and light output,
-    /// while either has any
+    /// Interval at which to look for news of the network output, and of the
+    /// audio devices, while either has any
     pub(super) network_checks: Option<Duration>,
     /// ID and name of each audio device, as they were listed last
     pub(super) audio_devices: Vec<(String, String)>,
+    /// Number of the latest asking for the audio devices, whose answer alone
+    /// applies, since the answers come in any order
+    pub(super) device_serial: u64,
     /// Rows that a half page moves in the cue list, once a count has set them
     pub(super) scroll: Option<usize>,
     /// What the latest measures of the cue list and the help page found
