@@ -7,7 +7,7 @@
 
 use std::{
     io,
-    net::{Ipv4Addr, UdpSocket},
+    net::UdpSocket,
     sync::mpsc::{self, RecvTimeoutError},
     time::{Duration, Instant},
 };
@@ -15,8 +15,13 @@ use std::{
 use uuid::Uuid;
 
 use super::{
-    Interface, Universe, Universes, artnet, leaving::Leaving, listing::Listing, reports::Reporter,
-    sacn, status::Round,
+    Interface, Universe, Universes, artnet,
+    binding::{self, bound},
+    leaving::Leaving,
+    listing::Listing,
+    reports::Reporter,
+    sacn,
+    status::Round,
 };
 use crate::{
     back::{TICK, patch::DARK},
@@ -95,18 +100,12 @@ impl Frame<'_> {
 /// workspace.  Each change in whether any light gets out goes to `reports`,
 /// and once to standard error.
 pub(super) fn send(levels: &mpsc::Receiver<Universes>, reports: &Reporter) {
-    let opened = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
-        .and_then(|socket| socket.set_broadcast(true).map(|()| socket));
-    let socket = match opened {
-        Ok(socket) => socket,
-        Err(error) => {
-            tell(reports, Some(format!("not sent: {}", warn::words(&error))));
-            return;
-        }
+    let Some((socket, first)) = bound(levels, reports, binding::open, binding::RETRY) else {
+        return;
     };
     // Random for each run, so that receivers tell sources apart
     let cid = Uuid::new_v4();
-    let mut latest = Universes::new();
+    let mut latest = first;
     let mut leaving = Leaving::default();
     let mut listing = Listing::new();
     let mut announced = None::<Instant>;
@@ -118,9 +117,12 @@ pub(super) fn send(levels: &mpsc::Receiver<Universes>, reports: &Reporter) {
             return;
         };
         (latest, leaving) = received;
-        listing = listing.at(Instant::now(), super::interfaces);
-        let interfaces = listing.items();
         let due = !latest.is_empty() || !leaving.is_empty();
+        // An idle round sends nothing, so it reads no list from the system
+        if due {
+            listing = listing.at(Instant::now(), super::interfaces);
+        }
+        let interfaces = listing.items();
         let frame = Frame {
             socket: &socket,
             interfaces,
@@ -140,13 +142,19 @@ pub(super) fn send(levels: &mpsc::Receiver<Universes>, reports: &Reporter) {
 /// Waits for the next change of the patch, or for the pace of the round to
 /// pass, and returns the universes and the leaving ones that the round
 /// starts with, or none once the sender is dropped
-fn receive(
+pub(super) fn receive(
     levels: &mpsc::Receiver<Universes>,
     latest: Universes,
     leaving: Leaving,
 ) -> Option<(Universes, Leaving)> {
     let wait = if leaving.is_empty() { REFRESH } else { TICK };
-    match levels.recv_timeout(wait) {
+    // With nothing to send or to end, only a change needs a wake
+    let received = if latest.is_empty() && leaving.is_empty() {
+        levels.recv().map_err(|_| RecvTimeoutError::Disconnected)
+    } else {
+        levels.recv_timeout(wait)
+    };
+    match received {
         Ok(universes) => {
             let leaving = leaving.changed(&latest, &universes);
             Some((universes, leaving))
@@ -170,7 +178,7 @@ fn report(reports: &Reporter, round: Round, before: Option<String>) -> Option<St
 
 /// Hands the sidebar what changed in whether light gets out, and standard
 /// error the problem, once
-fn tell(reports: &Reporter, problem: Option<String>) {
+pub(super) fn tell(reports: &Reporter, problem: Option<String>) {
     if let Some(words) = &problem {
         warn::once(&format!("light output: {words}"));
     }

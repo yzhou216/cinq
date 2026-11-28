@@ -321,6 +321,52 @@ Major changes and improvements in each release of cinq, newest first.
 - Opening an audio device list while the sound server is slow no longer lets an
   older listing that ends last replace a newer one, which dropped a device just
   plugged in from the list.
+- A button of a remote that sends its release as a 64-bit integer or a double
+  zero, as `oscsend` does with the types `h` and `d`, no longer acts a second
+  time as it is released, as one that sends an integer or a float zero does
+  not.  Before, the release of such a button fired GO again.
+- A network cue whose destination is an IPv4 address written with a zero before
+  an octet, as `010.101.100.020:3037`, in hexadecimal, as `0x7f.0.0.1:9000`, or
+  with fewer than four octets, as `127.1:9000`, reads `NO DESTINATION`.
+  Before, the system took a zero for octal and `0x` for hexadecimal, so that
+  the message of `010.0.0.1` went to 8.0.0.1.
+- A burst of network cues to a UDP destination given by a host name, as
+  `console.local:8000`, looks the name up once and sends every message, even
+  when the name is slow to resolve.  Before, each message looked it up again,
+  one after another, so that the later messages of a GO went out more than a
+  second late and were dropped.
+- `/cue/{number}/start` over OSC on a video cue that is paused resumes it and
+  leaves the stage window as it is, as a start cue that resumes it does.
+  Before, it made the stage window fullscreen and brought it before the other
+  windows, or opened it again where the operator had closed it.
+- A network cue fired just before the window closes is sent, where cinq
+  exited before its message went out when the connection or the lookup of the
+  host name took a moment.  Closing now waits for such messages, for a second
+  at most.
+- An `osc_listen` with a space around an address that is fine otherwise, as
+  `" 127.0.0.1:53000"`, now says that the space is the problem.  Before, it
+  said that the setting was a host name.
+- A destination whose host holds a null byte, as a hand-edited show file can
+  give it, reads as no destination.  Before, the interface showed it as a
+  valid one, and the message failed with `data provided contains a nul byte`.
+- A message to a TCP destination that cannot be written within its second
+  shows the problem `message not sent: timed out` on GNU/Linux, the BSDs, and
+  Darwin, as it does on Windows.  Before, those systems said `operation would
+  block`.
+- A TCP destination that sends data back without pause no longer holds its
+  messages.  Before, cinq read what the destination had sent for as long as
+  more arrived, so that a message to it waited behind that reading for good.
+- The thread that sends messages to the network and the thread that sends light
+  no longer wake every second while the show idles, and the light thread reads
+  no list of network interfaces then, so that a large show idles nearer to zero.
+- A host that sends OSC datagrams that are no command at a high rate, as a
+  program that streams feedback to the wrong port does, no longer makes the
+  window run an update for each one, which could delay GO and Panic.  The
+  sidebar now takes the line of such a datagram at most once a second.
+- A light output that cannot open its socket when cinq starts, as when no
+  descriptor is free for a moment, now tries again every two seconds and sends
+  once it succeeds.  Before, it gave up for the rest of the session and showed
+  `Light output: not sent` in the sidebar.
 
 ## v0.1.7
 
