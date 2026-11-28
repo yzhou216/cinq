@@ -42,7 +42,7 @@ impl Workspace {
             };
             added.into_iter().chain([output]).collect()
         });
-        self.inserted(at, added, false, anchor)
+        self.inserted(at, &added, false, anchor)
     }
 
     /// Pastes `outputs` in a row at `at` among the outputs, as one change.
@@ -86,24 +86,18 @@ impl Workspace {
                 (pasted.into_iter().chain([placed]).collect(), next)
             },
         );
-        self.inserted(at, pasted, true, anchor)
+        self.inserted(at, &pasted, true, anchor)
     }
 
     /// Puts `added` among the outputs at `at`, or at the end past them, as
     /// one change that tells whether they were `pasted`, and nothing when
     /// there is nothing to put
-    fn inserted(
-        self,
-        at: usize,
-        added: Vec<Output>,
-        pasted: bool,
-        anchor: Option<OutputId>,
-    ) -> Self {
+    fn inserted(self, at: usize, added: &[Output], pasted: bool, anchor: Option<OutputId>) -> Self {
         if added.is_empty() {
             return self;
         }
         let at = at.min(self.outputs.len());
-        let outputs = [&self.outputs[..at], &added, &self.outputs[at..]].concat();
+        let outputs = [&self.outputs[..at], added, &self.outputs[at..]].concat();
         OutputChange::to(outputs)
             .with_pasted(pasted)
             .with_anchor(anchor)

@@ -6,7 +6,7 @@
 //!
 //! Opening a device lists what it offers and starts its stream, which can
 //! take seconds on a Dante soundcard that restarts, or on the ALSA plugin of
-//! PulseAudio, and a device that fails is tried again every two seconds.
+//! `PulseAudio`, and a device that fails is tried again every two seconds.
 //! A thread for each device does that work and answers over a channel,
 //! while the main thread goes on with the clock, the stage, and the keys,
 //! and a device that never answers, as an ASIO driver that waits for a
@@ -105,7 +105,7 @@ impl Opener {
 
     /// Asks the thread of the device of `need` how many channels it offers,
     /// unless it is being asked already
-    pub(in crate::back::audio) fn probe(&mut self, need: Need) {
+    pub(in crate::back::audio) fn probe(&mut self, need: &Need) {
         if self.probing.insert(need.key.clone()) {
             let job = Job::Offers { need: need.clone() };
             let _ = self.lane(&need.key).send(job);

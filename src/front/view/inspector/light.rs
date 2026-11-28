@@ -90,7 +90,7 @@ fn page(app: &App, width: f32) -> Element<'_, Message> {
     // Below the table, since the column of addresses is too narrow for it.  A
     // row of its own takes the room of an instrument at 1024x768, so it shows
     // only while it helps.
-    let help = shows_help(app, &reason).then(|| help(address_help(), reason));
+    let help = shows_help(app, reason.as_deref()).then(|| help(address_help(), reason));
     column![header(app), body(app, width)]
         .extend(help)
         .spacing(SPACING)
@@ -112,6 +112,9 @@ fn header(app: &App) -> Element<'_, Message> {
 }
 
 fn body(app: &App, width: f32) -> Element<'_, Message> {
+    if app.workspace.patch().is_empty() {
+        return text("The light patch has no instruments yet").into();
+    }
     let instruments = table::table(
         [name_column(app), address_column(app)]
             .into_iter()
@@ -120,16 +123,12 @@ fn body(app: &App, width: f32) -> Element<'_, Message> {
             .chain([remove_column(app)]),
         app.workspace.patch(),
     );
-    if app.workspace.patch().is_empty() {
-        text("The light patch has no instruments yet").into()
-    } else {
-        // Left of the names, room for the labels of hint mode, which the
-        // Setting column gives in the other tabs, so that they do not meet
-        // the labels of the tabs beside them
-        container(scrollable(instruments).id(FORMS).height(Fill))
-            .padding(Padding::ZERO.left(hint::width(2)))
-            .into()
-    }
+    // Left of the names, room for the labels of hint mode, which the
+    // Setting column gives in the other tabs, so that they do not meet
+    // the labels of the tabs beside them
+    container(scrollable(instruments).id(FORMS).height(Fill))
+        .padding(Padding::ZERO.left(hint::width(2)))
+        .into()
 }
 
 fn name_column(app: &App) -> Column<'_> {
@@ -176,7 +175,7 @@ fn remove_column(app: &App) -> Column<'_> {
     })
 }
 
-fn shows_help(app: &App, refusal: &Option<String>) -> bool {
+fn shows_help(app: &App, refusal: Option<&str>) -> bool {
     app.keyboard.held.address || refusal.is_some()
 }
 

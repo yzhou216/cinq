@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Builders of the cues that act on other cues: start, pause, GoTo, stop,
+//! Builders of the cues that act on other cues: start, pause, `GoTo`, stop,
 //! devamp, and fade cues
 
 use super::*;

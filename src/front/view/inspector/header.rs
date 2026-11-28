@@ -107,14 +107,13 @@ fn fit(title: &str, sentences: Vec<Sentence>, columns: usize) -> (String, Vec<Se
 /// and the sidebar tell it, so that the place where the fix is made says it
 /// too.  A file that has yet to load is no fault.
 fn trouble(app: &App, cue: &Cue) -> Option<Sentence> {
-    let problem = app
-        .workspace
+    app.workspace
         .problem(cue)
-        .filter(|problem| *problem != Problem::NotLoaded)?;
-    Some(Sentence {
-        words: format!("GO skips this cue: {problem}"),
-        style: text::danger,
-    })
+        .filter(|problem| *problem != Problem::NotLoaded)
+        .map(|problem| Sentence {
+            words: format!("GO skips this cue: {problem}"),
+            style: text::danger,
+        })
 }
 
 /// Returns what keeps a light cue from setting all that it should, in the

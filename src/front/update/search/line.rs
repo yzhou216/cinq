@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Editing the search line with the keys of Vim's command line that recall
-//! a search: ArrowUp and ArrowDown recall the older and newer searches that
+//! a search: `ArrowUp` and `ArrowDown` recall the older and newer searches that
 //! start with the text typed
 //!
 //! Each recall moves the cursor of the field to the end of the text, as Vim

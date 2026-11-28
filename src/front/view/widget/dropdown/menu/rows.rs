@@ -26,7 +26,7 @@ use crate::front::{
     },
 };
 
-pub(super) fn rows<'b>(choice: Choice<'b>, columns: usize) -> Element<'b, Message> {
+pub(super) fn rows(choice: Choice<'_>, columns: usize) -> Element<'_, Message> {
     let highlight = choice.highlighted();
     let rows = choice.dropdown.names.iter().enumerate().map(|(row, name)| {
         container(text(shortened(name, columns)).wrapping(text::Wrapping::None))

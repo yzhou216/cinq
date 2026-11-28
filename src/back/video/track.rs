@@ -153,12 +153,10 @@ impl Track {
         let Place { offset, size } = *self.places.get(index).ok_or(DAMAGED)?;
         // Both come from the file, so that the bytes must lie in it before a
         // buffer for them is made
-        let inside = offset
+        offset
             .checked_add(u64::from(size))
-            .is_some_and(|end| end <= self.length);
-        if !inside {
-            return Err(DAMAGED.to_owned());
-        }
+            .filter(|&end| end <= self.length)
+            .ok_or(DAMAGED)?;
         let mut bytes = vec![0; size as usize];
         self.file
             .seek(SeekFrom::Start(offset))

@@ -30,7 +30,8 @@ use crate::back::{
 /// Makes the sound of cue 1 ready in `audio`, waiting five seconds at most
 fn make_ready(audio: &mut Audio, wanted: &Wanted) {
     audio.preloader.want(vec![ask(wanted)]);
-    collecting(&mut audio.preloader, |preloader| preloader.ready(CueId(1)));
+    collecting(&mut audio.preloader, |preloader| preloader.ready(CueId(1)))
+        .expect("the sound is made ready within five seconds");
 }
 
 /// Returns audio on the show of Main on the device `a` and Sub on the

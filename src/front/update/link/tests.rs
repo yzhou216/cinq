@@ -13,7 +13,7 @@ use super::*;
 fn data(home: Option<&str>, dirs: Option<&str>) -> Vec<PathBuf> {
     data_directories(
         home.map(OsString::from),
-        dirs.map(OsString::from),
+        dirs.map(OsStr::new),
         Some(PathBuf::from("/home/alice")),
     )
 }

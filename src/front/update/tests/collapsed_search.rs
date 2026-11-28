@@ -12,8 +12,6 @@ use super::{
 };
 use crate::front::message::Fold;
 
-/// Returns the show of `collapsed` with both groups closed, and the search
-/// line open from the cue `from`
 fn closing(from: u32, backward: bool) -> App {
     opening(folded(collapsed(from), Fold::CloseAll), backward)
 }

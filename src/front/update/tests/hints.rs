@@ -42,7 +42,6 @@ fn many_labelled() -> App {
     app.hinted(places.collect())
 }
 
-/// Returns the letters of the labels that the layer shows
 fn shown(app: &App) -> Vec<&str> {
     app.hints
         .as_ref()

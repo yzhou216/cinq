@@ -28,7 +28,6 @@ fn a_cut_output_pasted_back_takes_back_its_identity_as_dd_p_returns_a_line() {
         app.workspace.sends(cue)
     };
     assert!(cue_sends(&cut).is_empty());
-    // Pasting below the output that took its place puts it after that one
     let back = typed(typed(cut, "k"), "p");
     assert_eq!(names(&back), ALL);
     assert_eq!(at(&back), 3);
@@ -36,7 +35,6 @@ fn a_cut_output_pasted_back_takes_back_its_identity_as_dd_p_returns_a_line() {
         cue_sends(&back).into_iter().collect::<Vec<_>>(),
         [(OutputId(3), -4.0)]
     );
-    // Pasting above puts it before the one that took its place
     let above = after(
         typed(sending_to_sub(), "dd"),
         [Message::Paste(Place::Before, 1)],
@@ -62,10 +60,8 @@ fn a_copy_pasted_is_an_output_of_its_own_with_a_free_name() {
     let cue = pasted.workspace.cue(CueId(3)).expect("the cue is there");
     let sends: Vec<_> = pasted.workspace.sends(cue).into_iter().collect();
     assert_eq!(sends, [(OutputId(3), -4.0)]);
-    // Count pastes that many, each under a name of its own
     let twice = typed(typed(on(3), "yy"), "2p");
     assert_eq!(names(&twice)[2..6], ["Sub", "Sub 2", "Sub 3", "Monitor"]);
-    // Above, with capital P
     let above = after(typed(on(3), "yy"), [Message::Paste(Place::Before, 1)]);
     assert_eq!(names(&above)[2..4], ["Sub 2", "Sub"]);
 }
@@ -95,7 +91,6 @@ fn copying_acts_in_show_mode_and_pasting_does_not() {
 
 #[test]
 fn outputs_have_a_register_apart_from_cues() {
-    // Cue copied in the cue list survives a copy of an output
     let cues = after(
         show(cue(2)),
         [Message::Copy(1), Message::ShowOutputs, Message::Copy(1)],
@@ -105,7 +100,6 @@ fn outputs_have_a_register_apart_from_cues() {
         [Message::StepList(-1), Message::Paste(Place::After, 1)],
     );
     assert_eq!(back.workspace.cues().count(), 15, "the cue is pasted");
-    // Nothing in the register of outputs pastes nothing, and tells so
     let empty = after(
         show(cue(2)),
         [

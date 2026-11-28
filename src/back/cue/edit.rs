@@ -71,7 +71,7 @@ impl Cue {
             Edit::Number(number) => Self { number, ..self },
             Edit::Name(name) => Self { name, ..self },
             Edit::File(file) => Self { file, ..self },
-            Edit::FileAndName { file, name } => Self { file, name, ..self },
+            Edit::FileAndName { file, name } => Self { name, file, ..self },
             Edit::Start(start) => Self { start, ..self },
             Edit::End(end) => Self { end, ..self },
             Edit::Loop(looping) => Self { looping, ..self },

@@ -8,6 +8,7 @@ use iced::{
     Element, Fill,
     widget::{Row, column, container, responsive, row, text, text::Wrapping},
 };
+use itertools::Itertools;
 
 use super::{
     SPACING, TEXT_SIZE, button, char_width, faults, format, height_of, theme,
@@ -34,23 +35,7 @@ pub(super) fn view(app: &App, window: f32) -> Element<'_, Message> {
     let list = app.current();
     let standby = list.standby.and_then(|id| app.workspace.cue(id));
     let [title, notes, chain] = lines(app, standby);
-    let held = app
-        .workspace
-        .active()
-        .iter()
-        .filter(|active| active.paused)
-        .count();
-    let chain = [
-        format::paused(held),
-        app.workspace
-            .moving(app.list)
-            .map(|(target, seconds)| format::moving(target, seconds)),
-    ]
-    .into_iter()
-    .flatten()
-    .chain([chain])
-    .collect::<Vec<_>>()
-    .join("; ");
+    let chain = chain_line(app, chain);
     let buttons = buttons(app);
     // The notes and the chain take the width under the title and the buttons,
     // which a narrow window puts under the title, so that it reads
@@ -72,6 +57,27 @@ pub(super) fn view(app: &App, window: f32) -> Element<'_, Message> {
     .spacing(SPACING)
     .padding(SPACING)
     .into()
+}
+
+/// Returns `chain` led by how many cues are paused and by the move of the
+/// list that is under way, each where there is one
+fn chain_line(app: &App, chain: String) -> String {
+    let held = app
+        .workspace
+        .active()
+        .iter()
+        .filter(|active| active.paused)
+        .count();
+    [
+        format::paused(held),
+        app.workspace
+            .moving(app.list)
+            .map(|(target, seconds)| format::moving(target, seconds)),
+    ]
+    .into_iter()
+    .flatten()
+    .chain([chain])
+    .join("; ")
 }
 
 /// Returns the title, the notes, and the chain of `standby`, or of the end

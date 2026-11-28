@@ -80,26 +80,6 @@ fn outputs(
     let the = |name: &str| the_output(name, terse);
     let removed = if cut { "cut" } else { "deleted" };
     let added = if pasted { "pasted" } else { "added" };
-    let pairs = || {
-        before.iter().filter_map(|was| {
-            let now = after.iter().find(|now| now.id == was.id)?;
-            Some((was, now))
-        })
-    };
-    let edited = pairs().find_map(|(was, now)| {
-        let name = &short(&now.name);
-        if was.name != now.name {
-            Some(format!("renamed {} to {name}", short(&was.name)))
-        } else if was.device != now.device {
-            Some(format!("changed the device of {name}"))
-        } else if was.channels != now.channels {
-            Some(format!("changed the channels of {name}"))
-        } else if was.new_cues != now.new_cues {
-            Some(format!("changed what new cues send to {name}"))
-        } else {
-            None
-        }
-    });
     let moved = || {
         output_moved_between(before, after, selected).map(|now| format!("moved {}", the(&now.name)))
     };
@@ -114,9 +94,29 @@ fn outputs(
         (put, deleted) if !put.is_empty() || !deleted.is_empty() => {
             Some("changed the outputs".to_owned())
         }
-        _ => edited.or_else(moved),
+        _ => edited_output(before, after).or_else(moved),
     }
     .unwrap_or_else(|| "changed the outputs".to_owned())
+}
+
+/// Describes the first output that kept its ID from `before` to `after` and
+/// differs in one setting, which is none where every such output is the same
+fn edited_output(before: &[Output], after: &[Output]) -> Option<String> {
+    before.iter().find_map(|was| {
+        let now = after.iter().find(|now| now.id == was.id)?;
+        let name = &short(&now.name);
+        if was.name != now.name {
+            Some(format!("renamed {} to {name}", short(&was.name)))
+        } else if was.device != now.device {
+            Some(format!("changed the device of {name}"))
+        } else if was.channels != now.channels {
+            Some(format!("changed the channels of {name}"))
+        } else if was.new_cues != now.new_cues {
+            Some(format!("changed what new cues send to {name}"))
+        } else {
+            None
+        }
+    })
 }
 
 fn missing<'a>(from: &'a [Output], of: &[Output]) -> Vec<&'a Output> {

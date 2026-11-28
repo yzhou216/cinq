@@ -40,16 +40,17 @@ fn stopping_a_cue_cancels_the_chain_past_a_cue_that_was_fired_again() {
 
 #[test]
 fn stopping_a_cue_cancels_every_cue_down_a_chain_of_waiting_cues() {
-    let stopped = workspace(vec![
-        continuing_after(1, 2.0),
-        continuing_after(2, 2.0),
-        continuing_after(3, 2.0),
-        audio(4),
-    ])
-    .apply(GO)
-    .apply(Command::Tick(1.0))
-    .apply(Command::Stop(CueId(1)));
-    assert!(stopped.active().is_empty());
+    [3, 4000].into_iter().for_each(|waiting| {
+        let cues = (1..=waiting)
+            .map(|id| continuing_after(id, 2.0))
+            .chain([audio(waiting + 1)])
+            .collect();
+        let stopped = workspace(cues)
+            .apply(GO)
+            .apply(Command::Tick(1.0))
+            .apply(Command::Stop(CueId(1)));
+        assert!(stopped.active().is_empty(), "{waiting} waiting cues");
+    });
 }
 
 #[test]
@@ -117,17 +118,4 @@ fn firing_a_cue_that_runs_again_schedules_its_chain_afresh_once() {
     // Cue 3 waits for the new run of cue 2, which stopping cue 2 cancels
     let stopped = workspace.apply(Command::Stop(CueId(2)));
     assert_eq!(running(&stopped), [1]);
-}
-
-#[test]
-fn stopping_a_cue_cancels_a_chain_of_thousands_of_cues() {
-    let cues = (1..=4000)
-        .map(|id| continuing_after(id, 2.0))
-        .chain([audio(4001)])
-        .collect();
-    let stopped = workspace(cues)
-        .apply(GO)
-        .apply(Command::Tick(1.0))
-        .apply(Command::Stop(CueId(1)));
-    assert!(stopped.active().is_empty());
 }

@@ -11,13 +11,10 @@ mod moving;
 use super::*;
 use crate::back::Change;
 
-/// Returns a collapsed group of two levels, with a cue above and below it
 fn closed() -> Workspace {
     nested().apply(collapse(&[2], true))
 }
 
-/// Asserts that undo and redo bring back the lists of `before`
-/// and `after`, with their depths
 fn assert_undoes(before: &Workspace, after: &Workspace) {
     let undone = after.clone().apply(Command::Undo);
     assert_eq!(ids(&undone), ids(before));

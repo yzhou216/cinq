@@ -67,7 +67,6 @@ pub(super) fn found(
     rows_after(row, rows.len(), backward).find(|&row| matches(&rows[row], &needle))
 }
 
-/// Returns how many rows hold `text`
 pub(super) fn matching(rows: &[Vec<String>], text: &str) -> usize {
     let needle = folded(text);
     rows.iter().filter(|texts| matches(texts, &needle)).count()

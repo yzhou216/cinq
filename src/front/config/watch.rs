@@ -118,7 +118,7 @@ async fn follow(file: &Path, output: &mut mpsc::Sender<Config>) -> notify::Resul
 
 /// Returns the paths that changes to `file` can come by: its own, the
 /// one past every symbolic link of the first of `watched`, the directory on
-/// the way to it, which is how FSEvents on Darwin reports them, and the
+/// the way to it, which is how `FSEvents` on Darwin reports them, and the
 /// file that it links to, which an edit changes without touching the link
 fn names(file: &Path, watched: &[PathBuf]) -> Vec<PathBuf> {
     let real = watched.first().and_then(|directory| {

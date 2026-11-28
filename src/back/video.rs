@@ -20,7 +20,7 @@
 //! that cannot play goes back to it as a file that cannot be played.
 //!
 //! Video files hold H.264 in MP4, which [`track`] reads and [`decoder`]
-//! decodes with rust_h264.  Picture files hold PNG or JPEG, which [`still`]
+//! decodes with `rust_h264`.  Picture files hold PNG or JPEG, which [`still`]
 //! decodes.
 
 mod decoder;
@@ -40,7 +40,7 @@ use player::{Advanced, Player};
 pub(super) use still::probe as probe_still;
 pub(super) use track::probe;
 
-/// Endings of the video files that play, as MP4, QuickTime, and iTunes name them
+/// Endings of the video files that play, as MP4, `QuickTime`, and iTunes name them
 pub const VIDEO_FILES: [&str; 3] = ["m4v", "mov", "mp4"];
 
 /// Endings of the picture files that show, as PNG and JPEG name them

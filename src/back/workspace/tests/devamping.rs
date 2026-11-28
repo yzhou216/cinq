@@ -36,12 +36,8 @@ fn phase(workspace: &Workspace) -> Phase {
 
 #[test]
 fn devamp_lets_a_loop_play_on_to_its_end_from_the_end_of_the_pass_under_way() {
-    let workspace = workspace(vec![vamp(1), devamp_cue(2, 1)])
-        .apply(GO)
-        .apply(Command::Tick(3.0))
-        .apply(GO);
-    let active = workspace.active_of(CueId(1)).expect("the vamp plays on");
-    assert_eq!(active.phase(), Phase::Running { remaining: 7.0 });
+    let workspace = vamping(3.0).apply(GO);
+    assert_eq!(phase(&workspace), Phase::Running { remaining: 7.0 });
     let ending = workspace.apply(Command::Tick(6.9));
     assert!(ending.active_of(CueId(1)).is_some());
     assert!(ending.apply(Command::Tick(0.2)).active().is_empty());

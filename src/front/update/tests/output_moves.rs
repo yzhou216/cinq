@@ -21,7 +21,6 @@ fn a_move_names_the_output_that_moved_whichever_way_and_however_far() {
             "undone, by {by}"
         );
     }
-    // Neighbor that is selected afterwards is not the one that moved
     let moved = after(on(5), [Message::Move(-2), Message::Row(3)]);
     assert_eq!(told(&moved), "moved the output Front fill");
     // Moved to the first place, it names the output beside what that did

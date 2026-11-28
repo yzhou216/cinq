@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::back::{Channels, Device, Instrument, InstrumentId, Output, OutputId};
+use crate::back::{Channels, Device, Instrument, InstrumentId, Output, OutputId, Sends};
 
 fn instrument(id: u32, universe: u16, address: u16) -> Instrument {
     Instrument {
@@ -51,7 +51,7 @@ fn everything() -> Workspace {
             .file("movie.mp4")
             .start(1.5)
             .looping(true)
-            .sends(Default::default())
+            .sends(Sends::default())
             .build(),
         Cue::new(CueId(3), "3", Kind::Picture, "Slide")
             .file("slide.png")

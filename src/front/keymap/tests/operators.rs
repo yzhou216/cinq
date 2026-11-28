@@ -9,7 +9,6 @@ mod rebinding;
 
 use super::*;
 
-/// Returns the operator, the motion, and the counts that the keys complete
 fn across(text: &str) -> Option<(Action, Action, Option<usize>)> {
     typed(text).across()
 }

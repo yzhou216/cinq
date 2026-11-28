@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! cinq(1), which clap_mangen renders from the command line, together with
+//! cinq(1), which `clap_mangen` renders from the command line, together with
 //! the sections that it cannot derive from it
 
 use std::{
@@ -20,7 +20,7 @@ use super::{super::cli::Cli, Platform};
 
 type Section = fn(&Man, &mut dyn Write) -> io::Result<()>;
 
-/// Sections of cinq(1) that clap_mangen derives from the command line
+/// Sections of cinq(1) that `clap_mangen` derives from the command line
 /// before the synopsis and after it, in the order of man-pages(7)
 const BEFORE_SYNOPSIS: [Section; 2] = [Man::render_title, Man::render_name_section];
 const AFTER_SYNOPSIS: [Section; 2] = [Man::render_description_section, Man::render_options_section];
@@ -62,7 +62,7 @@ pub fn command_page(platform: Platform, date: &str) -> String {
 }
 
 /// Returns the SYNOPSIS section of cinq(1), which, unlike the one that
-/// clap_mangen renders, gives the value that each option takes
+/// `clap_mangen` renders, gives the value that each option takes
 fn synopsis(command: &Command) -> Roff {
     let (positionals, options): (Vec<&Arg>, Vec<&Arg>) = command
         .get_arguments()

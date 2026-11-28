@@ -35,11 +35,16 @@ fn press(text: &str) -> Press {
     one(text).expect("a key")
 }
 
+impl Keymap {
+    fn conflicts(&self) -> Vec<String> {
+        self.clashes().into_iter().map(|(_, said)| said).collect()
+    }
+}
+
 fn listed(action: Action) -> String {
     Keymap::default().listed(action)
 }
 
-/// Returns what the last key amounts to on a keymap
 fn typed_on(keymap: &Keymap, text: &str) -> Outcome {
     keys(text)
         .into_iter()

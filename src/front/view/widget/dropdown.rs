@@ -9,7 +9,7 @@
 //! open a [`menu`] of their own, in which the keys of [`Action::Next`] and
 //! [`Action::Previous`] move the highlight, and Enter or the key of
 //! [`Action::Pick`] picks the highlighted option, while the key of
-//! [`Action::CloseMenu`] closes the menu without a pick.  PageDown, PageUp,
+//! [`Action::CloseMenu`] closes the menu without a pick.  `PageDown`, `PageUp`,
 //! Home, and End move the highlight a page or to either end, as in Vim's popup
 //! menu.  GO and Panic act as everywhere and close the menu, so that the show
 //! is in view, and the menu keeps every other key until it closes.  The
@@ -54,9 +54,7 @@ const PADDING: Padding = button::DEFAULT_PADDING;
 
 pub struct Dropdown<'a> {
     names: Vec<String>,
-    /// Index of the selected option
     chosen: Option<usize>,
-    /// Makes the message of the option at an index, if there is one
     pick: Box<dyn Fn(usize) -> Option<Message> + 'a>,
     /// Message that each opening of the menu sends, such as one that asks
     /// for the options afresh

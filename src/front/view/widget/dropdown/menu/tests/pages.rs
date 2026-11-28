@@ -60,7 +60,6 @@ fn g_g_moves_the_highlight_to_the_first_option_as_capital_g_does_to_the_last() {
     };
     assert_eq!(after("Ggg"), Some(0));
     assert_eq!(after("G"), Some(29));
-    // g j and g k move as j and k do
     assert_eq!(after("gj"), Some(1));
     assert_eq!(after("Ggk"), Some(28));
     // Key that completes no motion drops the g, which then waits afresh

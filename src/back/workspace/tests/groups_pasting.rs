@@ -15,7 +15,6 @@ fn copied(workspace: &Workspace, ids: &[u32]) -> Vec<Cue> {
         .collect()
 }
 
-/// Returns a list with a group that holds a sound and a group of its own
 fn nested() -> Workspace {
     workspace(vec![
         audio(1),

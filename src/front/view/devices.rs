@@ -98,6 +98,6 @@ pub(super) fn default_label(app: &App) -> String {
 pub(super) fn named(app: &App, device: &Device) -> String {
     match device {
         Device::Default => default_label(app),
-        device => outputs::device(device).to_owned(),
+        device @ Device::Named { .. } => outputs::device(device).to_owned(),
     }
 }

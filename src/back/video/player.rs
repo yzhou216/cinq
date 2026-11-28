@@ -28,9 +28,10 @@ pub(super) type Advanced = Result<(Player, Option<Picture>), String>;
 /// run, so that the first ones wait ready until the run starts its clock.
 /// The pass after the one under way decodes ahead as well, so that it has
 /// decoded from the sync sample before the start of its stretch by the time
-/// the pass under way ends.  A clip that loops has one until a devamp cue lets it go on, and the player
-/// ends with the last pass.  The picture of a picture cue makes a single
-/// pass of one picture, which shows until the run ends.
+/// the pass under way ends.  A clip that loops has one until a devamp cue
+/// lets it go on, and the player ends with the last pass.  The picture of a
+/// picture cue makes a single pass of one picture, which shows until the run
+/// ends.
 pub(super) struct Player {
     path: PathBuf,
     shown: Shown,

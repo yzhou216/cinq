@@ -19,7 +19,7 @@ use crate::{
         Active, Clip, Command, Cue, CueId, Problem, Workspace,
         audio::{
             Audio,
-            patch::{Gains, Key, Patch},
+            patch::{Gains, Key},
             sound::{
                 mixer::{Mixers, channels_of},
                 preload::{Preloader, Wanted},
@@ -34,9 +34,6 @@ use crate::{
 /// Cues whose sound plays, each with its active run and its clip
 type Sounding<'a> = HashMap<CueId, (&'a Cue, &'a Active, Clip)>;
 
-/// Gains of each cue on the devices that its sends name
-type Routes = HashMap<CueId, Vec<(Key, Gains)>>;
-
 impl Audio {
     pub(in crate::back::audio) fn play(&mut self, workspace: &Workspace) -> Vec<Command> {
         let Self {
@@ -48,28 +45,24 @@ impl Audio {
             ..
         } = self;
         let sounding = sounding(workspace);
-        let mut gains = routes(patch, mixers, workspace, &sounding);
         let (mut kept, ended) = settled(std::mem::take(voices), &sounding);
         ended.into_values().for_each(|voice| voice.stop(mixers));
         let (playing, failures): (HashMap<_, _>, Vec<Command>) = sounding
             .into_iter()
             .map(|(id, (cue, active, clip))| {
-                let wanted = gains.remove(&id).unwrap_or_default();
-                let voice = match kept.remove(&id) {
-                    Some(voice) => {
-                        reconciled(mixers, voice, wanted, workspace.path(cue), active, clip)
-                    }
-                    None => {
-                        let again = begun.get(&id) == Some(&active.run);
-                        started(
-                            mixers,
-                            wanted,
-                            (!again).then_some(&mut *preloader),
-                            workspace.path(cue),
-                            active,
-                            clip,
-                        )
-                    }
+                let wanted = patch.gains(&workspace.sends(cue), |key| channels_of(mixers, key));
+                let voice = if let Some(voice) = kept.remove(&id) {
+                    reconciled(mixers, voice, wanted, workspace.path(cue), active, clip)
+                } else {
+                    let again = begun.get(&id) == Some(&active.run);
+                    started(
+                        mixers,
+                        &wanted,
+                        (!again).then_some(&mut *preloader),
+                        workspace.path(cue),
+                        active,
+                        clip,
+                    )
                 };
                 voice
                     .map(|voice| (id, voice.followed(active)))
@@ -90,16 +83,6 @@ fn sounding(workspace: &Workspace) -> Sounding<'_> {
         .filter_map(|active| {
             let cue = workspace.cue(active.id)?;
             Some((cue.id, (cue, active, active.sound()?)))
-        })
-        .collect()
-}
-
-fn routes(patch: &Patch, mixers: &Mixers, workspace: &Workspace, sounding: &Sounding) -> Routes {
-    sounding
-        .iter()
-        .map(|(id, (cue, ..))| {
-            let gains = patch.gains(&workspace.sends(cue), |key| channels_of(mixers, key));
-            (*id, gains)
         })
         .collect()
 }
@@ -143,7 +126,7 @@ fn reconciled(
         return Err(Problem::NoFile.to_string());
     };
     voice
-        .joined(targets(mixers, missing), &path, active, clip)
+        .joined(targets(mixers, &missing), &path, active, clip)
         .map_err(|(reason, voice)| {
             voice.stop(mixers);
             reason
@@ -187,7 +170,7 @@ fn ended_early(workspace: &Workspace, cue: &Cue) -> Command {
 /// ready waits at the start of its clip and is for the next GO of its cue.
 fn started(
     mixers: &mut Mixers,
-    gains: Vec<(Key, Gains)>,
+    gains: &[(Key, Gains)],
     preloader: Option<&mut Preloader>,
     path: Option<PathBuf>,
     active: &Active,
@@ -213,7 +196,7 @@ fn started(
 
 /// Returns the mixer of each device that `gains` name, in their order,
 /// leaving out those that could not open
-fn targets(mixers: &mut Mixers, gains: Vec<(Key, Gains)>) -> Vec<Target<'_>> {
+fn targets<'a>(mixers: &'a mut Mixers, gains: &[(Key, Gains)]) -> Vec<Target<'a>> {
     mixers
         .iter_mut()
         .filter_map(|(key, mixer)| {

@@ -45,7 +45,6 @@ fn selecting_a_cue_with_the_pointer_closes_the_line_in_either_order_of_the_click
     }
 }
 
-/// Returns the state after the key of back
 fn back(app: App) -> App {
     typing(app, "Control+o")
 }
@@ -69,7 +68,6 @@ fn the_moves_of_typing_and_a_cancel_leave_the_history_as_it_was() {
     let (backspaced, _) =
         typed(typed(opened(2), "w"), "").handled(Message::Searching(String::new()));
     assert!(!backspaced.can_go_back());
-    // Click keeps the preview and accepts nothing
     let (clicked, _) = typed(opened(2), "wind").next(Message::Clicked);
     assert!(!clicked.can_go_back());
 }

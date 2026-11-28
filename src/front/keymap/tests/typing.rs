@@ -187,6 +187,5 @@ fn undo_redo_hints_and_adding_a_cue_act_in_a_closed_list_and_not_in_a_text_field
         });
     // Keys of scrolling and of the other edits stay out of the list
     assert!(!vi.acts_in_lists(press("Control+e")) && !vi.acts_in_lists(press("j")));
-    // Keys that act in every field act in a list too
     assert!(vi.acts_in_lists(press("Tab")) && vi.acts_in_lists(press("Control+c")));
 }

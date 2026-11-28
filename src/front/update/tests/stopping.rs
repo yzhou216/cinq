@@ -38,8 +38,6 @@ fn a_delete_remembers_the_cue_that_it_stopped_until_undo() {
     assert!(undone.workspace.active_of(CUE).is_none());
 }
 
-/// Returns the state after `text` goes into the File field of the cue, a key
-/// at a time
 fn typed_file(app: App, text: &str) -> App {
     typed_into(app, text, |prefix| {
         Message::SettingTyped(Setting::File(CUE), prefix)

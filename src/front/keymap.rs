@@ -90,11 +90,6 @@ impl Keymap {
         }
     }
 
-    #[cfg(test)]
-    fn conflicts(&self) -> Vec<String> {
-        self.clashes().into_iter().map(|(_, said)| said).collect()
-    }
-
     /// Describes the bindings that hide others, each with the action that
     /// cannot be reached, whose entry in the file the operator should change:
     /// those that [`conflict`] finds, and a key of [`Action::AT_ONCE`], which

@@ -23,12 +23,12 @@ use crate::{
 impl App {
     /// Undoes up to `count` changes
     pub(in crate::front::update) fn undone_outputs(self, count: usize) -> Self {
-        self.turned_in_outputs(count, Command::Undo, Workspace::undoable, Self::undone)
+        self.turned_in_outputs(count, &Command::Undo, Workspace::undoable, Self::undone)
     }
 
     /// Redoes up to `count` changes
     pub(in crate::front::update) fn redone_outputs(self, count: usize) -> Self {
-        self.turned_in_outputs(count, Command::Redo, Workspace::redoable, Self::redone)
+        self.turned_in_outputs(count, &Command::Redo, Workspace::redoable, Self::redone)
     }
 
     /// Sends `command` once for each of `count` changes that `next` finds,
@@ -38,7 +38,7 @@ impl App {
     fn turned_in_outputs(
         self,
         count: usize,
-        command: Command,
+        command: &Command,
         next: fn(&Workspace) -> Option<&Change>,
         in_cues: fn(Self, usize) -> Self,
     ) -> Self {

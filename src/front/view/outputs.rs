@@ -172,20 +172,30 @@ fn fitting(app: &App, room: f32) -> Vec<(Column, Length)> {
                 .map(|&column| (column, column.width(app, gone)))
                 .collect::<Vec<_>>()
         },
-        |columns| {
-            let shows = |shown: Column| columns.iter().any(|(column, _)| *column == shown);
-            let wanted = match (shows(Column::NewCues), shows(Column::State)) {
-                (true, _) => device_wanted(app),
-                (false, true) => DEVICE_ROOM * char_width(),
-                (false, false) => DEVICE_LEAST * char_width(),
-            };
-            device_room(columns, room) >= wanted
-        },
+        |columns| device_room(columns, room) >= device_needed(app, columns),
     );
     let spare = device_room(&columns, room) - device_wanted(app);
+    regrown(app, columns, spare.max(0.0))
+}
+
+/// Returns the width that the Device column needs beside the other `columns`,
+/// which is less once the New cues column has gone, and less again once the
+/// State column has gone too
+fn device_needed(app: &App, columns: &[(Column, Length)]) -> f32 {
+    let shows = |shown: Column| columns.iter().any(|(column, _)| *column == shown);
+    match (shows(Column::NewCues), shows(Column::State)) {
+        (true, _) => device_wanted(app),
+        (false, true) => DEVICE_ROOM * char_width(),
+        (false, false) => DEVICE_LEAST * char_width(),
+    }
+}
+
+/// Returns `columns` with the Name and State columns grown back toward the
+/// width of their text, in turn, by as many pixels of `spare` as they take
+fn regrown(app: &App, columns: Vec<(Column, Length)>, spare: f32) -> Vec<(Column, Length)> {
     columns
         .into_iter()
-        .scan(spare.max(0.0), |spare, (column, width)| {
+        .scan(spare, |spare, (column, width)| {
             let grown = match (column, width, column.width(app, &[])) {
                 (Column::Name | Column::State, Length::Fixed(now), Length::Fixed(whole)) => {
                     let grown = whole.min(now + *spare).max(now);

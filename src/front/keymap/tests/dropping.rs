@@ -13,7 +13,6 @@ fn key_that_ends_no_command_drops_the_keys_typed_so_far_and_itself() {
     ]
     .into_iter()
     .for_each(|text| assert_eq!(typed(text), Outcome::default(), "{text}"));
-    // Next key starts afresh
     assert_actions(&[
         ("g w j", Action::Next, None),
         ("2 g j", Action::Next, Some(2)),
@@ -37,7 +36,6 @@ fn digits_past_the_largest_count_are_not_kept() {
     assert_eq!(typed(&digits).pending.len(), 20);
     let most = format!("{digits} j");
     assert_eq!(action(&most), Some((Action::Next, Some(usize::MAX))));
-    // After an operator, the second count saturates the same way
     assert_eq!(typed(&format!("d {digits}")).pending.len(), 21);
     // Key that is no digit still ends the keys
     assert_eq!(typed(&format!("{digits} w")), Outcome::default());

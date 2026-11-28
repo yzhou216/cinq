@@ -86,6 +86,7 @@ mod redirect {
     /// [`write()`] between [`hold`] and [`release`] must come out only at
     /// [`release`], and what is written to [`terminal`] at once
     #[test]
+    #[ignore = "body of a child process that output_to_descriptors_waits_for_the_release starts"]
     fn child() {
         if env::var_os(CHILD).is_none() {
             return;
@@ -96,7 +97,7 @@ mod redirect {
         let screen = |bytes: &[u8]| {
             terminal()
                 .and_then(|mut terminal| terminal.write_all(bytes))
-                .expect("the terminal takes bytes")
+                .expect("the terminal takes bytes");
         };
         screen(b"before\n");
         hold();
@@ -110,7 +111,12 @@ mod redirect {
     #[test]
     fn output_to_descriptors_waits_for_the_release() {
         let output = Command::new(env::current_exe().expect("the test binary has a path"))
-            .args(["--exact", "held::tests::redirect::child", "--nocapture"])
+            .args([
+                "--exact",
+                "held::tests::redirect::child",
+                "--ignored",
+                "--nocapture",
+            ])
             .env(CHILD, "1")
             .stdin(Stdio::null())
             .output()

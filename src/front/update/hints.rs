@@ -162,7 +162,6 @@ impl App {
         }
     }
 
-    /// Reads a key that arrives while hint mode is on
     pub(super) fn hint_typed(self, press: Press, repeat: bool) -> (Self, Task<Message>) {
         let backspace = Press::from_key(&Key::Named(Named::Backspace), Modifiers::empty());
         let typed = self.hints.as_ref().map_or("", Hints::typed).to_owned();
@@ -200,7 +199,6 @@ impl App {
         }
     }
 
-    /// Acts as the click on `place` would
     fn hint_chosen(self, place: Site) -> (Self, Task<Message>) {
         let app = self.without_hints();
         match place.act {

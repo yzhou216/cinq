@@ -79,7 +79,6 @@ fn columns(width: f32) -> usize {
 }
 
 pub(super) fn view(app: &App, window: Size) -> Element<'_, Message> {
-    let columns = columns(window.width);
     let tabs = column![text("Inspector")]
         .extend(
             Tab::VARIANTS
@@ -88,7 +87,23 @@ pub(super) fn view(app: &App, window: Size) -> Element<'_, Message> {
                 .map(|&tab| radio(tab.to_string(), tab, Some(app.tab), Message::Tab)),
         )
         .spacing(SPACING);
-    let body = match (app.tab, app.selected.and_then(|id| app.workspace.cue(id))) {
+    keep_keys(
+        container(
+            row![tabs, rule::vertical(1), body(app, columns(window.width))]
+                .spacing(SPACING)
+                .padding(SPACING)
+                .height(height(window.height)),
+        )
+        .id(INSPECTOR),
+        &app.config.keymap,
+    )
+}
+
+/// Returns the page beside the tabs, in `columns` columns of text, which is
+/// that of the selected output while the outputs show, and otherwise that of
+/// the tab
+fn body(app: &App, columns: usize) -> Element<'_, Message> {
+    match (app.tab, app.selected.and_then(|id| app.workspace.cue(id))) {
         _ if app.outputs_shown => output::view(app),
         (Tab::Patch, _) => light::patch(app),
         (Tab::Basics, Some(cue)) => inspected(
@@ -110,17 +125,7 @@ pub(super) fn view(app: &App, window: Size) -> Element<'_, Message> {
             text("This list has no cues to inspect").into()
         }
         (_, None) => text("Select a cue to inspect it").into(),
-    };
-    keep_keys(
-        container(
-            row![tabs, rule::vertical(1), body]
-                .spacing(SPACING)
-                .padding(SPACING)
-                .height(height(window.height)),
-        )
-        .id(INSPECTOR),
-        &app.config.keymap,
-    )
+    }
 }
 
 fn lock(app: &App) -> &'static str {

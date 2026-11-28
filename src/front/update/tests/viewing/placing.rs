@@ -77,7 +77,6 @@ fn a_count_before_the_keys_of_z_selects_that_row_first_and_is_no_jump() {
     // Row past the end is the last, as for the keys of the first and last
     assert_eq!(placed(Some(99)).selected, Some(CueId(12)));
     assert!(!placed(Some(5)).can_go_back());
-    // Key reaches the message with the count
     let (typed, started) = pressed("5 z z");
     assert_eq!((typed.selected, started), (Some(CueId(5)), 2));
 }

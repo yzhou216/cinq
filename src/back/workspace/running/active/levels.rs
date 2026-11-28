@@ -59,8 +59,8 @@ impl Active {
         };
         match effect.clip().and_then(|clip| clip.lasts()) {
             Some(length) if effect != self.effect => Self {
-                effect,
                 length,
+                effect,
                 ..self
             },
             _ => self,

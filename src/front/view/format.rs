@@ -40,13 +40,13 @@ fn span(seconds: f64) -> String {
 /// Tells the loop that a cue plays where it differs from the times typed, as
 /// when a time lies outside the clip, and nothing where the cue plays what was
 /// typed
-pub fn loop_played(cue: &Cue) -> Option<String> {
+pub(super) fn loop_played(cue: &Cue) -> Option<String> {
     cue.loop_played()
         .map(|(start, end)| format!("Loop plays from {} to {}", clock(start), clock(end)))
 }
 
 /// Leaves zero blank, so that real waits stand out
-pub fn wait(seconds: f64) -> String {
+pub(super) fn wait(seconds: f64) -> String {
     if seconds > 0.0 {
         clock(seconds)
     } else {
@@ -58,7 +58,7 @@ pub fn wait(seconds: f64) -> String {
 /// action lasts until something stops it.  The action of a group lasts until
 /// the last of those of the cues that it holds ends, which a cue that never
 /// ends makes a hold, and is none for a group that holds no cue.
-pub fn action(groups: &Groups, cue: &Cue) -> String {
+pub(super) fn action(groups: &Groups, cue: &Cue) -> String {
     let length = clock(groups.action_of(cue).into());
     match (cue.kind, &cue.media) {
         (Kind::Audio | Kind::Video, Media::Loaded { .. }) if cue.loops() => {
@@ -85,7 +85,7 @@ pub fn action(groups: &Groups, cue: &Cue) -> String {
 }
 
 /// Leaves the post-wait blank for auto-follow, which ignores it
-pub fn post_wait(cue: &Cue) -> String {
+pub(super) fn post_wait(cue: &Cue) -> String {
     if cue.advance == Advance::Follow {
         String::new()
     } else {
@@ -93,7 +93,7 @@ pub fn post_wait(cue: &Cue) -> String {
     }
 }
 
-pub fn advance(advance: Advance) -> &'static str {
+pub(super) fn advance(advance: Advance) -> &'static str {
     match advance {
         Advance::Manual => "",
         Advance::Continue => "continue",
@@ -103,7 +103,7 @@ pub fn advance(advance: Advance) -> &'static str {
 
 /// Formats what a cue acts on: its file, its target, or, for a group, how
 /// many cues it holds
-pub fn target(workspace: &Workspace, groups: &Groups, cue: &Cue) -> String {
+pub(super) fn target(workspace: &Workspace, groups: &Groups, cue: &Cue) -> String {
     match cue.kind {
         Kind::Audio | Kind::Video | Kind::Picture => cue
             .file_name()
@@ -137,7 +137,7 @@ fn elsewhere(workspace: &Workspace, cue: &Cue, target: &Cue) -> String {
 
 /// Formats a level in dB without the unit, as the level field holds it.
 /// Silence reads `-inf`, which every level field also takes as typed.
-pub fn decibels(db: f32) -> String {
+pub(super) fn decibels(db: f32) -> String {
     if db <= SILENCE {
         "-inf".to_owned()
     } else {
@@ -146,12 +146,12 @@ pub fn decibels(db: f32) -> String {
 }
 
 /// Counts things by name, as in `1 cue` and `2 cues`
-pub fn count(number: usize, noun: &str) -> String {
+pub(super) fn count(number: usize, noun: &str) -> String {
     let plural = if number == 1 { "" } else { "s" };
     format!("{number} {noun}{plural}")
 }
 
-pub fn phase(active: &Active) -> String {
+pub(super) fn phase(active: &Active) -> String {
     match active.phase() {
         Phase::Scheduled { starts_in: wait } | Phase::PreWait { remaining: wait } => {
             format!("in {}", clock(wait))
@@ -167,7 +167,7 @@ pub fn phase(active: &Active) -> String {
 /// time left, a pause, and the level first, in the order that the list drops
 /// them from the end when they do not fit, so that a fade loses its word
 /// before the level that shows it
-pub fn activity(active: &Active, cue: &Cue) -> String {
+pub(super) fn activity(active: &Active, cue: &Cue) -> String {
     let paused = if active.paused { ", paused" } else { "" };
     let fading = active.fade.map_or("", |_| ", fading");
     let level = if cue.sounds() {

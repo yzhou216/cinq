@@ -109,7 +109,7 @@ fn tutorial_places() -> (Vec<PathBuf>, &'static str) {
     } else {
         let directories = data_directories(
             env::var_os("XDG_DATA_HOME"),
-            env::var_os("XDG_DATA_DIRS"),
+            env::var_os("XDG_DATA_DIRS").as_deref(),
             dirs::home_dir(),
         );
         (directories, TUTORIAL)
@@ -122,7 +122,7 @@ fn tutorial_places() -> (Vec<PathBuf>, &'static str) {
 /// directory of the user's data when `XDG_DATA_HOME` names none.
 fn data_directories(
     data_home: Option<OsString>,
-    data_dirs: Option<OsString>,
+    data_dirs: Option<&OsStr>,
     home: Option<PathBuf>,
 ) -> Vec<PathBuf> {
     let user = data_home
@@ -130,7 +130,7 @@ fn data_directories(
         .filter(|directory| directory.is_absolute())
         .or_else(|| Some(home?.join(".local/share")));
     let system: Vec<PathBuf> = data_dirs
-        .iter()
+        .into_iter()
         .flat_map(env::split_paths)
         .filter(|directory| directory.is_absolute())
         .collect();

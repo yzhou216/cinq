@@ -11,8 +11,6 @@ use crate::{
     front::{Message, message::Fold},
 };
 
-/// Returns the text of a show of a collapsed group of two cues, with a cue
-/// below it
 fn closed() -> String {
     let cue = |id: u32, depth: u8, kind: Kind, name: &str| Cue {
         depth,

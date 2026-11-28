@@ -67,7 +67,6 @@ fn undo_and_redo_with_nothing_to_turn_change_nothing() {
     assert_eq!(cues(&redone), 9);
 }
 
-/// Returns the tab shown after the keys of `action` with `count`, from `tab`
 fn shown(action: Action, count: Option<usize>, tab: Tab) -> Tab {
     let app = App {
         tab,

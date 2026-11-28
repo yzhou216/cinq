@@ -5,7 +5,7 @@
 //! Hints while hint mode has the keyboard
 
 use super::keys::{Hint, Keys};
-use crate::front::{App, keymap::Action};
+use crate::front::{App, keymap::Action, update::Hints};
 
 /// Returns only the keys that act in hint mode, since the others type a letter
 /// of a label or leave it
@@ -13,7 +13,7 @@ pub(super) fn hints(app: &App, keys: Keys) -> Vec<Hint> {
     let letters = app
         .hints
         .as_ref()
-        .map(|hints| hints.typed())
+        .map(Hints::typed)
         .filter(|typed| !typed.is_empty());
     // Backspace takes a letter back while any is typed, and leaves
     // only where none is

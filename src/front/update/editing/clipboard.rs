@@ -116,26 +116,25 @@ impl App {
     /// Show mode locks it as it does editing, so that it copies nothing
     /// either.
     pub(in crate::front::update) fn cut(self, count: usize) -> Self {
-        if self.editable() {
-            let app = self
-                .clipped(count, "Cut", true)
-                .taking_away(count, Command::Cut);
-            Self {
-                notices: Notices {
-                    clipped: app.notices.clipped.map(|clipped| Clipped {
-                        told: format::stopping(
-                            clipped.told,
-                            app.clipboard.cues.len(),
-                            app.notices.stopped.len(),
-                        ),
-                        ..clipped
-                    }),
-                    ..app.notices
-                },
-                ..app
-            }
-        } else {
-            self
+        if !self.editable() {
+            return self;
+        }
+        let app = self
+            .clipped(count, "Cut", true)
+            .taking_away(count, Command::Cut);
+        Self {
+            notices: Notices {
+                clipped: app.notices.clipped.map(|clipped| Clipped {
+                    told: format::stopping(
+                        clipped.told,
+                        app.clipboard.cues.len(),
+                        app.notices.stopped.len(),
+                    ),
+                    ..clipped
+                }),
+                ..app.notices
+            },
+            ..app
         }
     }
 
@@ -157,11 +156,11 @@ impl App {
     ) -> Self {
         let copies = &self.clipboard.cues;
         let elsewhere = self.clipboard.show != self.show.id();
-        let copied: HashSet<CueId> = copies.iter().map(|cue| cue.id).collect();
+        let copied_ids: HashSet<CueId> = copies.iter().map(|cue| cue.id).collect();
         let (cues, lost): (Vec<Cue>, Vec<(usize, usize)>) = (0..count.min(PASTE_LIMIT))
             .flat_map(|_| copies.iter().cloned())
             .take(PASTE_LIMIT)
-            .map(|cue| self.adapted(cue, elsewhere, &copied))
+            .map(|cue| self.adapted(cue, elsewhere, &copied_ids))
             .unzip();
         if cues.is_empty() {
             return Self {

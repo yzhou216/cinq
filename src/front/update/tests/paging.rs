@@ -78,7 +78,6 @@ fn half_a_page_scrolls_by_the_rows_that_the_selection_moves() {
     assert_eq!(landed(Page::HalfDown, None, 0.0, 0), (10.0, 10));
     assert_eq!(landed(Page::HalfDown, None, 10.0, 10), (20.0, 20));
     assert_eq!(landed(Page::HalfUp, None, 20.0, 25), (10.0, 15));
-    // At the end the view stops and the selection goes on to the last cue
     assert_eq!(landed(Page::HalfDown, None, 35.0, 45), (40.0, 55));
     assert_eq!(landed(Page::HalfDown, None, 40.0, 55), (40.0, 59));
     let huge = landing(
@@ -93,7 +92,6 @@ fn half_a_page_scrolls_by_the_rows_that_the_selection_moves() {
         huge.map(|landing| (landing.offset, landing.row)),
         Some((800.0, 59))
     );
-    // At the top likewise
     assert_eq!(landed(Page::HalfUp, None, 5.0, 12), (0.0, 2));
     assert_eq!(landed(Page::HalfUp, None, 0.0, 2), (0.0, 0));
 }
@@ -105,9 +103,7 @@ fn a_page_scrolls_by_a_page_less_two_rows_and_selects_the_row_in_view() {
     assert_eq!(landed(Page::WholeDown, Some(2), 0.0, 3), (36.0, 36));
     // Selection never goes back for a page down
     assert_eq!(landed(Page::WholeDown, None, 0.0, 30), (18.0, 30));
-    // Last row in view going up
     assert_eq!(landed(Page::WholeUp, None, 30.0, 49), (12.0, 31));
-    // And never forward of the selection
     assert_eq!(landed(Page::WholeUp, None, 30.0, 20), (12.0, 20));
     // View stops at either end, and the selection goes to the last or first cue
     assert_eq!(landed(Page::WholeDown, None, 30.0, 40), (40.0, 59));

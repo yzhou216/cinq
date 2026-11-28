@@ -147,20 +147,25 @@ fn screen(configs: &mpsc::Receiver<Config>) {
         let mut shown = lock(&SHOWN);
         let resized = shown.as_ref().filter(|_| now != seen).cloned();
         if let Some(config) = reading.or(resized) {
-            let problems = !config.problems.is_empty();
-            if problems {
-                held::hold();
-            }
-            let _ = held::terminal().and_then(|mut terminal| {
-                terminal.write_all(switched(shown.is_some(), &config).as_bytes())
-            });
-            *shown = problems.then_some(config);
-            if !problems {
-                held::release();
-            }
+            redrawn(&mut shown, config);
         }
         now
     });
+}
+
+/// Draws the problems of `config` on the terminal in place of those that
+/// `shown` holds, and holds the output of the program while any are left
+fn redrawn(shown: &mut Option<Config>, config: Config) {
+    let problems = !config.problems.is_empty();
+    if problems {
+        held::hold();
+    }
+    let _ = held::terminal()
+        .and_then(|mut terminal| terminal.write_all(switched(shown.is_some(), &config).as_bytes()));
+    *shown = problems.then_some(config);
+    if !problems {
+        held::release();
+    }
 }
 
 /// Returns what takes a terminal from the problems screen, when it is

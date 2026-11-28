@@ -83,7 +83,6 @@ fn labels(app: &App) -> (usize, Vec<(String, Option<&Fault>)>) {
         .map(|output| one_line(&output.name))
         .collect();
     let columns = widest(&shown).min(NAME_MOST);
-    let plain: Vec<String> = shown.iter().map(|name| cut(name, columns)).collect();
     let names = outputs
         .iter()
         .zip(&shown)
@@ -92,7 +91,7 @@ fn labels(app: &App) -> (usize, Vec<(String, Option<&Fault>)>) {
             (named(name, columns, fault), fault)
         })
         .collect();
-    (widest(&plain), names)
+    (widest(shown.iter().map(|name| cut(name, columns))), names)
 }
 
 pub(super) fn view<'a>(app: &'a App, cue: &'a Cue) -> Element<'a, Message> {

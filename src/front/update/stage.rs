@@ -31,7 +31,7 @@ use std::collections::HashMap;
 use iced::{widget::image, window};
 
 use crate::{
-    back::{CueId, Picture, Workspace},
+    back::{Active, CueId, Picture, Workspace},
     front::{STAGE_SIZE, window_settings},
 };
 
@@ -86,11 +86,7 @@ impl Stage {
     /// Returns whether the window is closed while a cue shows on it, which
     /// leaves the audience without the picture that the cue says it shows
     pub fn missing(&self, workspace: &Workspace) -> bool {
-        self.closed
-            && workspace
-                .active()
-                .iter()
-                .any(|active| active.shows_picture())
+        self.closed && workspace.active().iter().any(Active::shows_picture)
     }
 
     pub fn picture(&self, cue: CueId) -> Option<&image::Handle> {

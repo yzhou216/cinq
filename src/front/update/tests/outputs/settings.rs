@@ -12,7 +12,6 @@ use crate::{
     front::{App, Focus, Message, Setting},
 };
 
-/// Returns the interface with the outputs shown, Main selected
 fn outputs_shown() -> App {
     after(show(None), [Message::ShowOutputs])
 }

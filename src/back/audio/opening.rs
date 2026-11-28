@@ -38,7 +38,7 @@ impl Audio {
             Some(Err(_)) => true,
             None => self.opener.opening(&need.key),
         };
-        let gone = self
+        let gone: Vec<Key> = self
             .mixers
             .keys()
             .filter(|key| needs.iter().all(|need| need.key != **key))
@@ -46,7 +46,7 @@ impl Audio {
             .collect();
         let changed = needs.into_iter().filter(|need| !fits(need)).collect();
         self.patch = patch;
-        self.reopened(changed, gone);
+        self.reopened(changed, &gone);
     }
 
     /// Takes in what the threads of the devices have answered since the last
@@ -75,9 +75,8 @@ impl Audio {
                     let grown = channels_of(&self.mixers, &key)
                         .zip(offered)
                         .is_some_and(|(have, offered)| offered > have);
-                    let need = needs.iter().find(|need| need.key == key);
-                    if let Some(need) = need.filter(|_| grown) {
-                        self.reopened(vec![need.clone()], Vec::new());
+                    if let Some(need) = needs.iter().find(|need| grown && need.key == key) {
+                        self.reopened(vec![need.clone()], &[]);
                     }
                 }
             });
@@ -95,7 +94,6 @@ impl Audio {
     /// next part of the sync starts them, and so do those that come to play
     /// on a device that opens at last.
     pub(super) fn revived(&mut self) {
-        let due = self.tried.elapsed() >= RETRY;
         let (failed, rest): (Vec<Need>, Vec<Need>) = self
             .patch
             .needs()
@@ -114,12 +112,12 @@ impl Audio {
             })
             .filter(|need| self.probes.due(&need.key))
             .collect();
-        short.into_iter().for_each(|need| {
+        short.iter().for_each(|need| {
             self.probes.asked(&need.key);
             self.opener.probe(need);
         });
-        if due {
-            self.reopened(failed, Vec::new());
+        if self.tried.elapsed() >= RETRY {
+            self.reopened(failed, &[]);
         }
     }
 
@@ -127,7 +125,7 @@ impl Audio {
     /// `gone`, after ending the sounds that play on any of them.  A device
     /// that failed keeps its fault until its thread answers, and one that
     /// was open and stopped keeps that, so that the warnings do not flicker.
-    fn reopened(&mut self, needs: Vec<Need>, gone: Vec<Key>) {
+    fn reopened(&mut self, needs: Vec<Need>, gone: &[Key]) {
         let keys: Vec<Key> = needs
             .iter()
             .map(|need| need.key.clone())

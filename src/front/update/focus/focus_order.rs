@@ -49,16 +49,15 @@ pub(in crate::front::update) fn move_focus<T: Send + 'static>(backward: bool) ->
 /// or the count of the fields where the next stop is no field, which gives the
 /// keys back to the list
 fn chosen(slots: &[Slot], backward: bool) -> Option<usize> {
-    let order: Vec<usize> = (0..slots.len())
-        .filter(|&at| slots[at].inspector)
-        .chain((0..slots.len()).filter(|&at| !slots[at].inspector))
-        .collect();
-    // The stops are the fields and, after the last, no field, where the
-    // keyboard stands when none has it
-    let stops = order.len() + 1;
+    let (inspector, window): (Vec<usize>, Vec<usize>) =
+        (0..slots.len()).partition(|&at| slots[at].inspector);
+    let order: Vec<usize> = inspector.into_iter().chain(window).collect();
     if order.is_empty() {
         return None;
     }
+    // The stops are the fields and, after the last, no field, where the
+    // keyboard stands when none has it
+    let stops = order.len() + 1;
     let here = order
         .iter()
         .position(|&at| slots[at].focused)

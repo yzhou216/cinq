@@ -79,7 +79,7 @@ impl<'a> Focused<'a> {
     }
 
     /// Returns the layout of iced's widget, which lies in the room of this one
-    fn look<'b>(layout: Layout<'b>) -> Layout<'b> {
+    fn look(layout: Layout<'_>) -> Layout<'_> {
         layout
             .children()
             .next()

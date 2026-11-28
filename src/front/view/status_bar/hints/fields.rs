@@ -54,12 +54,13 @@ fn cancel(keys: Keys) -> Option<Hint> {
     keys.key(Action::Cancel, "cancel")
         .map(|(_, hint)| hint)
         .or_else(|| {
-            app.search
-                .as_ref()
-                .map(|search| match search.text.is_empty() {
-                    true => "Backspace: leave".to_owned(),
-                    false => "Enter: find".to_owned(),
-                })
+            app.search.as_ref().map(|search| {
+                if search.text.is_empty() {
+                    "Backspace: leave".to_owned()
+                } else {
+                    "Enter: find".to_owned()
+                }
+            })
         })
         .filter(|_| !app.keys.is_empty() || app.search.is_some())
         .map(|hint| (None, hint))

@@ -128,7 +128,7 @@ fn active(app: &App, columns: f32) -> Option<Element<'_, Message>> {
 }
 
 /// Returns `entry`, marked for the sidebar to scroll to when it `shows`
-fn current<'a>(entry: Element<'a, Message>, shows: bool) -> Element<'a, Message> {
+fn current(entry: Element<'_, Message>, shows: bool) -> Element<'_, Message> {
     if shows {
         container(entry).id(CURRENT_LIST).into()
     } else {

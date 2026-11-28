@@ -30,7 +30,6 @@ fn sent(failed: &[usize]) -> (Vec<(f64, f64)>, Vec<usize>) {
     (sent, counts)
 }
 
-/// Returns pictures named by the times of `times`, each with its own time
 fn named(times: &[u8]) -> Vec<(f64, f64)> {
     times
         .iter()

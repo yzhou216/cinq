@@ -67,14 +67,13 @@ impl App {
             operation::scroll_by(view::HELP, help_offset(page, count, scroll, view))
         };
         let (shown, window) = self.help_heights();
-        let task = match shown {
-            Some(view) => by(view),
-            None => {
-                let window = window.unwrap_or(MAIN_SIZE.height);
-                operate(Viewport::of(view::HELP))
-                    .collect()
-                    .then(move |shapes| by(shapes.first().map_or(window, |shape| shape.view)))
-            }
+        let task = if let Some(view) = shown {
+            by(view)
+        } else {
+            let window = window.unwrap_or(MAIN_SIZE.height);
+            operate(Viewport::of(view::HELP))
+                .collect()
+                .then(move |shapes| by(shapes.first().map_or(window, |shape| shape.view)))
         };
         // The answer keeps the height in view
         let measure = operate(Viewport::of(view::HELP))

@@ -43,7 +43,6 @@ impl Workspace {
         }
     }
 
-    /// Resumes the run of `target`, with the runs that it would start
     pub(in crate::back::workspace) fn resumed(self, target: CueId) -> Self {
         self.with_pause_of(target, false)
     }
@@ -211,12 +210,9 @@ impl Workspace {
             .filter_map(|member| self.active_of(member))
             .flat_map(|run| iter::once(run.run).chain(self.followers(run.run)))
             .collect();
-        self.with_each_active(|active| {
-            if held.contains(&active.run) {
-                Active { paused, ..active }
-            } else {
-                active
-            }
-        })
+        self.with_active_where(
+            |active| held.contains(&active.run),
+            |active| Active { paused, ..active },
+        )
     }
 }

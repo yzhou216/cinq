@@ -121,13 +121,10 @@ impl Workspace {
             return self;
         };
         let following = self.followers(run);
-        self.with_each_active(|active| {
-            if active.run == run || following.contains(&active.run) {
-                active.shifted(by)
-            } else {
-                active
-            }
-        })
+        self.with_active_where(
+            |active| active.run == run || following.contains(&active.run),
+            |active| active.shifted(by),
+        )
     }
 
     pub(in crate::back::workspace) fn panic(self) -> Self {
@@ -148,13 +145,7 @@ impl Workspace {
         self.without_active_where(|active| {
             fading || active.paused || !(active.playing() || (active.holds() && active.started))
         })
-        .with_each_active(|active| {
-            if active.holds() {
-                active
-            } else {
-                active.under(fade)
-            }
-        })
+        .with_active_where(|active| !active.holds(), |active| active.under(fade))
         .without_ended_groups()
     }
 

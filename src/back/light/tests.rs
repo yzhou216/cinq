@@ -184,11 +184,11 @@ fn a_round_is_out_idle_or_stuck_in_words() {
 fn a_problem_is_told_when_it_starts_and_when_it_ends_but_not_in_between() {
     let stuck = Round::Stuck("no network interface".to_owned());
     let problem = Some("no network interface".to_owned());
-    assert_eq!(stuck.told(&None), Some(problem.clone()));
-    assert_eq!(stuck.told(&problem), None);
-    assert_eq!(Round::Out.told(&problem), Some(None));
-    assert_eq!(Round::Out.told(&None), None);
-    assert_eq!(Round::Idle.told(&problem), None);
+    assert_eq!(stuck.told(None), Some(problem.clone()));
+    assert_eq!(stuck.told(problem.as_deref()), None);
+    assert_eq!(Round::Out.told(problem.as_deref()), Some(None));
+    assert_eq!(Round::Out.told(None), None);
+    assert_eq!(Round::Idle.told(problem.as_deref()), None);
 }
 
 #[test]

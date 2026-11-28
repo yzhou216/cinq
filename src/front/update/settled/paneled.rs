@@ -10,10 +10,10 @@ use crate::front::Tab;
 impl App {
     /// Applies a message that shows the help page, a tab, or an output, and
     /// leaves the state as it is for any other
-    pub(super) fn paneled_by(self, message: Message) -> Self {
+    pub(super) fn paneled_by(self, message: &Message) -> Self {
         match message {
             Message::SelectOutput(output) => Self {
-                output: Some(output),
+                output: Some(*output),
                 ..self
             },
             Message::ToggleHelp => Self {
@@ -24,13 +24,13 @@ impl App {
                 help: false,
                 ..self
             },
-            Message::Tab(tab) => Self { tab, ..self },
+            Message::Tab(tab) => Self { tab: *tab, ..self },
             Message::ShowTab(number) => Self {
-                tab: Tab::numbered(number),
+                tab: Tab::numbered(*number),
                 ..self
             },
             Message::StepTab(offset) => Self {
-                tab: self.tab.stepped(offset),
+                tab: self.tab.stepped(*offset),
                 ..self
             },
             // Guarded arms above that do not match, and messages that need

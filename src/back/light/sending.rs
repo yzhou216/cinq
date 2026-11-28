@@ -135,7 +135,7 @@ pub(super) fn send(levels: &mpsc::Receiver<Universes>, reports: &Reporter) {
         let (listed, last) = frame.listed(&latest, announced);
         announced = last;
         let sends: Sends = steady.into_iter().chain(ending).chain(listed).collect();
-        problem = report(reports, Round::of(interfaces.len(), due, &sends), problem);
+        problem = report(reports, &Round::of(interfaces.len(), due, &sends), problem);
     }
 }
 
@@ -166,14 +166,11 @@ pub(super) fn receive(
 
 /// Tells what the round changed in the problem, if it did, and returns the
 /// problem that now stands
-fn report(reports: &Reporter, round: Round, before: Option<String>) -> Option<String> {
-    match round.told(&before) {
-        Some(now) => {
-            tell(reports, now.clone());
-            now
-        }
-        None => before,
-    }
+fn report(reports: &Reporter, round: &Round, before: Option<String>) -> Option<String> {
+    round
+        .told(before.as_deref())
+        .inspect(|now| tell(reports, now.clone()))
+        .unwrap_or(before)
 }
 
 /// Hands the sidebar what changed in whether light gets out, and standard

@@ -139,6 +139,20 @@ impl Workspace {
         }
     }
 
+    fn with_active_where(
+        self,
+        test: impl Fn(&Active) -> bool,
+        change: impl Fn(Active) -> Active,
+    ) -> Self {
+        self.with_each_active(|active| {
+            if test(&active) {
+                change(active)
+            } else {
+                active
+            }
+        })
+    }
+
     /// Returns the workspace with a command applied.  Commands that change
     /// cues do nothing in show mode, which only allows playback and moves
     /// of standby, and undo and redo there take back and make again only

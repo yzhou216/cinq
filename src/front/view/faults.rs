@@ -46,44 +46,52 @@ impl Warning<'_> {
 
 /// Returns the warnings, in the order of the outputs
 pub(super) fn warnings(app: &App) -> Vec<Warning<'_>> {
-    let faulty = app.workspace.outputs().iter().filter_map(|output| {
-        let (_, fault) = app.problems.audio.iter().find(|(id, _)| *id == output.id)?;
-        Some((output, fault))
-    });
-    faulty.fold(Vec::new(), |warnings, (output, fault)| {
-        if matches!(fault, Fault::Channels(_)) {
-            return warnings
-                .into_iter()
-                .chain([Warning::Channels { output, fault }])
-                .collect();
-        }
-        let shared = warnings.iter().any(
-            |warning| matches!(warning, Warning::Device { device, .. } if **device == output.device),
-        );
-        if !shared {
-            let warning = Warning::Device {
-                device: &output.device,
-                fault,
-                outputs: vec![output.id],
-            };
-            return warnings.into_iter().chain([warning]).collect();
-        }
-        warnings
+    app.workspace
+        .outputs()
+        .iter()
+        .filter_map(|output| Some((output, fault(app, output.id)?)))
+        .fold(Vec::new(), with_output)
+}
+
+/// Returns `warnings` with the `output` that fails for `fault` added: a
+/// warning of its own for a channel fault, else a place on the warning of its
+/// device, which the first output of the device opens
+fn with_output<'a>(
+    warnings: Vec<Warning<'a>>,
+    (output, fault): (&'a Output, &'a Fault),
+) -> Vec<Warning<'a>> {
+    if matches!(fault, Fault::Channels(_)) {
+        return warnings
             .into_iter()
-            .map(|warning| match warning {
-                Warning::Device {
-                    device,
-                    fault,
-                    outputs,
-                } if *device == output.device => Warning::Device {
-                    device,
-                    fault,
-                    outputs: outputs.into_iter().chain([output.id]).collect(),
-                },
-                warning => warning,
-            })
-            .collect()
-    })
+            .chain([Warning::Channels { output, fault }])
+            .collect();
+    }
+    let shared = warnings.iter().any(
+        |warning| matches!(warning, Warning::Device { device, .. } if **device == output.device),
+    );
+    if !shared {
+        let warning = Warning::Device {
+            device: &output.device,
+            fault,
+            outputs: vec![output.id],
+        };
+        return warnings.into_iter().chain([warning]).collect();
+    }
+    warnings
+        .into_iter()
+        .map(|warning| match warning {
+            Warning::Device {
+                device,
+                fault,
+                outputs,
+            } if *device == output.device => Warning::Device {
+                device,
+                fault,
+                outputs: outputs.into_iter().chain([output.id]).collect(),
+            },
+            warning => warning,
+        })
+        .collect()
 }
 
 /// Returns the outputs that cannot play, which a cue that sends to no other

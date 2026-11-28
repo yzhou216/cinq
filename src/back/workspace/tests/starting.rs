@@ -8,6 +8,15 @@
 use super::*;
 use crate::back::Change;
 
+fn reached_from_first_two(workspace: &Workspace) -> Vec<(u32, f32)> {
+    let fired = [1, 2].map(|id| (workspace.cue(CueId(id)).unwrap(), 0.0));
+    workspace
+        .reached(fired.to_vec())
+        .into_iter()
+        .map(|(cue, delay)| (cue.id.0, delay))
+        .collect()
+}
+
 #[test]
 fn start_cue_fires_its_target_and_the_chain_without_moving_standby() {
     let workspace = workspace(vec![
@@ -147,7 +156,6 @@ fn cues_ahead_take_in_what_start_cues_fire_with_their_delays() {
         vec![waiting, audio(2)],
         vec![continuing_after(3, 2.0), audio(4)],
     ]);
-    // Next GO of the second list fires cue 3 as well
     assert_eq!(
         ahead(&workspace),
         [(1, 0.0), (3, 1.0), (4, 3.0), (3, 0.0), (4, 2.0)]
@@ -171,11 +179,9 @@ fn cues_reached_list_what_two_start_cues_fire_together_once() {
         vec![following(start_cue(1, 3)), start_cue(2, 3)],
         vec![audio(3), audio(4)],
     ]);
-    let fired = [1, 2].map(|id| (workspace.cue(CueId(id)).unwrap(), 0.0));
-    let reached: Vec<u32> = workspace
-        .reached(fired.to_vec())
+    let reached: Vec<u32> = reached_from_first_two(&workspace)
         .into_iter()
-        .map(|(cue, _)| cue.id.0)
+        .map(|(id, _)| id)
         .collect();
     assert_eq!(reached, [1, 2, 3]);
 }
@@ -189,13 +195,10 @@ fn cues_reached_keep_the_smallest_delay_of_the_start_cues_that_fire_them() {
         ],
         vec![audio(3), audio(4)],
     ]);
-    let fired = [1, 2].map(|id| (workspace.cue(CueId(id)).unwrap(), 0.0));
-    let reached: Vec<(u32, f32)> = workspace
-        .reached(fired.to_vec())
-        .into_iter()
-        .map(|(cue, delay)| (cue.id.0, delay))
-        .collect();
-    assert_eq!(reached, [(1, 0.0), (2, 0.0), (3, 1.0)]);
+    assert_eq!(
+        reached_from_first_two(&workspace),
+        [(1, 0.0), (2, 0.0), (3, 1.0)]
+    );
 }
 
 #[test]
@@ -207,13 +210,10 @@ fn cues_reached_take_the_smaller_delay_that_a_later_round_gives_them() {
         vec![start_cue(3, 5)],
         vec![audio(5)],
     ]);
-    let fired = [1, 2].map(|id| (workspace.cue(CueId(id)).unwrap(), 0.0));
-    let reached: Vec<(u32, f32)> = workspace
-        .reached(fired.to_vec())
-        .into_iter()
-        .map(|(cue, delay)| (cue.id.0, delay))
-        .collect();
-    assert_eq!(reached, [(1, 0.0), (2, 0.0), (5, 0.0), (3, 0.0)]);
+    assert_eq!(
+        reached_from_first_two(&workspace),
+        [(1, 0.0), (2, 0.0), (5, 0.0), (3, 0.0)]
+    );
 }
 
 #[test]

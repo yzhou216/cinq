@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use iced::{Element, Subscription, Task, window};
 
-use super::{Keeper, device, dispatch::passive, focus::held, show};
+use super::{Keeper, device, dispatch::passive, focus::held, hints::Above, show};
 use crate::{
     back::{Audio, Lights, Network, Video},
     front::{App, Cinq, MAIN_SIZE, Message, Problems, config, view, window_settings},
@@ -54,11 +54,8 @@ impl Cinq {
         )
     }
 
-    /// Applies one message and lets the parts with side effects catch up.
-    /// The video output goes first, so that a run whose picture cannot play
-    /// has its sound stopped in the same update.  Each reading of the
-    /// configuration file and each choice of an audio device routes the
-    /// sound to the device chosen.  Taking the state out of `self` instead
+    /// Applies one message and lets the parts with side effects catch up,
+    /// as [`Cinq::synced`] tells.  Taking the state out of `self` instead
     /// of cloning it keeps updates free of copies.
     pub(in crate::front) fn update(&mut self, message: Message) -> Task<Message> {
         let routed = matches!(
@@ -73,6 +70,20 @@ impl Cinq {
         }
         let above = self.app.hints.is_some().then(|| self.app.above_places());
         let (app, task) = std::mem::take(&mut self.app).next(message);
+        let (app, load) = self.synced(app, routed, above.as_ref()).load();
+        let (app, stage) = app.staged();
+        self.app = app;
+        let task = if asking { task.chain(held()) } else { task };
+        Task::batch([task, load, stage])
+    }
+
+    /// Returns `app` after the outputs have caught up with it.  The video
+    /// output goes first, so that a run whose picture cannot play has its
+    /// sound stopped in the same update.  A `routed` message, a reading of
+    /// the configuration file or a choice of an audio device, routes the
+    /// sound to the device chosen.  Hint mode ends unless the sidebar still
+    /// holds what it held `above`.
+    fn synced(&mut self, app: App, routed: bool, above: Option<&Above>) -> App {
         if routed {
             self.audio.route(app.config.sound.device.as_deref());
         }
@@ -83,7 +94,7 @@ impl Cinq {
         let (workspace, messages) = workspace.drained();
         self.network.send(messages);
         let kept = self.keeper.keep(&app.show);
-        let app = App {
+        App {
             stage: app.stage.with_pictures(&workspace, pictures).with_due(due),
             // Checks first: once they stop, the problems read after them are
             // final
@@ -104,13 +115,8 @@ impl Cinq {
             ..app
         }
         .with_keep_problem(kept)
-        .hints_after(above.as_ref())
-        .clocked();
-        let (app, load) = app.load();
-        let (app, stage) = app.staged();
-        self.app = app;
-        let task = if asking { task.chain(held()) } else { task };
-        Task::batch([task, load, stage])
+        .hints_after(above)
+        .clocked()
     }
 
     pub(in crate::front) fn view(&self, window: window::Id) -> Element<'_, Message> {

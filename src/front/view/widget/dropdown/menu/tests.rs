@@ -35,18 +35,14 @@ fn named(key: Named) -> Key {
     Key::Named(key)
 }
 
-/// Presses `key` with `modifiers` in the menu of `choice`
 fn type_key(choice: Choice<'_>, key: &Key, modifiers: Modifiers, shell: &mut Shell<'_, Message>) {
     choice.press(key, Press::from_key(key, modifiers), shell);
 }
 
-/// Returns an action that presses `key` with `modifiers`, for the helpers
-/// that take one
 fn typing_with(key: Key, modifiers: Modifiers) -> impl Fn(Choice<'_>, &mut Shell<'_, Message>) {
     move |choice, shell| type_key(choice, &key, modifiers, shell)
 }
 
-/// Returns an action that presses `key` alone
 fn typing(key: Key) -> impl Fn(Choice<'_>, &mut Shell<'_, Message>) {
     typing_with(key, Modifiers::empty())
 }

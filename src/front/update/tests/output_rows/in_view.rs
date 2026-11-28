@@ -59,7 +59,6 @@ fn a_measure_of_the_cue_list_does_not_hold_for_the_outputs() {
 #[test]
 fn scrolling_and_the_rows_in_view_select_outputs_without_touching_the_cue_list() {
     let scrolled = after(measured(0.0), [Message::Scroll(2)]);
-    // Selection goes to the first row that is still in view
     assert_eq!(at(&scrolled), 3);
     let row = |height| {
         let app = after(measured(2.0), [Message::InView(height, None)]);

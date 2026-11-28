@@ -58,7 +58,6 @@ fn typed_path(app: App, id: CueId, path: &str) -> App {
     })
 }
 
-/// Returns the state after the keyboard leaves the File field
 fn left(app: App) -> App {
     after(app, [Message::Held(Held::default()), Message::Clicked])
 }

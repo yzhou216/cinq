@@ -161,7 +161,7 @@ impl App {
         };
         self.turned(
             count,
-            Command::Undo,
+            &Command::Undo,
             Workspace::undoable,
             lands,
             Self::undone_outputs,
@@ -173,7 +173,7 @@ impl App {
         let lands = |change: &Change| change.cue().or_else(|| change.standing(true));
         self.turned(
             count,
-            Command::Redo,
+            &Command::Redo,
             Workspace::redoable,
             lands,
             Self::redone_outputs,
@@ -190,7 +190,7 @@ impl App {
     fn turned(
         self,
         count: usize,
-        command: Command,
+        command: &Command,
         next: fn(&Workspace) -> Option<&Change>,
         lands: fn(&Change) -> Option<CueId>,
         in_outputs: fn(Self, usize) -> Self,

@@ -84,7 +84,7 @@ impl Recipe for Ticks {
     }
 
     fn stream(self: Box<Self>, input: EventStream) -> BoxStream<'static, Instant> {
-        let draws = input.filter_map(|event| future::ready(drawn(event)));
+        let draws = input.filter_map(|event| future::ready(drawn(&event)));
         // Stream starts during the update that asks for it
         let now = Instant::now();
         let due = self.last.unwrap_or(now) + self.wait;
@@ -109,13 +109,13 @@ impl Recipe for Ticks {
     }
 }
 
-fn drawn(event: subscription::Event) -> Option<window::Id> {
+fn drawn(event: &subscription::Event) -> Option<window::Id> {
     match event {
         subscription::Event::Interaction {
             window,
             event: Event::Window(window::Event::RedrawRequested(_)),
             ..
-        } => Some(window),
+        } => Some(*window),
         _ => None,
     }
 }

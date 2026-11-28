@@ -74,14 +74,12 @@ impl Gate {
         Self(Arc::new((Mutex::new(false), Condvar::new())))
     }
 
-    /// Lets the threads that wait at the gate through, now and later
     pub(super) fn release(&self) {
         let (open, waiting) = &*self.0;
         *open.lock().unwrap_or_else(PoisonError::into_inner) = true;
         waiting.notify_all();
     }
 
-    /// Waits until the gate is open
     pub(super) fn pass(&self) {
         let (open, waiting) = &*self.0;
         let _ = waiting.wait_timeout_while(

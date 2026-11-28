@@ -44,7 +44,7 @@ impl App {
                 }
             }
             Message::Patch(edit) => self.send(Command::Patch(edit)),
-            message => self.paneled_by(message),
+            message => self.paneled_by(&message),
         }
     }
 }

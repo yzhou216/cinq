@@ -9,7 +9,6 @@ mod starting;
 
 use super::*;
 
-/// Returns the group `id` with the setting that goes on to the next cue
 fn then(id: u32, advance: Advance, pre_wait: f32, post_wait: f32) -> Cue {
     Cue {
         advance,

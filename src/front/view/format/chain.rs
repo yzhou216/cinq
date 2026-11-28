@@ -31,18 +31,11 @@ pub fn chain(workspace: &Workspace, list: &CueList, standby: &Cue, failing: &[Ou
         let skipped = workspace
             .problem(cue)
             .map(|problem| format!("skipped: {problem}"));
-        let silent = if workspace.sends_nowhere(cue) {
-            Some("silent: no output")
-        } else if workspace.sends_to_failing(cue, failing) {
-            Some("silent: output failed")
-        } else {
-            None
-        };
         let notes = delay
             .into_iter()
             .chain(acts(workspace, cue))
             .chain(skipped)
-            .chain(silent.map(str::to_owned))
+            .chain(silence(workspace, cue, failing))
             .join(", ");
         if notes.is_empty() {
             number(cue)
@@ -57,7 +50,20 @@ pub fn chain(workspace: &Workspace, list: &CueList, standby: &Cue, failing: &[Ou
     )
 }
 
-/// Tells that a GoTo cue is about to move standby to `target` in `seconds`,
+/// Tells that `cue` makes no sound, for want of an output or because the
+/// outputs that it sends to are among `failing`, or nothing where it can play
+fn silence(workspace: &Workspace, cue: &Cue, failing: &[OutputId]) -> Option<String> {
+    let why = if workspace.sends_nowhere(cue) {
+        "no output"
+    } else if workspace.sends_to_failing(cue, failing) {
+        "output failed"
+    } else {
+        return None;
+    };
+    Some(format!("silent: {why}"))
+}
+
+/// Tells that a `GoTo` cue is about to move standby to `target` in `seconds`,
 /// for the chain to lead with, since the standby that the panel names is
 /// about to change
 pub fn moving(target: &Cue, seconds: f64) -> String {

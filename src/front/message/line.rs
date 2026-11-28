@@ -20,7 +20,7 @@ pub enum LineKey {
 
 impl LineKey {
     /// Returns what the key pressed does to the search line, if it is one
-    /// of ArrowUp and ArrowDown, as Vim has them
+    /// of `ArrowUp` and `ArrowDown`, as Vim has them
     pub fn of(press: Press) -> Option<Self> {
         let is = |key: Key| Press::from_key(&key, Modifiers::empty()) == Some(press);
         [

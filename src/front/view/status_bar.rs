@@ -59,21 +59,18 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
 /// status, as Vim's command line does, and the hints give way to its text.
 fn bar(app: &App, width: f32) -> Element<'_, Message> {
     let room = columns(width);
-    let (left, shown) = match &app.search {
-        Some(search) => {
-            let taken = search_columns(&search.text, search.warned, app.outputs_shown);
-            (
-                search_line(app, search),
-                hints_in(app, room.saturating_sub(taken)),
-            )
-        }
-        None => {
-            let (name, shown) = name::shown(app, room);
-            let status = container(rich_text(status(app, name)).wrapping(Wrapping::None))
-                .width(Fill)
-                .clip(true);
-            (status.into(), shown)
-        }
+    let (left, shown) = if let Some(search) = &app.search {
+        let taken = search_columns(&search.text, search.warned, app.outputs_shown);
+        (
+            search_line(app, search),
+            hints_in(app, room.saturating_sub(taken)),
+        )
+    } else {
+        let (name, shown) = name::shown(app, room);
+        let status = container(rich_text(status(app, name)).wrapping(Wrapping::None))
+            .width(Fill)
+            .clip(true);
+        (status.into(), shown)
     };
     row![left, text(shown).wrapping(Wrapping::None)]
         .spacing(gap())

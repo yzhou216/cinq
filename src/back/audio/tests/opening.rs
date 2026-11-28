@@ -153,14 +153,12 @@ fn moving_copying_cutting_and_pasting_outputs_open_only_the_devices_that_changed
     assert_eq!(opened.load(Ordering::SeqCst), 0, "no device opens again");
     assert_eq!(cues(&audio), [1, 2, 3]);
     assert_eq!((sounds(&mut mix_a), sounds(&mut mix_b)), (2, 2));
-    // Cutting both outputs on device b closes it, and device a plays on
     let copy = copied.outputs()[0].id;
     let cut = copied.apply(Command::DeleteOutputs(vec![SUB, copy]));
     change(&mut audio, &cut);
     assert_eq!(opened.load(Ordering::SeqCst), 0);
     assert!(is_open(&audio, "a") && !audio.mixers.contains_key(&Some("b".to_owned())));
     assert_eq!(cues(&audio), [1, 3]);
-    // Pasting one back opens device b alone
     let back = cut.apply(Command::PasteOutputs {
         at: 1,
         outputs: vec![sub],
@@ -209,7 +207,6 @@ fn thread_of_a_device_that_the_outputs_no_longer_need_is_let_go() {
     audio.sync(show(Channels::MAIN, Channels::Stereo(0, 1)), READY_AHEAD);
     settle(&mut audio);
     assert_eq!(audio.opener.lanes(), 2);
-    // The default show plays on the default device alone
     audio.sync(Workspace::default(), READY_AHEAD);
     settle(&mut audio);
     assert_eq!(audio.opener.lanes(), 1);

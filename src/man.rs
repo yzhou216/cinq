@@ -5,7 +5,7 @@
 //! Manual pages, which the build script renders for the platform that it
 //! builds for
 //!
-//! cinq(1) comes from the command line, which clap_mangen renders.  cinq(5)
+//! cinq(1) comes from the command line, which `clap_mangen` renders.  cinq(5)
 //! and cinq-show(5) come from their scdoc sources, of which the build keeps
 //! only the parts for the platform, for scdoc to render in turn.  The
 //! program itself leaves this module out: only the build script and the

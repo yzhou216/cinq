@@ -8,7 +8,6 @@ use crate::{
     front::App,
 };
 
-/// Returns an app of two cues with standby on the first and `selected` selected
 fn with(selected: Option<u32>) -> App {
     App {
         workspace: fresh(vec![memo(1), memo(2)]).apply(Command::Standby {

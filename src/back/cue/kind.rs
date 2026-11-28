@@ -27,7 +27,6 @@ pub enum Kind {
     Fade,
     /// Starts another cue as GO starts it, or resumes it where it is paused
     Start,
-    /// Stops another cue
     Stop,
     /// Pauses another cue until something resumes it
     Pause,

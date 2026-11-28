@@ -8,7 +8,7 @@ use std::time::Duration;
 
 /// Time without a call for sound after which a stream that has called
 /// counts as stopped, longer than the 1.9 seconds that a new stream on the
-/// ALSA plugin of PulseAudio waits after its first calls
+/// ALSA plugin of `PulseAudio` waits after its first calls
 pub(super) const STALL: Duration = Duration::from_secs(3);
 
 /// Time that a new stream has for its first call for sound, longer than a

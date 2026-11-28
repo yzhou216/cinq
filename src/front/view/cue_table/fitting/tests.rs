@@ -16,8 +16,6 @@ use crate::{
     },
 };
 
-/// Returns the width of every column that a list of short names shows in a
-/// room `room` wide, and the room that is left for the name
 fn widths(room: f32) -> (Vec<(Column, f32)>, f32) {
     let cues = ["House open", "Preshow music", "Rain"]
         .into_iter()
