@@ -4,13 +4,20 @@
 
 use std::sync::Arc;
 
+use mp4_atom::{Ctts, CttsEntry, Matrix, Stbl, Tkhd, Trak};
+
 use super::{
-    assert_pictures, clip, decoded,
+    assert_pictures,
+    boxes::{retracked, revised},
+    clip, decoded,
     decoder::{self, Sent, UNDECODABLE},
     from_at,
-    movie::{RATE, broken_movie, movie},
+    movie::{RATE, broken_movie, movie, movie_bytes, saved},
     sent,
 };
+
+/// One whole turn in the fixed-point numbers of a matrix
+const ONE: i32 = 1 << 16;
 
 #[test]
 fn pictures_come_in_the_order_they_show_each_due_at_its_time() {
@@ -75,4 +82,62 @@ fn pass_stops_decoding_once_its_player_has_gone() {
     let sent: Vec<Sent> = pictures.iter().collect();
     assert!(sent.len() < 25, "{} sent", sent.len());
     assert!(sent.iter().all(|sent| matches!(sent, Sent::Picture(_))));
+}
+
+#[test]
+fn pictures_of_a_track_whose_matrix_turns_it_come_upright() {
+    let matrix = |a, b, c, d| Matrix {
+        a,
+        b,
+        c,
+        d,
+        ..Matrix::default()
+    };
+    let turns = [
+        (matrix(0, ONE, -ONE, 0), (48, 64)),
+        (matrix(-ONE, 0, 0, -ONE), (64, 48)),
+        (matrix(0, -ONE, ONE, 0), (48, 64)),
+    ];
+    turns.into_iter().for_each(|(matrix, size)| {
+        let bytes = retracked(&movie_bytes(3, 3, &[]), &|trak| Trak {
+            tkhd: Tkhd {
+                matrix: matrix.clone(),
+                ..trak.tkhd
+            },
+            ..trak
+        });
+        let (_directory, path) = saved(&bytes);
+        let sizes: Vec<(u32, u32)> = sent(&path, clip(0.0, 0.1, false), 0)
+            .iter()
+            .filter_map(|sent| match sent {
+                Sent::Picture(frame) => Some((frame.picture.width, frame.picture.height)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sizes, [size; 3]);
+    });
+}
+
+#[test]
+fn track_that_holds_back_more_pictures_than_h264_does_fails_to_play() {
+    // The last sample shows before all the others, so that none can go out
+    // before it decodes
+    let entry = |sample_count, sample_offset| CttsEntry {
+        sample_count,
+        sample_offset,
+    };
+    let ctts = Ctts {
+        entries: vec![entry(39, 0), entry(1, -100_000)],
+    };
+    let bytes = revised(&movie_bytes(40, 40, &[]), &|stbl| Stbl {
+        ctts: Some(ctts.clone()),
+        ..stbl
+    });
+    let (_directory, path) = saved(&bytes);
+    let sent = sent(&path, clip(0.0, 1.0, false), 0);
+    assert!(
+        matches!(sent.as_slice(), [Sent::Failed(reason)] if reason == UNDECODABLE),
+        "{} sent",
+        sent.len()
+    );
 }
