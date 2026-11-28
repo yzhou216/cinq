@@ -49,6 +49,15 @@ fn first_steps_name_the_keys_of_the_keymap_in_use_in_at_most_five_lines() {
 }
 
 #[test]
+fn first_steps_leave_out_the_sentences_of_unbound_keys() {
+    let steps = first_steps(&desk("go = []\nundo = []"));
+    assert!(steps.starts_with("First steps: Escape is Panic, which stops everything.  j and k"));
+    assert!(steps.contains("o adds a cue below, and cc names it.  Tab moves"));
+    assert!(!steps.contains("GO") && !steps.contains("undoes") && !steps.contains("no key"));
+    assert!(steps.ends_with("Control+s saves the show.  The table lists every key."));
+}
+
+#[test]
 fn only_a_keymap_with_sequences_says_how_to_type_them() {
     assert!(Keymap::default().has_sequences());
     assert!(!declared("next = \"ArrowDown\"").has_sequences());

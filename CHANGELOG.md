@@ -367,6 +367,47 @@ Major changes and improvements in each release of cinq, newest first.
   descriptor is free for a moment, now tries again every two seconds and sends
   once it succeeds.  Before, it gave up for the rest of the session and showed
   `Light output: not sent` in the sidebar.
+- The notice of an end, loop start, or loop end that reads as no time, as
+  `1:0:0:5` does, says `to empty`, as the header of the inspector does.
+  Before, it said `to zero`, though such a time plays to the end of the file or
+  the bound of the clip.
+- The line on standard error for a missing tutorial starts with a lower case
+  letter, as every other line of cinq does: `cinq: cannot find tutorial.pdf in
+  ...`.  Before, it began with `Cannot find`.
+- The problems of an `osc_listen` that is no address say `should be IP:port`,
+  as the problems of every other setting say `should be`.  Before, they said
+  `must be`.
+- A video whose sound track no decoder reads, as one in AC-3 or Opus, reads
+  `its sound is in a format that cinq cannot play`.  Before, it read `its
+  sound cannot play: not a sound file that cinq can play`, which denied that
+  the file was a sound file, though cinq had opened the video.
+- The notice of output that cinq dropped while the problems of `config.toml`
+  showed reads `cinq: 1 byte of output written while ...` for one byte, and
+  `N bytes of output written while ...` for more.  Before, it read `1 bytes`
+  and `output from while`.
+- The help of an output whose device is not there says `Connect the device, or
+  choose another`, as the sidebar says that the user chooses a device.  Before,
+  it said `pick another`.
+- A network cue whose message waited more than a second says `message not
+  sent: more than a second late`.  Before, it said `message not sent: dropped
+  rather than sent more than a second late`.
+- A window that cannot open reads `cinq: cannot create the window: no Wayland
+  session, since neither WAYLAND_DISPLAY nor WAYLAND_SOCKET is set`, and the
+  other failures to start read `cannot start the executor` and `cannot create
+  the graphics context`.  Before, they began with `the application window could
+  not be created`, and the first named cinq twice.
+- The notice of a save says `Saved`, since the name of the show stands at the
+  left of the status bar.  Before, it said `Saved NAME`.
+- The help page describes Panic as `fade everything out, and stop it at once
+  if pressed again`.  Before, it said `or stop it at once`, which read as a
+  choice.
+- The Device list of an output whose device is not there reads `Not found:
+  NAME`, as the Default device list in the sidebar does.  Before, it read
+  `NAME, not found`.
+- The first steps of the help page leave out a sentence whose key the keymap
+  in use leaves unbound.  Before, they named that key `(no key)`.
+- The help page says `Close the help page` and `Open or close the help page`,
+  as its Close button does.  Before, it said `Hide` and `Show or hide`.
 
 ## v0.1.7
 

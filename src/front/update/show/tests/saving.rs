@@ -153,9 +153,9 @@ fn saving_ends_the_failure_to_open_whether_it_succeeds_or_fails() {
 }
 
 #[test]
-fn saving_in_a_file_named_with_a_line_break_tells_on_one_line() {
+fn saving_tells_only_that_it_saved_since_the_bar_names_the_show() {
     let app = renamed(storm(), "Cue");
-    let save = saving(&app, "/shows/two\nlines.cinq.toml");
+    let save = saving(&app, "/shows/storm.cinq.toml");
     let told = app.saved(save).notices.told;
-    assert_eq!(told.as_deref(), Some("Saved two lines.cinq.toml"));
+    assert_eq!(told.as_deref(), Some("Saved"));
 }

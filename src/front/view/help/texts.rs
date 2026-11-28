@@ -4,28 +4,57 @@
 
 //! Sentences of the help page that name the keys of the keymap in use
 
+use itertools::Itertools;
+
 use crate::front::keymap::{Action, Keymap};
+
+/// Sentences of the first steps, where each placeholder of `KEYS` stands for
+/// the key of its action
+const STEPS: [&str; 10] = [
+    "{go} is GO, which fires the standby cue.",
+    "{panic} is Panic, which stops everything.",
+    "{next} and {previous} move the selection.",
+    "{standby} puts the selected cue on standby.",
+    "{add} adds a cue below, and {name} names it.",
+    "{undo} undoes a change.",
+    "{next_field} moves through the fields to the File field, where Enter chooses a file.",
+    "{hint} labels each place to click.",
+    "{close} closes this page, and {standby} opens the tutorial.",
+    "{save} saves the show.",
+];
+
+const KEYS: [(&str, Action); 12] = [
+    ("{go}", Action::Go),
+    ("{panic}", Action::Panic),
+    ("{next}", Action::Next),
+    ("{previous}", Action::Previous),
+    ("{standby}", Action::Standby),
+    ("{add}", Action::AddBelow),
+    ("{name}", Action::ChangeName),
+    ("{undo}", Action::Undo),
+    ("{next_field}", Action::NextField),
+    ("{hint}", Action::Hint),
+    ("{close}", Action::CloseHelp),
+    ("{save}", Action::Save),
+];
 
 /// Tells in a few lines what to press first, with the keys of the keymap in
 /// use, since the table below puts the keys of scrolling before those that
-/// add and name a cue
+/// add and name a cue.  A sentence that needs a key the keymap leaves unbound
+/// is left out, as the table leaves out its action.
 pub(super) fn first_steps(keymap: &Keymap) -> String {
-    let key = |action| keymap.key(action).unwrap_or_else(|| "(no key)".to_owned());
-    format!(
-        "First steps: {go} is GO, which fires the standby cue, and {panic} is Panic, which stops everything.  {next} and {previous} move the selection, and {standby} puts the selected cue on standby.  {add} adds a cue below, {name} names it, and {undo} undoes a change.  {next_field} moves through the fields to the File field, where Enter chooses a file.  {hint} labels each place to click.  {close} closes this page, and {standby} opens the tutorial.  {save} saves the show.  The table lists every key.",
-        go = key(Action::Go),
-        panic = key(Action::Panic),
-        next = key(Action::Next),
-        previous = key(Action::Previous),
-        standby = key(Action::Standby),
-        add = key(Action::AddBelow),
-        name = key(Action::ChangeName),
-        undo = key(Action::Undo),
-        next_field = key(Action::NextField),
-        hint = key(Action::Hint),
-        close = key(Action::CloseHelp),
-        save = key(Action::Save),
-    )
+    let steps = STEPS
+        .into_iter()
+        .filter_map(|sentence| {
+            KEYS.into_iter()
+                .filter(|(mark, _)| sentence.contains(mark))
+                .try_fold(sentence.to_owned(), |told, (mark, action)| {
+                    keymap.key(action).map(|key| told.replace(mark, &key))
+                })
+        })
+        .chain(["The table lists every key.".to_owned()])
+        .join("  ");
+    format!("First steps: {steps}")
 }
 
 /// Tells what a count typed before a key does, which is the same for the

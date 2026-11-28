@@ -42,7 +42,7 @@ const NAME_ROOM: f32 = 24.0;
 const CHANNELS_ROOM: f32 = 8.0;
 
 /// Columns of the font that the device list shows of a name, as many as
-/// `Dante Virtual Soundcard, not found` takes
+/// `Not found: Dante Virtual Soundcard` takes
 const DEVICE_ROOM: f32 = 34.0;
 
 pub(super) fn room(columns: f32) -> f32 {

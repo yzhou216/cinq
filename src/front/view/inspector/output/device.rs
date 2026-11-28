@@ -62,7 +62,7 @@ pub(super) fn view<'a>(app: &'a App, output: &'a Output) -> Element<'a, Message>
 pub(super) fn placeholder(app: &App, output: &Output) -> String {
     let name = named(app, &output.device);
     if missing(app, output) {
-        format!("{name}, not found")
+        format!("Not found: {name}")
     } else {
         name
     }
@@ -76,6 +76,6 @@ pub(super) fn hint(app: &App, output: &Output) -> &'static str {
     match (missing(app, output), &output.device) {
         (false, _) => "",
         (true, Device::Default) => "Connect it, or choose another Default device in the sidebar",
-        (true, _) => "Connect the device, or pick another",
+        (true, _) => "Connect the device, or choose another",
     }
 }

@@ -224,12 +224,15 @@ pub(super) fn probe(file: &Path) -> Result<Probed, String> {
     })
 }
 
+/// Reason of a file that no decoder of sound reads
+pub(super) const NOT_SOUND: &str = "not a sound file that cinq can play";
+
 /// Tells why a file cannot be played, in words of cinq's own where the
 /// decoder fails, since its errors name the library and the stage, as
 /// `unsupported feature: core (probe)` does
 fn reason(error: FromFileError) -> String {
     match error {
         FromFileError::IoError(error) => unreadable(error),
-        _ => "not a sound file that cinq can play".to_owned(),
+        _ => NOT_SOUND.to_owned(),
     }
 }

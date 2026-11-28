@@ -48,7 +48,7 @@ fn a_missing_default_device_keeps_its_name_and_points_to_the_sidebar() {
     let gone = missing("alsa:gone");
     assert_eq!(
         device::placeholder(&gone, &main_of(&gone)),
-        "Default device (alsa:gone), not found"
+        "Not found: Default device (alsa:gone)"
     );
     // Device that is there needs neither, and a named device keeps its own
     let there = App {
@@ -71,10 +71,10 @@ fn a_missing_default_device_keeps_its_name_and_points_to_the_sidebar() {
     };
     assert_eq!(
         device::placeholder(&named, &main_of(&named)),
-        "USB Audio, not found"
+        "Not found: USB Audio"
     );
     assert_eq!(
         device::hint(&named, &main_of(&named)),
-        "Connect the device, or pick another"
+        "Connect the device, or choose another"
     );
 }

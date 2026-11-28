@@ -54,13 +54,20 @@ fn main() -> ExitCode {
     match front::run(cli.config_dir, cli.show) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            // Reason for the failure, which iced leaves out of its own message
-            let reason = match &error {
-                iced::Error::ExecutorCreationFailed(reason) => reason.to_string(),
-                iced::Error::WindowCreationFailed(reason) => reason.to_string(),
-                iced::Error::GraphicsCreationFailed(reason) => reason.to_string(),
+            // What failed in words of cinq's own, since iced's message names
+            // "the application", and the reason that iced leaves out of it
+            let (failure, reason) = match error {
+                iced::Error::ExecutorCreationFailed(reason) => {
+                    ("cannot start the executor", reason.to_string())
+                }
+                iced::Error::WindowCreationFailed(reason) => {
+                    ("cannot create the window", reason.to_string())
+                }
+                iced::Error::GraphicsCreationFailed(reason) => {
+                    ("cannot create the graphics context", reason.to_string())
+                }
             };
-            failed(&format!("{error}: {reason}"))
+            failed(&format!("{failure}: {reason}"))
         }
     }
 }

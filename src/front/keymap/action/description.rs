@@ -10,7 +10,7 @@ impl Action {
     pub fn description(self) -> &'static str {
         match self {
             Action::Go => "GO: fire the standby cue and its chain",
-            Action::Panic => "Panic: fade everything out, or stop it at once",
+            Action::Panic => "Panic: fade everything out, and stop it at once if pressed again",
             Action::Standby => "Put the selected cue on standby",
             Action::Cancel => {
                 "Drop the keys typed so far, close the search line or a menu, and leave a field or hint mode"
@@ -101,8 +101,8 @@ impl Action {
             Action::Save => "Save the show",
             Action::SaveAs => "Save the show in another file",
             Action::Fullscreen => "Toggle fullscreen on the stage window",
-            Action::Help => "Show or hide the help page",
-            Action::CloseHelp => "Hide the help page",
+            Action::Help => "Open or close the help page",
+            Action::CloseHelp => "Close the help page",
         }
     }
 }

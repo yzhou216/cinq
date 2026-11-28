@@ -101,8 +101,7 @@ fn no_wayland() -> Option<iced::Error> {
         .any(|name| env::var_os(name).is_some_and(|value| !value.is_empty()));
     (wayland_only && !named).then(|| {
         iced::Error::WindowCreationFailed(
-            "cinq runs on Wayland alone, and neither WAYLAND_DISPLAY nor WAYLAND_SOCKET is set"
-                .into(),
+            "no Wayland session, since neither WAYLAND_DISPLAY nor WAYLAND_SOCKET is set".into(),
         )
     })
 }

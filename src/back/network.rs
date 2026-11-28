@@ -269,10 +269,5 @@ fn time_left(handed: Instant) -> io::Result<Duration> {
     PATIENCE
         .checked_sub(handed.elapsed())
         .filter(|left| !left.is_zero())
-        .ok_or_else(|| {
-            io::Error::new(
-                ErrorKind::TimedOut,
-                "dropped rather than sent more than a second late",
-            )
-        })
+        .ok_or_else(|| io::Error::new(ErrorKind::TimedOut, "more than a second late"))
 }
