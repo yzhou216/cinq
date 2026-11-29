@@ -47,6 +47,9 @@ use std::{
 use clap::Parser;
 
 fn main() -> ExitCode {
+    // Standard error is written by a thread, which must finish before the
+    // program ends, whether main returns or panics
+    let _drain = held::Drain;
     let cli = cli::Cli::parse();
     if cli.audio_devices {
         return audio_devices();
@@ -72,11 +75,13 @@ fn main() -> ExitCode {
     }
 }
 
-/// Writes `message` on standard error and returns the status of a failure.
-/// A write that fails, as to a closed pipe or a full disk, leaves the status
-/// as it is, where `eprintln!` would panic and end with another.
+/// Queues `message` for standard error, which [`main`] drains as it ends,
+/// and returns the status of a failure.  A write that fails, as to a closed
+/// pipe or a full disk, leaves the status as it is, where `eprintln!` would
+/// panic and end with another, and one that never returns delays the end by
+/// no more than the patience of [`held::drain`].
 fn failed(message: &str) -> ExitCode {
-    let _ = writeln!(io::stderr(), "cinq: {message}");
+    held::write(format!("cinq: {message}\n").as_bytes());
     ExitCode::FAILURE
 }
 
