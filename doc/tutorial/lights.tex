@@ -42,14 +42,14 @@ Universes count from 1, as in sACN, and each holds 512 addresses.  The
 another universe, it shows the universe, a slash, and the address, as
 \texttt{2/1} for the lightning.  \ui{Add instrument} adds an instrument at
 the address after the last one.  \ui{Remove} removes an instrument from the
-patch, and no cue sets it afterward.  A light cue that still names it, or that
-names no instrument, reads \texttt{UNPATCHED} or \texttt{NO LEVELS} in yellow
-in its state, its inspector says why in yellow, and the sidebar lists it among the
-warnings.  The \ui{Levels} tab of such a cue lists the missing instrument as
-\texttt{99 (unpatched)}, and clearing its field puts the cue right.  With the
-keys, \key{Tab} reaches each of
-these buttons, in the order of the window, and \key{Enter} presses it.  The
-table scrolls to show the field or \ui{Remove} button that \key{Tab} reached.
+patch, and no cue sets it afterward.  A light cue that still names it reads
+\texttt{UNPATCHED} in yellow in its state, and one that names no instrument
+reads \texttt{NO LEVELS}.  The inspector says why in yellow, and the sidebar
+lists the cue among the warnings.  On the \ui{Levels} tab of an unpatched cue,
+the missing instrument reads \texttt{99 (unpatched)}, and clearing its field
+puts the cue right.  With the keys, \key{Tab} reaches each of these buttons, in
+the order of the window, and \key{Enter} presses it.  The table scrolls to show
+the field or \ui{Remove} button that \key{Tab} reached.
 
 \section{Light cues}
 
@@ -125,12 +125,13 @@ with SLIP framing on port~3037, and \texttt{/eos/cue/1/5/fire} fires cue~5
 of cue list~1.
 
 A message that cannot be sent, as when no program accepts its TCP
-connection, appears among the warnings in the sidebar, for the cue that
-sends it, and the \texttt{State} of every cue that names the same destination
-reads \texttt{SEND FAILED}.  Pressing the warning selects the cue, whose
-inspector shows the destination.  cinq drops a message
-that it cannot send within a second of its cue, since a console cue that
-fires late can do more harm than one that does not fire.  A UDP message
+connection, appears among the warnings in the sidebar, for the first cue
+that names the destination, and the \texttt{State} of every cue that names
+the same destination reads \texttt{SEND FAILED}.  Pressing the warning selects
+the cue, whose inspector shows the destination.  cinq drops a message that it
+cannot send within a second of its cue, since a console cue that fires late
+can do more harm than one that does not fire.  A UDP message fails in the same
+way when its host cannot be found, but one that goes out and reaches no program
 reports no failure, since nothing answers it.
 
 \section{Commands from the network}
