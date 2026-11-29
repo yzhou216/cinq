@@ -10,6 +10,8 @@ Major changes and improvements in each release of cinq, newest first.
 
 ## Unreleased
 
+## v0.1.8
+
 - cinq ships one keymap, `vi`, and no longer the `cua` keymap.  A configuration
   file can still declare a keymap of its own under `keymaps`, starting from
   another keymap or from no keys, as cinq(5) shows.  A file that names `cua`
