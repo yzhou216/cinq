@@ -11,6 +11,7 @@ use itertools::Itertools;
 /// holds would not fit where the problem is told
 pub(super) fn read_problem(text: &str, error: &toml::de::Error) -> String {
     let message = error.message().lines().join(" ");
+    let message = without_known_fields(&message);
     match error.span() {
         Some(span) => {
             let before = text.get(..span.start).unwrap_or(text);
@@ -25,8 +26,19 @@ pub(super) fn read_problem(text: &str, error: &toml::de::Error) -> String {
                 .unwrap_or_default();
             format!("line {line}, column {column}: {place}{message}")
         }
-        None => message,
+        None => message.to_owned(),
     }
+}
+
+/// Returns `message` without the list of every known field that serde adds
+/// to an unknown one, which for a cue is long enough to push the unknown
+/// key out of the width of the status bar.  The list follows the key, so
+/// the last separator ends it even if the key holds the words of one.
+fn without_known_fields(message: &str) -> &str {
+    message
+        .strip_prefix("unknown field ")
+        .and_then(|_| message.rsplit_once(", expected "))
+        .map_or(message, |(unknown, _)| unknown)
 }
 
 /// Returns which output the error at byte `start` of `text` lies in, as

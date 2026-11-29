@@ -31,6 +31,7 @@ pub struct InstrumentId(pub u32);
 
 /// Light of the patch, whose intensity one DMX address sets
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Instrument {
     pub id: InstrumentId,
     #[serde(default, skip_serializing_if = "String::is_empty")]

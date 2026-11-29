@@ -19,6 +19,7 @@ use crate::back::{Channels, Device, LEVELS, LOUDEST, Output, OutputId, SILENCE, 
 /// Output as the file names it.  An output without a device plays on the
 /// default device, and its channels count from one, as people count them.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct OutputFile {
     name: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]

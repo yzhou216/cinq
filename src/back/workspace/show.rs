@@ -25,13 +25,14 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use super::Workspace;
+use super::{Workspace, files};
 use crate::back::{Cue, CueList, Instrument, Output};
 use cue::CueFile;
 use outputs::OutputFile;
 use syntax::read_problem;
 
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ShowFile {
     #[serde(default, rename = "output", skip_serializing_if = "Vec::is_empty")]
     outputs: Vec<OutputFile>,
@@ -42,6 +43,7 @@ struct ShowFile {
 }
 
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ListFile {
     name: String,
     #[serde(default, rename = "cue", skip_serializing_if = "Vec::is_empty")]
@@ -109,11 +111,11 @@ impl Workspace {
             return name.to_owned();
         }
         let absolute = self.directory.join(name);
-        directory
-            .and_then(|directory| pathdiff::diff_paths(&absolute, directory))
-            .unwrap_or(absolute)
-            .to_string_lossy()
-            .into_owned()
+        files::written(
+            &directory
+                .and_then(|directory| pathdiff::diff_paths(&absolute, directory))
+                .unwrap_or(absolute),
+        )
     }
 }
 

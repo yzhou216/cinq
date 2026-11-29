@@ -14,6 +14,7 @@ use crate::back::{Advance, Cue, CueId, InstrumentId, Kind, Output};
 /// Setting that is `None` stays out of the file, since TOML has no null,
 /// and one that the file leaves out reads as `None`.
 #[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(super) struct CueFile {
     id: u32,
     #[serde(default, skip_serializing_if = "String::is_empty")]

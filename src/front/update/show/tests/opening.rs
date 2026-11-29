@@ -70,6 +70,18 @@ fn file_that_is_not_a_show_is_told_by_its_name_and_where_it_goes_wrong_in_one_li
 }
 
 #[test]
+fn file_with_a_key_that_is_not_known_is_told_by_the_key_in_one_short_line() {
+    let text = "[[list]]\nname = \"Main\"\n[[list.cue]]\nid = 1\nlevl = -10.0\n";
+    let app = storm().opened(found(Some("/shows/typo.cinq.toml"), Some(text), None));
+    assert!(app.problems.open_failed);
+    assert_eq!(app.show.name(), "storm.cinq.toml");
+    assert_eq!(
+        app.problems.file.as_deref(),
+        Some("Cannot open typo.cinq.toml: line 5, column 1: unknown field `levl`")
+    );
+}
+
+#[test]
 fn opening_another_show_tells_where_the_unsaved_changes_went() {
     let told = "Kept the unsaved changes to storm.cinq.toml | Control+l: open";
     let app = renamed(storm(), "Cue").opened(found(Some(CALM), Some(SHOW), None));
