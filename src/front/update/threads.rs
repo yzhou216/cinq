@@ -39,7 +39,7 @@ async fn finished<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) 
     thread::spawn(move || {
         // Receiver has gone only when the program is closing, and the sender
         // drops unsent when the work panics
-        let _ = survive::survived("blocking work", work).map(|done| sender.send(done));
+        let _ = survive::survived("background work", work).map(|done| sender.send(done));
     });
     receiver.await.ok()
 }
@@ -63,7 +63,7 @@ fn sent_by<T: Send + 'static>(
 ) -> UnboundedReceiver<T> {
     let (sender, receiver) = mpsc::unbounded();
     thread::spawn(move || {
-        let _ = survive::survived("blocking work", || work(sender));
+        let _ = survive::survived("background work", || work(sender));
     });
     receiver
 }

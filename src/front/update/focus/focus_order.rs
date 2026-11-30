@@ -21,7 +21,7 @@ use iced::{
     },
 };
 
-use crate::front::view;
+use crate::front::layout;
 
 /// Field of the window, in the order of the window
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,7 +38,7 @@ pub(in crate::front::update) fn unfocus<T: Send + 'static>() -> Task<T> {
 /// when `backward`, or to the first or last where none has it, and takes it
 /// from every field when it moves past the last or the first
 pub(in crate::front::update) fn move_focus<T: Send + 'static>(backward: bool) -> Task<T> {
-    operate(Reading::new(view::INSPECTOR)).then(move |slots| match chosen(&slots, backward) {
+    operate(Reading::new(layout::INSPECTOR)).then(move |slots| match chosen(&slots, backward) {
         Some(target) => operate::<T>(Giving { visited: 0, target }),
         None => Task::none(),
     })

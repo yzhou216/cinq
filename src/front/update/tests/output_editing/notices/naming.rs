@@ -11,9 +11,10 @@ fn the_keys_that_enter_the_name_focus_the_field_of_the_output() {
         assert!(started(on(2), caret) > 0, "{caret:?}");
         assert_eq!(started(locked(on(2)), caret), 0, "{caret:?}");
     }
+    let shown = on(2);
     let hidden = App {
-        output: None,
-        ..on(2)
+        navigation: shown.navigation.with_output(None),
+        ..shown
     };
     assert_eq!(started(hidden, Caret::End), 0);
 }
@@ -54,7 +55,7 @@ fn channels_typed_before_a_cut_apply_to_the_output_that_is_cut_and_pasted_back()
     // The key that cuts settles the text, and nothing of it is left to
     // apply to the output that has gone
     let cut = keys(typing, "dd");
-    assert_eq!(cut.typed, None);
+    assert_eq!(cut.typing.typed(), None);
     assert_eq!(names(&cut), without(&[2]));
     let back = keys(cut, "P");
     let pasted = back

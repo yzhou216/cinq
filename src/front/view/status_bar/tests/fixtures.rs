@@ -11,7 +11,7 @@ use crate::{
     back::{Command, CueId, Kind, Place, Workspace, fresh, memo},
     front::{
         App,
-        app::{Held, Keyboard, Notices},
+        app::{Held, Keyboard, Notices, Typing},
         config::Config,
         keymap::{Action, Keymap},
         update::Clipped,
@@ -77,10 +77,7 @@ pub(super) fn holding(any: bool) -> Keyboard {
 }
 
 pub(super) fn keyed(app: App, change: impl FnOnce(Keyboard) -> Keyboard) -> App {
-    App {
-        keyboard: change(app.keyboard),
-        ..app
-    }
+    app.typing_changed(|typing| typing.with_keyboard_changed(change))
 }
 
 pub(super) fn opened_with(keymap: Keymap, menu: bool, help: bool) -> App {
@@ -88,11 +85,12 @@ pub(super) fn opened_with(keymap: Keymap, menu: bool, help: bool) -> App {
     config.keymap = keymap;
     App {
         config,
-        keyboard: Keyboard {
-            menu,
-            ..Keyboard::default()
-        },
-        help,
+        typing: Typing::default()
+            .with_keyboard(Keyboard {
+                menu,
+                ..Keyboard::default()
+            })
+            .with_help(help),
         ..App::default()
     }
 }
@@ -109,19 +107,10 @@ pub(super) fn hints_fitted(app: &App, room: usize) -> String {
 /// or the outputs view has the keys
 pub(super) fn covered(make: impl Fn() -> App) -> [App; 4] {
     [
-        App {
-            keyboard: holding(true),
-            ..make()
-        },
-        App {
-            help: true,
-            ..make()
-        },
+        make().typing_changed(|typing| typing.with_keyboard(holding(true))),
+        make().typing_changed(|typing| typing.with_help(true)),
         keyed(make(), |keyboard| keyboard.with_menu(true)),
-        App {
-            outputs_shown: true,
-            ..make()
-        },
+        make().navigating(|navigation| navigation.with_outputs_shown(true)),
     ]
 }
 
@@ -159,12 +148,11 @@ pub(super) fn clipping(told: &str, cut: bool, workspace: Workspace) -> App {
 }
 
 pub(super) fn held(keymap: Keymap, text: bool) -> App {
-    App {
-        keyboard: Keyboard::default().with_held(Held {
+    opened_with(keymap, false, false).typing_changed(|typing| {
+        typing.with_keyboard(Keyboard::default().with_held(Held {
             any: true,
             text,
             ..Held::default()
-        }),
-        ..opened_with(keymap, false, false)
-    }
+        }))
+    })
 }

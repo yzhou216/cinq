@@ -21,11 +21,9 @@ impl App {
                 let measure = self.measure_rows();
                 (self, measure)
             }
-            Message::Remeasure => {
-                let app = self.without_hints().remeasured();
-                let measure = app.measure_rows();
-                (app, measure)
-            }
+            // Nothing measures until a key needs it, so that a turn of the
+            // wheel costs no more than this message
+            Message::Wheeled => (self.without_hints().scrolled_away(), Task::none()),
             Message::Scroll(rows) => self.scrolled(rows),
             Message::InView(height, count) => self.in_view(height, count),
             Message::Place(height, count) => self.placed(height, count),
@@ -45,10 +43,12 @@ impl App {
             Message::SidePressed(
                 window,
                 button @ (mouse::Button::Back | mouse::Button::Forward),
-            ) if self.main == Some(window) && !self.help => self.walking(|app| match button {
-                mouse::Button::Back => app.went_back(1),
-                _ => app.went_forward(1),
-            }),
+            ) if self.main == Some(window) && !self.typing.help() => {
+                self.walking(|app| match button {
+                    mouse::Button::Back => app.went_back(1),
+                    _ => app.went_forward(1),
+                })
+            }
             message => (self.settled_by(message), Task::none()),
         }
     }

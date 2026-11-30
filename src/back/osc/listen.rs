@@ -22,7 +22,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use iced::futures::{Stream, channel::mpsc};
+use futures::{Stream, channel::mpsc};
 
 use super::{
     incoming::{self, Message},

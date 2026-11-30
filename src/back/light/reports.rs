@@ -13,13 +13,10 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use iced::{
-    Subscription,
-    futures::{
-        Stream, StreamExt,
-        channel::mpsc::{self, UnboundedReceiver, UnboundedSender},
-        stream,
-    },
+use futures::{
+    Stream, StreamExt,
+    channel::mpsc::{self, UnboundedReceiver, UnboundedSender},
+    stream,
 };
 
 use crate::lock::lock;
@@ -38,15 +35,9 @@ impl Reports {
         (reporter, Self(Arc::new(Mutex::new(Some(receiver)))))
     }
 
-    /// Returns the reports as a subscription, which stays the same for as
-    /// long as the output lasts
-    pub fn subscription(&self) -> Subscription<Option<String>> {
-        Subscription::run_with(self.clone(), Reports::stream)
-    }
-
     /// Returns the reports, which only the first call gets, since the
     /// channel has one receiver
-    fn stream(&self) -> impl Stream<Item = Option<String>> + use<> {
+    pub fn stream(&self) -> impl Stream<Item = Option<String>> + use<> {
         let receiver = lock(&self.0).take();
         stream::iter(receiver).flatten()
     }
@@ -61,7 +52,7 @@ impl Hash for Reports {
 
 #[cfg(test)]
 mod tests {
-    use iced::futures::{StreamExt, executor::block_on};
+    use futures::{StreamExt, executor::block_on};
 
     use super::Reports;
 

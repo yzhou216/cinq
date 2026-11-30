@@ -19,7 +19,7 @@ use std::{
     time::Instant,
 };
 
-use super::{Patience, ipv4_address};
+use super::{Patience, address::ipv4_address};
 
 fn connected(address: &str, handed: Instant, patience: Patience) -> io::Result<TcpStream> {
     let to = ipv4_address(address)?;

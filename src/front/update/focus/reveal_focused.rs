@@ -20,7 +20,7 @@ use iced::{
 };
 
 use super::{super::rows::scroll::scrolled_to, reveal_list::reveal_current_list};
-use crate::front::{stepping::reveal, view};
+use crate::front::{layout, stepping::reveal};
 
 /// Scrolls the sends, the forms, and the sidebar to show the field that has the
 /// keyboard, if it is in one of them and lies out of view.  The sidebar first
@@ -31,9 +31,12 @@ pub(in crate::front::update) fn reveal_focused<T: Send + 'static>() -> Task<T> {
     // A send lies in one row with its name, which leaves nothing above its
     // field, while the title of a list of the sidebar lies above it, with the
     // gap that the column puts between them
-    let sends = Revealing::new(view::SENDS, 0.0);
-    let forms = Revealing::new(view::FORMS, 0.0);
-    let sidebar = Revealing::new(view::SIDEBAR_SCROLL, view::line_height() + view::SPACING);
+    let sends = Revealing::new(layout::SENDS, 0.0);
+    let forms = Revealing::new(layout::FORMS, 0.0);
+    let sidebar = Revealing::new(
+        layout::SIDEBAR_SCROLL,
+        layout::line_height() + layout::SPACING,
+    );
     Task::batch([
         operate(sends).discard(),
         operate(forms).discard(),
@@ -41,7 +44,6 @@ pub(in crate::front::update) fn reveal_focused<T: Send + 'static>() -> Task<T> {
     ])
 }
 
-/// Finds a scrollable and the field in it that has the keyboard
 struct Revealing {
     scrollable: &'static str,
     /// Height above a field that belongs to it and shows with it

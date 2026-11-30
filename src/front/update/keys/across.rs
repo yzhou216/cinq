@@ -19,7 +19,7 @@ impl App {
         // Help page has no cues to operate on, and the stage window leaves
         // the cues to the main window
         let remark = self.refusal(operator);
-        let withheld = !self.help
+        let withheld = !self.typing.help()
             && !self.stage.has_keyboard()
             && remark.is_none()
             && self.reached(operator, motion, count).is_none();
@@ -31,7 +31,7 @@ impl App {
             },
             ..self
         };
-        if app.help || app.stage.has_keyboard() {
+        if app.typing.help() || app.stage.has_keyboard() {
             (
                 Self {
                     notices: app.notices.with_remark(remark),

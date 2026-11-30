@@ -9,69 +9,36 @@
 //! leave the filled radio out of view.  The operation finds the entry that the
 //! sidebar marks as current and scrolls to show it, as little as it can.
 
-use iced::{
-    Rectangle, Task, Vector,
-    advanced::widget::{
-        Id, Operation, operate,
-        operation::{Outcome, Scrollable},
-    },
-};
+use iced::{Task, advanced::widget::operate};
 
-use super::super::rows::scroll::scrolled_to;
-use crate::front::{App, stepping::reveal, view};
+use super::super::rows::scroll::Locate;
+use crate::front::{App, layout, stepping::reveal};
 
 impl App {
     /// Returns what the sidebar shows as current, which is a list or the
     /// outputs
     pub(in crate::front::update) fn shown_list(&self) -> (usize, bool) {
-        (self.list, self.outputs_shown)
+        (self.navigation.list(), self.navigation.outputs_shown())
     }
 }
 
 pub(in crate::front::update) fn reveal_current_list<T: Send + 'static>() -> Task<T> {
-    operate(Current::default()).discard()
+    operate(current()).discard()
 }
 
-#[derive(Default)]
-struct Current {
-    /// Top of the content, how far it has scrolled, and the height in view
-    list: Option<(f32, f32, f32)>,
-    entry: Option<Rectangle>,
+fn current() -> Locate {
+    Locate::new(layout::SIDEBAR_SCROLL, layout::CURRENT_LIST, showing_gap)
 }
 
-impl Operation for Current {
-    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
-        operate(self);
-    }
-
-    fn scrollable(
-        &mut self,
-        id: Option<&Id>,
-        bounds: Rectangle,
-        content_bounds: Rectangle,
-        translation: Vector,
-        _state: &mut dyn Scrollable,
-    ) {
-        if id == Some(&Id::new(view::SIDEBAR_SCROLL)) {
-            self.list = Some((content_bounds.y, translation.y, bounds.height));
-        }
-    }
-
-    fn container(&mut self, id: Option<&Id>, bounds: Rectangle) {
-        if id == Some(&Id::new(view::CURRENT_LIST)) {
-            self.entry = Some(bounds);
-        }
-    }
-
-    fn finish(&self) -> Outcome<()> {
-        let (Some((origin, scrolled, height)), Some(entry)) = (self.list, self.entry) else {
-            return Outcome::None;
-        };
-        let top = entry.y - origin;
-        // Gap of the column on each side keeps the whole radio in sight
-        let (above, below) = (top - view::SPACING, top + entry.height + view::SPACING);
-        scrolled_to(view::SIDEBAR_SCROLL, reveal(above, below, scrolled, height))
-    }
+/// Returns where the sidebar scrolls to in order to show the current list,
+/// where the gap of the column on each side keeps the whole radio in sight
+fn showing_gap(top: f32, height: f32, scrolled: f32, view: f32) -> Option<f32> {
+    reveal(
+        top - layout::SPACING,
+        top + height + layout::SPACING,
+        scrolled,
+        view,
+    )
 }
 
 #[cfg(test)]

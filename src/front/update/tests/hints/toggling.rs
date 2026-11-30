@@ -7,13 +7,13 @@ use super::*;
 #[test]
 fn the_action_turns_hint_mode_on_and_a_second_press_turns_it_off() {
     let (on, task) = show(None).hinting();
-    assert!(on.hints.is_some());
+    assert!(on.typing.hints().is_some());
     assert!(
         task.units() > 0,
         "the widgets are asked where the places lie"
     );
     let (off, task) = on.hinting();
-    assert!(off.hints.is_none());
+    assert!(off.typing.hints().is_none());
     assert_eq!(task.units(), 0);
 }
 
@@ -21,15 +21,28 @@ fn the_action_turns_hint_mode_on_and_a_second_press_turns_it_off() {
 fn places_that_arrive_after_the_mode_went_off_get_no_labels() {
     let (on, _) = show(None).hinting();
     let off = on.without_hints();
-    assert!(off.hinted(vec![place(Act::Reach, 0.0)]).hints.is_none());
+    assert!(
+        off.hinted(vec![place(Act::Reach, 0.0)])
+            .typing
+            .hints()
+            .is_none()
+    );
     let none = show(None).hinting().0.hinted(Vec::new());
-    assert!(none.hints.is_none(), "no place in view leaves the mode");
+    assert!(
+        none.typing.hints().is_none(),
+        "no place in view leaves the mode"
+    );
 }
 
 #[test]
 fn each_label_shows_left_of_its_place_at_its_height() {
     let app = labelled();
-    let corners: Vec<_> = app.hints.iter().flat_map(|hints| hints.labels()).collect();
+    let corners: Vec<_> = app
+        .typing
+        .hints()
+        .into_iter()
+        .flat_map(|hints| hints.labels())
+        .collect();
     let left_of = |x| {
         hint::corners(&[(
             Rectangle::new(Point::new(x, 10.0), Size::new(20.0, 20.0)),

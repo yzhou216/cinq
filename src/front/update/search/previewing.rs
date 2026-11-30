@@ -12,13 +12,13 @@ impl App {
     /// only those that hide the match of the moment stay open
     pub(super) fn search_reclosed(self) -> Self {
         let opened = self
-            .search
-            .as_ref()
+            .typing
+            .search()
             .map(|search| search.opened.clone())
             .unwrap_or_default();
         let app = self.collapsing(opened, true);
         Self {
-            search: app.search.map(|search| Search {
+            typing: app.typing.with_search_changed(|search| Search {
                 opened: Vec::new(),
                 ..search
             }),
@@ -32,7 +32,7 @@ impl App {
         let hiding = self.hiding_selection();
         let app = self.with_selection_unhidden();
         Self {
-            search: app.search.map(|search| Search {
+            typing: app.typing.with_search_changed(|search| Search {
                 opened: hiding,
                 ..search
             }),

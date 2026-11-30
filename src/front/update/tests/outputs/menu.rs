@@ -15,7 +15,7 @@ fn menu_open() -> App {
 
 #[test]
 fn the_sidebar_lights_only_while_a_menu_is_open_with_its_highlight_on_the_default() {
-    let lit = |app: &App| app.keyboard.menu && app.keyboard.default_highlighted;
+    let lit = |app: &App| app.typing.keyboard().menu && app.typing.keyboard().default_highlighted;
     let open = menu_open();
     assert!(lit(&open));
     let moved = after(open, [Message::DefaultHighlighted(false)]);
@@ -23,7 +23,7 @@ fn the_sidebar_lights_only_while_a_menu_is_open_with_its_highlight_on_the_defaul
     let closed = after(menu_open(), [Message::MenuOpen(false)]);
     assert!(!lit(&closed));
     assert!(
-        !closed.keyboard.default_highlighted,
+        !closed.typing.keyboard().default_highlighted,
         "the app never thinks that the highlight rests there once the menu closes"
     );
 }
@@ -32,20 +32,21 @@ fn the_sidebar_lights_only_while_a_menu_is_open_with_its_highlight_on_the_defaul
 fn any_menu_opening_or_closing_clears_the_highlight_that_the_sidebar_lights_for() {
     assert!(
         !after(menu_open(), [Message::MenuOpen(true)])
-            .keyboard
+            .typing
+            .keyboard()
             .default_highlighted,
         "the menu of another list opens while the flag is still set"
     );
-    let stale = App {
-        keyboard: Keyboard {
+    let stale = show(None).typing_changed(|typing| {
+        typing.with_keyboard(Keyboard {
             default_highlighted: true,
             ..Keyboard::default()
-        },
-        ..show(None)
-    };
+        })
+    });
     assert!(
         !after(stale, [Message::MenuOpen(false)])
-            .keyboard
+            .typing
+            .keyboard()
             .default_highlighted
     );
 }

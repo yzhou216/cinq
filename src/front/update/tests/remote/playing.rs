@@ -21,10 +21,10 @@ fn go_and_panic_act_in_show_mode_and_close_the_help_page() {
     let app = helping(locked(playable(None)));
     let gone = remote(app, Remote::Go);
     assert_eq!(running(&gone), [1]);
-    assert!(!gone.help);
-    let app = App { help: true, ..gone };
+    assert!(!gone.typing.help());
+    let app = helping(gone);
     let panicked = remote(app, Remote::Panic);
-    assert!(!panicked.help);
+    assert!(!panicked.typing.help());
     let by_key = after(
         helping(after(playable(None), [Message::Go])),
         [Message::Panic],
@@ -50,8 +50,11 @@ fn every_command_leaves_hint_mode() {
     ];
     for command in commands {
         let (app, _) = playable(None).hinting();
-        assert!(app.hints.is_some());
-        assert!(remote(app, command.clone()).hints.is_none(), "{command:?}");
+        assert!(app.typing.hints().is_some());
+        assert!(
+            remote(app, command.clone()).typing.hints().is_none(),
+            "{command:?}"
+        );
     }
 }
 

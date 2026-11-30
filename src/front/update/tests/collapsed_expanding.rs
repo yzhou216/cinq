@@ -70,7 +70,7 @@ fn go_that_moves_the_selection_with_standby_into_a_group_expands_it() {
         );
         App {
             workspace: Workspace::new(vec![list]),
-            selected: Some(CueId(9)),
+            navigation: app.navigation.with_selected(Some(CueId(9))),
             ..app
         }
         .send(Command::Standby {

@@ -11,9 +11,10 @@ use crate::{
 /// Returns the state of the interface after the window that `main` picks
 /// takes the keyboard, with the only cue selected
 fn focused(main: bool) -> App {
+    let open = opened();
     let open = App {
-        selected: Some(CueId(1)),
-        ..opened()
+        navigation: open.navigation.with_selected(Some(CueId(1))),
+        ..open
     };
     focusing(open, !main)
 }

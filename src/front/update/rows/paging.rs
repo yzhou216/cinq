@@ -23,9 +23,9 @@ use iced::{
 
 use crate::front::{
     App, MAIN_SIZE, Message,
+    layout::{self, line_height},
     message::Page,
     stepping::step,
-    view::{self, line_height},
 };
 use kept::Measured;
 use viewport::{Shape, Viewport};
@@ -46,7 +46,11 @@ impl App {
     ) -> (Self, Task<Message>) {
         let scroll = self.scrolling(page, count);
         let (rows, current, from) = (self.row_count(), self.row(), self.spot());
-        Self { scroll, ..self }.landing(
+        Self {
+            navigation: self.navigation.with_scroll(scroll),
+            ..self
+        }
+        .landing(
             move |row| Message::Landed { from, row },
             move |shape| landing(page, count, scroll, shape, rows, current),
         )
@@ -64,27 +68,35 @@ impl App {
     ) -> (Self, Task<Message>) {
         let scroll = self.scrolling(page, count);
         let by = move |view: f32| {
-            operation::scroll_by(view::HELP, help_offset(page, count, scroll, view))
+            operation::scroll_by(layout::HELP, help_offset(page, count, scroll, view))
         };
         let (shown, window) = self.help_heights();
         let task = if let Some(view) = shown {
             by(view)
         } else {
             let window = window.unwrap_or(MAIN_SIZE.height);
-            operate(Viewport::of(view::HELP))
+            operate(Viewport::of(layout::HELP))
                 .collect()
                 .then(move |shapes| by(shapes.first().map_or(window, |shape| shape.view)))
         };
         // The answer keeps the height in view
-        let measure = operate(Viewport::of(view::HELP))
+        let measure = operate(Viewport::of(layout::HELP))
             .map(|shape| Message::Measured(Measured::Help(shape.view)));
-        (Self { scroll, ..self }, task.chain(measure))
+        (
+            Self {
+                navigation: self.navigation.with_scroll(scroll),
+                ..self
+            },
+            task.chain(measure),
+        )
     }
 
     /// Returns the rows of a half page once `count` is typed before the keys
     /// of `page`, the count of a whole page being no such setting
     fn scrolling(&self, page: Page, count: Option<usize>) -> Option<usize> {
-        count.filter(|_| page.is_half()).or(self.scroll)
+        count
+            .filter(|_| page.is_half())
+            .or(self.navigation.scroll())
     }
 }
 
@@ -190,7 +202,9 @@ pub(in crate::front::update) fn rows_fitting(view: f32, content: f32, cues: usiz
 
 /// Measures the scrollable `id`, which holds the rows, as it is laid out,
 /// then scrolls it to where `land` puts it for that shape and reports the row
-/// that `land` puts the selection on with the message that `arrive` makes
+/// that `land` puts the selection on with the message that `arrive` makes.
+/// The first page key after a mouse scroll measures first, and its selection
+/// arrives with the next message.
 fn measured(
     id: &'static str,
     arrive: impl Fn(usize) -> Message + Send + 'static,

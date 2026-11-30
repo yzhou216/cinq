@@ -72,10 +72,7 @@ fn the_hint_outlasts_the_hint_of_go_where_standby_is_past_the_end_and_a_list_fol
 
 #[test]
 fn the_last_list_has_the_outputs_to_go_to_and_gives_the_hint_no_more_room() {
-    let last = App {
-        list: 1,
-        ..two_lists(Keymap::default(), true)
-    };
+    let last = two_lists(Keymap::default(), true).navigating(|navigation| navigation.with_list(1));
     assert_eq!(yielding(&last), YIELDING);
 }
 

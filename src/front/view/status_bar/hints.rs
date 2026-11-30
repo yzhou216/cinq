@@ -29,17 +29,17 @@ pub(super) fn hints(app: &App) -> Vec<(Option<Action>, String)> {
 
 /// Returns whether a menu is open, which the help page covers
 fn menu_open(app: &App) -> bool {
-    app.keyboard.menu && !app.help
+    app.typing.keyboard().menu && !app.typing.help()
 }
 
 /// Returns the hints, each with the action whose keys it names when it can
 /// give way, with `told` for what the latest change told
 pub(super) fn hints_told(app: &App, told: Option<String>) -> Vec<(Option<Action>, String)> {
     let keys = Keys(app);
-    if app.hints.is_some() {
+    if app.typing.hints().is_some() {
         return hint_mode::hints(app, keys);
     }
-    let typed = (!app.keys.is_empty()).then(|| (None, shown(&app.keys)));
+    let typed = (!app.typing.keys().is_empty()).then(|| (None, shown(app.typing.keys())));
     let told = told.map(|told| (None, told));
     let back = going(app, Action::Back, app.back_to());
     let forward = going(app, Action::Forward, app.forward_to());

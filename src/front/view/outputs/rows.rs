@@ -58,14 +58,20 @@ pub(super) fn list<'a>(app: &'a App, room: f32) -> Element<'a, Message> {
 fn cell<'a>(app: &'a App, column: Column, row: usize, output: &'a Output) -> Element<'a, Message> {
     let shown = column.text(app, row, output);
     let content: Element<'a, Message> = match column {
-        Column::Number => radio(shown, output.id, app.output, Message::SelectOutput).into(),
+        Column::Number => radio(
+            shown,
+            output.id,
+            app.navigation.output(),
+            Message::SelectOutput,
+        )
+        .into(),
         Column::State => {
             let retried = faults::fault(app, output.id).is_some_and(Fault::retried);
             text(shown)
                 .style(if retried {
                     text::warning
                 } else {
-                    theme::danger(app.output == Some(output.id))
+                    theme::danger(app.navigation.output() == Some(output.id))
                 })
                 .into()
         }

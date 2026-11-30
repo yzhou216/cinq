@@ -17,15 +17,16 @@ use crate::{
 
 #[test]
 fn the_help_on_addresses_shows_only_while_an_address_has_the_keyboard_or_is_refused() {
-    let app = |address_held| App {
-        keyboard: Keyboard {
-            held: Held {
-                address: address_held,
-                ..Held::default()
-            },
-            ..Keyboard::default()
-        },
-        ..App::default()
+    let app = |address_held| {
+        App::default().typing_changed(|typing| {
+            typing.with_keyboard(Keyboard {
+                held: Held {
+                    address: address_held,
+                    ..Held::default()
+                },
+                ..Keyboard::default()
+            })
+        })
     };
     let refused = Some("1 to 512".to_owned());
     assert!(!shows_help(&app(false), None));

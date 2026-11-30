@@ -35,7 +35,7 @@ impl App {
         };
         let rows = span.end() - span.start() + 1;
         let app = self.at_row(span.start() + 1);
-        match (app.outputs_shown, operator) {
+        match (app.navigation.outputs_shown(), operator) {
             (false, Action::Copy) => app.with_copied(rows),
             (false, Action::Delete) => app.without_selected(rows),
             (false, Action::Indent) => app.regrouped(rows, Command::Indent),
@@ -60,7 +60,7 @@ impl App {
         let grouping = matches!(operator, Action::Indent | Action::Outdent);
         self.row()
             .filter(|_| self.editable() || operator == Action::Copy)
-            .filter(|_| !(grouping && self.outputs_shown))
+            .filter(|_| !(grouping && self.navigation.outputs_shown()))
             .and_then(|row| rows(motion, count, row, self.row_count()))
     }
 }

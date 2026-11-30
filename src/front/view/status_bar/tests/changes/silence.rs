@@ -7,14 +7,18 @@ use crate::front::app::{Held, Keyboard};
 
 #[test]
 fn the_notice_of_a_cue_gone_silent_outlasts_what_enter_does_but_a_plain_one_does_not() {
-    let app = |sends: Option<Sends>| App {
-        keyboard: Keyboard::default().with_held(Held {
-            any: true,
-            check: true,
-            ..Held::default()
-        }),
-        workspace: rain().apply(Command::Edit(CueId(1), Edit::Sends(sends))),
-        ..opened(false, false)
+    let app = |sends: Option<Sends>| {
+        App {
+            workspace: rain().apply(Command::Edit(CueId(1), Edit::Sends(sends))),
+            ..opened(false, false)
+        }
+        .typing_changed(|typing| {
+            typing.with_keyboard(Keyboard::default().with_held(Held {
+                any: true,
+                check: true,
+                ..Held::default()
+            }))
+        })
     };
     let room = 52;
     let silent = hints_in(&app(Some(Sends::new())), room);

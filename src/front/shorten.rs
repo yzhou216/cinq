@@ -9,7 +9,7 @@ mod tests;
 
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
-pub(in crate::front::view) const ELLIPSIS: &str = "\u{2026}";
+pub(in crate::front) const ELLIPSIS: &str = "\u{2026}";
 
 /// Returns the columns that `character` takes.  A control character takes
 /// one, as it does in the width of a string, so that a cut name is never
@@ -29,7 +29,7 @@ fn kept(chars: impl Iterator<Item = char>, columns: usize) -> impl Iterator<Item
 
 /// Returns `name` cut short to `columns` columns of the font, which is
 /// monospace, with an ellipsis in place of the rest
-pub(in crate::front::view) fn shortened(name: &str, columns: usize) -> String {
+pub(in crate::front) fn shortened(name: &str, columns: usize) -> String {
     if name.width() <= columns {
         return name.to_owned();
     }
@@ -42,7 +42,7 @@ pub(in crate::front::view) fn shortened(name: &str, columns: usize) -> String {
 /// Returns `name` cut short to `columns` columns with an ellipsis in place of
 /// its start, since names that share a beginning, as `House speaker pair 01`
 /// and `House speaker pair 02` do, differ at the end
-pub(in crate::front::view) fn shortened_start(name: &str, columns: usize) -> String {
+pub(in crate::front) fn shortened_start(name: &str, columns: usize) -> String {
     if name.width() <= columns {
         return name.to_owned();
     }

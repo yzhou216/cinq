@@ -30,10 +30,7 @@ fn the_side_buttons_do_nothing_over_the_help_page() {
     let (jumped, main) = windowed(helping(jumped()));
     let back = after(jumped, [Message::SidePressed(main, mouse::Button::Back)]);
     assert_eq!(place(&back), (1, cue(20)));
-    let closed = App {
-        help: false,
-        ..back
-    };
+    let closed = back.typing_changed(|typing| typing.with_help(false));
     let back = after(closed, [Message::SidePressed(main, mouse::Button::Back)]);
     assert_eq!(place(&back), (0, cue(5)));
 }

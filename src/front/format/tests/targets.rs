@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of how the target of a cue is told
-
 use super::*;
 
 #[test]

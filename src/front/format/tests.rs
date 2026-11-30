@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the text that describes cues
-
 mod chains;
 mod changes;
 mod playing;
@@ -16,7 +14,6 @@ use crate::back::{
     Sends, Workspace, fresh, group, loaded, memo, sound,
 };
 
-/// Returns what the latest change to `workspace` says of itself
 fn told(workspace: &Workspace) -> String {
     let (_, latest) = workspace.latest_change().expect("a command is a change");
     change(workspace, latest)

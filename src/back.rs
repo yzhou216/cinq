@@ -8,7 +8,7 @@
 //! A front end reads a [`Workspace`] and changes it only by applying a
 //! [`Command`], so every rule about what may change lives here.  Every
 //! change consumes the workspace and returns a new one.  [`Audio`],
-//! [`Video`], [`Lights`], [`Network`], [`osc_listen`], and [`load_files`]
+//! [`Video`], [`Lights`], [`Network`], [`osc_listen`], and [`load_each`]
 //! are the parts with side effects: they make the sound and pictures,
 //! send the light levels and the messages of network cues, receive OSC
 //! commands, and read the files that cues name.
@@ -39,7 +39,7 @@ pub use cue::{
 };
 pub use light::{Lights, Reports as LightReports};
 #[cfg(test)]
-pub use load::load_files;
+pub(crate) use load::tests::load_files;
 pub use load::{Load, Watch, load_each, watch};
 pub use network::Network;
 pub use osc::{Destination, Heard, Outgoing, Remote, listen as osc_listen, packet as osc_packet};

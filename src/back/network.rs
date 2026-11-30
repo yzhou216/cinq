@@ -23,26 +23,26 @@
 
 mod address;
 mod connection;
+mod dispatch;
 mod patience;
 #[cfg(test)]
 mod tests;
+mod worker;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    io,
-    net::{SocketAddr, TcpStream},
     sync::{
         Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
-        mpsc::{self, RecvTimeoutError},
+        mpsc,
     },
     thread,
     time::{Duration, Instant},
 };
 
-use super::osc::{self, Destination, Outgoing};
-use crate::{lock::lock, survive, warn};
-use address::{ipv4_address, udp_socket};
+use super::osc::Outgoing;
+use crate::lock::lock;
+use dispatch::dispatch;
 use patience::Patience;
 
 const CHECK: Duration = Duration::from_millis(100);
@@ -50,7 +50,7 @@ const CHECK: Duration = Duration::from_millis(100);
 #[derive(Default)]
 struct Shared {
     /// Why the last message to each destination failed, in the words of
-    /// [`warn::words`], until one gets there
+    /// [`crate::warn::words`], until one gets there
     problems: Mutex<BTreeMap<String, String>>,
     pending: AtomicUsize,
 }
@@ -148,159 +148,6 @@ impl Drop for Network {
         let end = Instant::now() + self.patience.late;
         while self.shared.pending.load(Ordering::Relaxed) > 0 && Instant::now() < end {
             thread::sleep(Duration::from_millis(5));
-        }
-    }
-}
-
-/// Queue into the worker of one destination, with each message as handed
-/// over
-type Queue = mpsc::Sender<(Instant, Outgoing)>;
-
-/// What a worker keeps of its destination, with when it last took a message
-type Kept = (Instant, Link);
-
-/// Open TCP connection of a destination, or the address that the host name
-/// of a UDP destination resolved to, which a burst of datagrams then looks
-/// up once instead of once each, since a name such as one ending in `.local`
-/// can take longer to resolve than the messages may wait
-enum Link {
-    Tcp(TcpStream),
-    Udp(SocketAddr),
-}
-
-/// Hands each message to the worker of its destination, which it starts at
-/// the first message, so that a destination that does not answer cannot
-/// delay the others.  A worker whose destination has been quiet for
-/// [`Patience::quiet`] is let go: it delivers what is queued, ends, and
-/// closes its connection.
-fn dispatch(
-    messages: &mpsc::Receiver<Vec<(Instant, Outgoing)>>,
-    shared: &Arc<Shared>,
-    patience: Patience,
-) {
-    // Each worker's queue by destination, with when it last took a message
-    let mut workers = BTreeMap::<String, (Instant, Queue)>::new();
-    loop {
-        // Without a worker to let go, only a message needs a wake
-        let received = if workers.is_empty() {
-            messages.recv().map_err(|_| RecvTimeoutError::Disconnected)
-        } else {
-            messages.recv_timeout(patience.quiet)
-        };
-        let batch = match received {
-            Ok(batch) => batch,
-            Err(RecvTimeoutError::Timeout) => Vec::new(),
-            Err(RecvTimeoutError::Disconnected) => return,
-        };
-        for (handed, outgoing) in batch {
-            // Starting a worker can panic, as it fails where the system has
-            // no thread to give, and then nothing takes the count back
-            let prepared = survive::survived("network output", || {
-                let destination = outgoing.destination.to_string();
-                let queue = workers.remove(&destination).map_or_else(
-                    || started(&destination, shared, patience),
-                    |(_, queue)| queue,
-                );
-                (destination, queue)
-            });
-            match prepared {
-                Ok((destination, queue)) => {
-                    hand(&queue, (handed, outgoing), shared);
-                    workers.insert(destination, (Instant::now(), queue));
-                }
-                Err(_) => {
-                    shared.pending.fetch_sub(1, Ordering::Relaxed);
-                }
-            }
-        }
-        workers.retain(|_, (used, _)| used.elapsed() <= patience.quiet);
-    }
-}
-
-/// Gives the worker its message, or takes the count of it back where the
-/// worker has gone, which only a panic outside a delivery causes, since
-/// nothing else would
-fn hand(queue: &Queue, message: (Instant, Outgoing), shared: &Shared) {
-    if queue.send(message).is_err() {
-        shared.pending.fetch_sub(1, Ordering::Relaxed);
-    }
-}
-
-fn started(destination: &str, shared: &Arc<Shared>, patience: Patience) -> Queue {
-    let (queue, messages) = mpsc::channel();
-    let destination = destination.to_owned();
-    let shared = Arc::clone(shared);
-    thread::spawn(move || work(&destination, &messages, &shared, patience, ipv4_address));
-    queue
-}
-
-/// Delivers the messages to `destination` in order until its queue ends,
-/// which closes the connection, with `resolve` finding the address of a UDP
-/// host.  A message whose delivery panics fails like one that cannot be
-/// sent, and the worker goes on to the next.
-fn work(
-    destination: &str,
-    messages: &mpsc::Receiver<(Instant, Outgoing)>,
-    shared: &Shared,
-    patience: Patience,
-    resolve: fn(&str) -> io::Result<SocketAddr>,
-) {
-    messages.iter().fold(None, |kept, (handed, outgoing)| {
-        // Burst ends after a quiet second, whenever the dispatcher notices
-        let fresh = kept.filter(|(used, _): &Kept| used.elapsed() <= patience.quiet);
-        let delivered = survive::survived("network output", || {
-            deliver(fresh, outgoing, handed, patience, resolve)
-        })
-        .unwrap_or_else(|reason| Err(io::Error::other(format!("internal error: {reason}"))));
-        let kept = match delivered {
-            Ok(kept) => {
-                drop(lock(&shared.problems).remove(destination));
-                kept
-            }
-            Err(error) => {
-                warn::once(&format!("network cue to {destination}: {error}"));
-                lock(&shared.problems).insert(destination.to_owned(), warn::words(&error));
-                None
-            }
-        };
-        shared.pending.fetch_sub(1, Ordering::Relaxed);
-        kept
-    });
-}
-
-/// Returns what the worker keeps of the destination after the message, if
-/// anything, with `resolve` finding the address of a UDP host that it does
-/// not keep
-fn deliver(
-    kept: Option<Kept>,
-    Outgoing {
-        destination,
-        packet,
-    }: Outgoing,
-    handed: Instant,
-    patience: Patience,
-    resolve: impl FnOnce(&str) -> io::Result<SocketAddr>,
-) -> io::Result<Option<Kept>> {
-    let link = kept.map(|(_, link)| link);
-    match destination {
-        Destination::Udp(address) => {
-            patience.left(handed)?;
-            let to = match link {
-                Some(Link::Udp(to)) => to,
-                _ => resolve(&address)?,
-            };
-            // Finding the host may have taken the rest of the time
-            patience.left(handed)?;
-            udp_socket()?.send_to(&packet, to)?;
-            Ok(Some((Instant::now(), Link::Udp(to))))
-        }
-        Destination::Tcp(address) => {
-            let stream = link.and_then(|link| match link {
-                Link::Tcp(stream) => Some(stream),
-                Link::Udp(_) => None,
-            });
-            connection::written(stream, &address, &osc::framed(&packet), handed, patience)
-                .map(|stream| Some((Instant::now(), Link::Tcp(stream))))
         }
     }
 }

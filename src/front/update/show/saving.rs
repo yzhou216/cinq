@@ -33,7 +33,7 @@ pub(super) fn refused(file: &Path, error: &io::Error) -> String {
 /// panic ends in the failure to save that the screen tells and not in
 /// silence
 pub(super) fn survivingly(work: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
-    survived("save thread", work).and_then(convert::identity)
+    survived("saving", work).and_then(convert::identity)
 }
 
 /// Serial of the newest save that began, which orders results that end in

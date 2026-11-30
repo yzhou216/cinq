@@ -11,6 +11,7 @@ mod line;
 pub(super) mod reasons;
 mod rows;
 mod scrolling;
+mod site;
 mod spot;
 mod tab;
 
@@ -23,12 +24,12 @@ use super::{
     config::Config,
     keymap::{Action, Press},
     update::{Measured, Read, Saved},
-    view::Site,
 };
 use crate::back::{Command, CueId, Device, Edit, Kind, OutputId, PatchEdit, Place, Remote};
 pub use field::{Caret, Focus, Setting};
 pub use line::LineKey;
 pub use scrolling::{Fold, Height, Page};
+pub use site::{Act, Site};
 pub use spot::Spot;
 pub use tab::Tab;
 
@@ -64,8 +65,9 @@ pub enum Message {
         row: usize,
     },
     Measured(Measured),
-    /// The mouse may have scrolled the list, so that it is measured again
-    Remeasure,
+    /// The wheel of the mouse turned over the main window, which may have
+    /// scrolled the rows
+    Wheeled,
     /// A window has drawn, which measures the rows when no measure of them
     /// is kept, since the list is laid out only once the window has drawn
     Drawn(window::Id),
@@ -153,6 +155,8 @@ pub enum Message {
     /// Answers [`Self::ChooseFile`] with the file for the cue of the show
     /// with that serial number, which a show opened since does not take
     FileChosen(u64, CueId, PathBuf),
+    /// Tells that the chooser of [`Self::ChooseFile`] closed, with a file or not
+    ChooserClosed,
     /// Undoes a number of changes, stopping at the oldest
     Undo(usize),
     /// Redoes a number of changes, stopping at the newest

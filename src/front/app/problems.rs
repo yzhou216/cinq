@@ -34,6 +34,9 @@ pub(in crate::front) struct Problems {
     /// Why the address of `osc_listen` cannot be listened on, until the
     /// setting changes
     pub(in crate::front) osc: Option<String>,
+    /// Workers that survived a panic on their latest item, until each finishes
+    /// an item without one
+    pub(in crate::front) crashed: Vec<String>,
     /// Latest command from the network that did nothing, as one line, until
     /// a later command acts or the setting changes
     pub(in crate::front) osc_ignored: Option<String>,
@@ -50,6 +53,7 @@ impl Problems {
     /// from those of the outputs that cannot play, which depend on the show
     pub(in crate::front) fn listed(&self) -> usize {
         self.network.len()
+            + self.crashed.len()
             + [
                 &self.light,
                 &self.osc,

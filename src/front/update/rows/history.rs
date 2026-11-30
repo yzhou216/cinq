@@ -21,24 +21,26 @@ use places::alive;
 
 impl App {
     pub(in crate::front::update) fn spot(&self) -> Spot {
-        if self.outputs_shown {
-            self.output.map_or(Spot::Outputs, Spot::Output)
+        if self.navigation.outputs_shown() {
+            self.navigation.output().map_or(Spot::Outputs, Spot::Output)
         } else {
             self.selected_here()
-                .map_or(Spot::List(self.list), Spot::Cue)
+                .map_or(Spot::List(self.navigation.list()), Spot::Cue)
         }
     }
 
     fn at(self, spot: Spot) -> Self {
         match spot {
             Spot::Cue(id) => self.showing_cues().with_selection(id),
-            Spot::List(list) => Self {
-                list,
-                selected: None,
-                ..self.showing_cues()
-            },
+            Spot::List(list) => {
+                let app = self.showing_cues();
+                Self {
+                    navigation: app.navigation.in_list(list, None),
+                    ..app
+                }
+            }
             Spot::Output(output) => Self {
-                output: Some(output),
+                navigation: self.navigation.with_output(Some(output)),
                 ..self
             }
             .showing_outputs(),
@@ -73,9 +75,12 @@ impl App {
     /// the outputs, since a click on a cue of the list on screen points at
     /// what is in view
     pub(super) fn crossing(self, go: impl FnOnce(Self) -> Self) -> Self {
-        let (from, view) = (self.spot(), (self.outputs_shown, self.list));
+        let (from, view) = (
+            self.spot(),
+            (self.navigation.outputs_shown(), self.navigation.list()),
+        );
         let app = go(self);
-        if (app.outputs_shown, app.list) == view {
+        if (app.navigation.outputs_shown(), app.navigation.list()) == view {
             app
         } else {
             Self {
@@ -113,7 +118,7 @@ impl App {
             .back(here, count, |spot| alive(&self.workspace, spot));
         match back {
             Some((spot, history)) => Self { history, ..self }.at(spot),
-            None if self.outputs_shown => {
+            None if self.navigation.outputs_shown() => {
                 let app = self.showing_cues();
                 Self {
                     history: app.history.left(here),
@@ -151,7 +156,11 @@ impl App {
         self.history
             .back(here, 1, |spot| alive(&self.workspace, spot))
             .map(|(spot, _)| spot)
-            .or_else(|| self.outputs_shown.then_some(Spot::List(self.list)))
+            .or_else(|| {
+                self.navigation
+                    .outputs_shown()
+                    .then_some(Spot::List(self.navigation.list()))
+            })
     }
 
     /// Returns the place that going forward goes to

@@ -2,187 +2,21 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the loop of the light thread, whose packets go to sockets of the
-//! loopback address that the tests hold, as a console's would
+mod console;
+mod running;
 
-use std::{
-    array, iter,
-    net::{Ipv4Addr, UdpSocket},
-    sync::mpsc,
-    thread::{self, JoinHandle},
-    time::{Duration, Instant},
-};
+use std::{array, iter, time::Duration};
 
-use ::sacn::packet::{AcnRootLayerProtocol, E131RootLayerData};
-use iced::futures::channel::mpsc::{self as reporting, UnboundedReceiver};
+use console::{Console, Data, Heard};
+use running::Running;
 
-use super::run;
-use crate::back::light::{Interface, Universe, Universes, binding};
+use crate::back::light::Universe;
 
 /// Time that a test gives the thread before it fails instead of hanging
 const LIMIT: Duration = Duration::from_secs(10);
 
 /// Quiet time that no test waits for, so that only changes cause rounds
 const LONG: Duration = Duration::from_secs(60);
-
-/// What the sACN socket heard
-#[derive(Debug, PartialEq)]
-enum Heard {
-    Data(Data),
-    Universes(Vec<u16>),
-}
-
-#[derive(Debug, PartialEq)]
-struct Data {
-    universe: u16,
-    sequence: u8,
-    terminated: bool,
-    levels: Vec<u8>,
-}
-
-/// Sockets that stand for the nodes of the network, which the thread reaches
-/// through the loopback interface
-struct Console {
-    artnet: UdpSocket,
-    sacn: UdpSocket,
-}
-
-impl Console {
-    fn open() -> Self {
-        let socket = || {
-            let socket = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-            socket.set_read_timeout(Some(LIMIT)).unwrap();
-            socket
-        };
-        Self {
-            artnet: socket(),
-            sacn: socket(),
-        }
-    }
-
-    /// Returns a list of the one interface that reaches the sockets
-    fn interfaces(&self) -> impl Fn() -> Vec<Interface> + Send + 'static + use<> {
-        let port = |socket: &UdpSocket| socket.local_addr().unwrap().port();
-        let (artnet_port, sacn_port) = (port(&self.artnet), port(&self.sacn));
-        move || {
-            vec![Interface {
-                address: Ipv4Addr::LOCALHOST,
-                broadcast: None,
-                loopback: true,
-                artnet_port,
-                sacn_port,
-            }]
-        }
-    }
-
-    /// Waits for the next sACN packet, which fails the test after the limit
-    fn heard(&self) -> Heard {
-        let datagram = datagram(&self.sacn);
-        match AcnRootLayerProtocol::parse(&datagram).unwrap().pdu.data {
-            E131RootLayerData::DataPacket(framing) => Heard::Data(Data {
-                universe: framing.universe,
-                sequence: framing.sequence_number,
-                terminated: framing.stream_terminated,
-                // Start code comes first
-                levels: framing.data.property_values[1..].to_vec(),
-            }),
-            E131RootLayerData::UniverseDiscoveryPacket(framing) => {
-                Heard::Universes(framing.data.universes.into_owned())
-            }
-            other => panic!("{other:?} is not sent"),
-        }
-    }
-
-    /// Waits for the next sACN packet of levels, past any list of universes
-    fn data(&self) -> Data {
-        iter::repeat_with(|| self.heard())
-            .find_map(|heard| match heard {
-                Heard::Data(data) => Some(data),
-                Heard::Universes(_) => None,
-            })
-            .expect("endless")
-    }
-
-    /// Waits for the next Art-Net packet and returns its Port-Address and
-    /// levels
-    fn artnet(&self) -> (u16, Vec<u8>) {
-        let packet = datagram(&self.artnet);
-        // Port-Address follows the 8-byte ID, opcode, protocol version,
-        // sequence, and physical port, and the levels follow its length
-        (
-            u16::from_le_bytes([packet[14], packet[15]]),
-            packet[18..].to_vec(),
-        )
-    }
-}
-
-fn datagram(socket: &UdpSocket) -> Vec<u8> {
-    let mut buffer = [0; 1024];
-    let length = socket.recv(&mut buffer).expect("a packet before the limit");
-    buffer[..length].to_vec()
-}
-
-/// The thread under test, with the channels around it
-struct Running {
-    levels: mpsc::Sender<Universes>,
-    reports: UnboundedReceiver<Option<String>>,
-    thread: JoinHandle<()>,
-}
-
-impl Running {
-    fn start(list: impl Fn() -> Vec<Interface> + Send + 'static, refresh: Duration) -> Self {
-        let (levels, received) = mpsc::channel();
-        let (reporter, reports) = reporting::unbounded();
-        Self {
-            levels,
-            reports,
-            thread: thread::spawn(move || {
-                run(
-                    &received,
-                    &reporter,
-                    binding::open,
-                    list,
-                    binding::RETRY,
-                    refresh,
-                )
-            }),
-        }
-    }
-
-    fn send(&self, universes: &[(u16, Universe)]) {
-        self.levels
-            .send(universes.iter().copied().collect())
-            .expect("the thread is running");
-    }
-
-    /// Waits for the next report, which fails the test after the limit
-    fn report(&mut self) -> Option<String> {
-        let start = Instant::now();
-        iter::repeat_with(|| self.reports.try_recv().ok())
-            .find_map(|report| {
-                assert!(start.elapsed() < LIMIT, "no report before the limit");
-                if report.is_none() {
-                    thread::sleep(Duration::from_millis(1));
-                }
-                report
-            })
-            .expect("endless")
-    }
-
-    /// Drops the sender, waits for the thread to return, which fails the test
-    /// after the limit, and returns the reports that it made at the end
-    fn ended(self) -> Vec<Option<String>> {
-        drop(self.levels);
-        let start = Instant::now();
-        while !self.thread.is_finished() {
-            assert!(start.elapsed() < LIMIT, "the thread runs on");
-            thread::sleep(Duration::from_millis(1));
-        }
-        self.thread.join().expect("the thread does not panic");
-        let mut reports = self.reports;
-        iter::from_fn(|| reports.try_recv().ok()).collect()
-    }
-}
 
 /// Levels that tell their channels apart, the first of them full
 fn levels() -> Universe {

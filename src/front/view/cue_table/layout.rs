@@ -5,8 +5,10 @@
 //! How the cues of a list lie in groups and which rows show, worked out once
 //! for a view
 
+use std::{collections::HashSet, ops::Range};
+
 use super::INDENT;
-use crate::back::{Cue, CueId, CueList, Groups, Kind};
+use crate::back::{Cue, CueId, CueList, Groups, InstrumentId, Kind, Workspace};
 
 pub(super) struct Layout<'a> {
     pub(super) groups: Groups<'a>,
@@ -14,10 +16,13 @@ pub(super) struct Layout<'a> {
     standing: Vec<usize>,
     next: Option<CueId>,
     gutter: usize,
+    /// Instruments of the patch, which the light cues of the view are checked
+    /// against, so that the patch is read once rather than once per cue.
+    patched: HashSet<InstrumentId>,
 }
 
 impl<'a> Layout<'a> {
-    pub(super) fn of(list: &'a CueList) -> Self {
+    pub(super) fn of(workspace: &Workspace, list: &'a CueList) -> Self {
         let groups = list.groups();
         let standing = groups.shown_as();
         let next = list
@@ -38,12 +43,26 @@ impl<'a> Layout<'a> {
             standing,
             next,
             gutter,
+            patched: workspace.patched_ids(),
         }
     }
 
+    pub(super) fn patched(&self) -> &HashSet<InstrumentId> {
+        &self.patched
+    }
+
     pub(super) fn rows(&self) -> Vec<&'a Cue> {
+        self.rows_in(0..self.count())
+    }
+
+    pub(super) fn count(&self) -> usize {
+        self.shown.len()
+    }
+
+    /// Returns the rows shown in `range`, which lies within the rows shown
+    pub(super) fn rows_in(&self, range: Range<usize>) -> Vec<&'a Cue> {
         let cues = &self.groups.list().cues;
-        self.shown.iter().map(|&row| &cues[row]).collect()
+        self.shown[range].iter().map(|&row| &cues[row]).collect()
     }
 
     /// Returns the position among the rows shown of the row that stands for

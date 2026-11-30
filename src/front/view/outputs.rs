@@ -25,10 +25,7 @@ use super::{
 };
 use crate::{
     back::{Device, Fault, Output, one_line},
-    front::{
-        App, Message,
-        view::{faults, format},
-    },
+    front::{App, Message, faults, format},
 };
 
 /// Columns that the names of outputs take at most before they wrap, so

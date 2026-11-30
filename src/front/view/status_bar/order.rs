@@ -117,7 +117,7 @@ const YIELDING_IN_OUTPUTS: [Action; 15] = [
 pub(super) fn yielding(app: &App) -> &'static [Action] {
     if hints::in_field(app) {
         &YIELDING_IN_FIELD
-    } else if app.outputs_shown {
+    } else if app.navigation.outputs_shown() {
         &YIELDING_IN_OUTPUTS
     } else if hints::list_ended(app) {
         &YIELDING_AT_END
@@ -137,13 +137,13 @@ pub(super) fn outlasting(app: &App) -> Vec<Action> {
     if !hints::in_field(app) {
         return Vec::new();
     }
-    let tab_leaves = (!app.keyboard.held.text || hints::choosing(app))
+    let tab_leaves = (!app.typing.keyboard().held.text || hints::choosing(app))
         && app.config.keymap.hint(Action::Cancel, "cancel").is_none();
     [
         Some(Action::Cancel),
         Some(Action::CloseMenu),
         tab_leaves.then_some(Action::NextField),
-        (!app.keyboard.held.text).then_some(Action::Pick),
+        (!app.typing.keyboard().held.text).then_some(Action::Pick),
     ]
     .into_iter()
     .flatten()

@@ -32,7 +32,7 @@ fn undo_by_a_count_takes_back_that_many_changes_and_tells_the_last() {
     assert_eq!(cues(&app), 9);
     let (undone, _) = app.handled(Message::Undo(2));
     assert_eq!(cues(&undone), 11);
-    assert_eq!(undone.selected, Some(CueId(5)));
+    assert_eq!(undone.navigation.selected(), Some(CueId(5)));
     assert_eq!(latest(&undone), Some((Turn::Undone, Some(CueId(5)))));
 }
 
@@ -58,18 +58,18 @@ fn redo_by_a_count_makes_that_many_changes_again_and_stops_at_the_newest() {
 #[test]
 fn undo_and_redo_with_nothing_to_turn_change_nothing() {
     let (undone, _) = show(Some(CueId(4))).handled(Message::Undo(3));
-    assert_eq!((cues(&undone), undone.selected), (12, Some(CueId(4))));
+    assert_eq!(
+        (cues(&undone), undone.navigation.selected()),
+        (12, Some(CueId(4)))
+    );
     assert!(undone.workspace.latest_change().is_none());
     let (redone, _) = deleted_thrice().handled(Message::Redo(3));
     assert_eq!(cues(&redone), 9);
 }
 
 fn shown(action: Action, count: Option<usize>, tab: Tab) -> Tab {
-    let app = App {
-        tab,
-        ..App::default()
-    };
-    app.handled(action.message(count)).0.tab
+    let app = App::default().navigating(|navigation| navigation.with_tab(tab));
+    app.handled(action.message(count)).0.navigation.tab()
 }
 
 #[test]

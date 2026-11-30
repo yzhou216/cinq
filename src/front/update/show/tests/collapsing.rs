@@ -34,7 +34,7 @@ fn a_show_opens_with_its_groups_collapsed_and_saved() {
         Some(&closed()),
         None,
     ))));
-    assert_eq!(app.selected, Some(CueId(1)));
+    assert_eq!(app.navigation.selected(), Some(CueId(1)));
     assert!(app.workspace.cue(CueId(1)).is_some_and(|cue| cue.collapsed));
     assert!(!app.show.unsaved());
 }
@@ -48,10 +48,10 @@ fn searching_rain() -> App {
 #[test]
 fn a_cancelled_search_leaves_the_show_as_saved() {
     let found = searching_rain();
-    assert_eq!(found.selected, Some(CueId(3)));
+    assert_eq!(found.navigation.selected(), Some(CueId(3)));
     assert!(found.show.unsaved());
     let (cancelled, _) = found.handled(Message::Cancel);
-    assert_eq!(cancelled.selected, Some(CueId(1)));
+    assert_eq!(cancelled.navigation.selected(), Some(CueId(1)));
     assert!(!cancelled.show.unsaved());
 }
 

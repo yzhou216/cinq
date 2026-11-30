@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of scrolling the sidebar back to its current list
+use iced::advanced::widget::{Id, Operation};
 
 use super::{
     super::scrolled::{at, scrolled_to, visit},
@@ -13,10 +13,10 @@ use super::{
 /// 100 of it from `scrolled` on, with the current list `entry_y` pixels down,
 /// and returns where it scrolls to, if it does
 fn scrolling(entry_y: f32, scrolled: f32) -> Option<f32> {
-    let id = Id::new(view::SIDEBAR_SCROLL);
-    let mut operation = Current::default();
+    let id = Id::new(layout::SIDEBAR_SCROLL);
+    let mut operation = current();
     visit(&mut operation, &id, scrolled);
-    operation.container(Some(&Id::new(view::CURRENT_LIST)), at(entry_y, 20.0));
+    operation.container(Some(&Id::new(layout::CURRENT_LIST)), at(entry_y, 20.0));
     scrolled_to(operation.finish(), &id, scrolled)
 }
 
@@ -24,7 +24,7 @@ fn scrolling(entry_y: f32, scrolled: f32) -> Option<f32> {
 fn a_sidebar_scrolled_past_its_current_list_scrolls_back_to_it() {
     // List 20 pixels down lies above a view that starts 500 down, and the
     // gap of the column stays above it
-    assert_eq!(scrolling(320.0, 500.0), Some(20.0 - view::SPACING));
+    assert_eq!(scrolling(320.0, 500.0), Some(20.0 - layout::SPACING));
 }
 
 #[test]

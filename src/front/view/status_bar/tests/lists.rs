@@ -24,20 +24,19 @@ fn a_list_hints_undo_but_not_the_rename_of_the_cue_just_added() {
 
 #[test]
 fn a_list_hints_the_key_to_add_an_output_but_not_to_rename_one_nor_paste() {
-    let outputs = App {
-        outputs_shown: true,
-        ..held(Keymap::default(), false)
-    };
+    let outputs =
+        held(Keymap::default(), false).navigating(|navigation| navigation.with_outputs_shown(true));
     assert!(texts(&outputs).contains(&"o: add output".to_owned()));
     assert!(texts(&outputs).iter().all(|hint| !hint.contains("rename")));
     // Undo acts in a list, where paste does not
-    let cut = |text| App {
-        keyboard: Keyboard::default().with_held(Held {
-            any: true,
-            text,
-            ..Held::default()
-        }),
-        ..clipping("Cut cue 1", true, deleted())
+    let cut = |text| {
+        clipping("Cut cue 1", true, deleted()).typing_changed(|typing| {
+            typing.with_keyboard(Keyboard::default().with_held(Held {
+                any: true,
+                text,
+                ..Held::default()
+            }))
+        })
     };
     assert_eq!(clipped(&cut(false)).as_deref(), Some("Cut cue 1 | u: undo"));
     assert_eq!(clipped(&cut(true)).as_deref(), Some("Cut cue 1"));
@@ -122,10 +121,7 @@ fn enter_is_hinted_in_no_text_field_and_where_no_field_has_the_keyboard() {
         keyboard.with_menu(true)
     });
     assert_eq!(enter(&menu), None);
-    let help = App {
-        help: true,
-        ..checked(Keymap::default())
-    };
+    let help = checked(Keymap::default()).typing_changed(|typing| typing.with_help(true));
     assert_eq!(enter(&help), None);
 }
 

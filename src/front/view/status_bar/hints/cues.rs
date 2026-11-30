@@ -13,11 +13,11 @@ use crate::front::{App, keymap::Action};
 /// Returns whether the cue list is in view with no field, search, page, or
 /// menu holding the keys
 fn in_cues(app: &App) -> bool {
-    !app.outputs_shown
-        && !app.keyboard.held.any
-        && !app.help
+    !app.navigation.outputs_shown()
+        && !app.typing.keyboard().held.any
+        && !app.typing.help()
         && !menu_open(app)
-        && app.search.is_none()
+        && app.typing.search().is_none()
 }
 
 /// Hints the key that opens a show, as the first step with no show open,

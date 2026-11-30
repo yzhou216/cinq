@@ -30,7 +30,7 @@ fn state(app: &App) -> String {
             rows(app),
             list.depths(),
             list.standby,
-            app.selected,
+            app.navigation.selected(),
             held(app),
             app.workspace.latest_change(),
         )

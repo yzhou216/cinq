@@ -50,7 +50,7 @@ fn speed_of_the_columns_and_problems_of_a_long_list_grows_in_step_with_its_cues(
     let time = |count: u32| {
         let app = app_of(long(count));
         let took = best(|| {
-            let layout = Layout::of(app.current());
+            let layout = Layout::of(&app.workspace, app.current());
             black_box(fitting(&app, &layout, 1000.0));
             black_box(app.workspace.problems().count());
         });

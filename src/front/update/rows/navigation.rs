@@ -18,18 +18,26 @@ impl App {
     /// elsewhere stays where the operator put it.  The stage comes up for a
     /// GO that fires a picture or video cue, itself or through a start cue.
     pub(in crate::front::update) fn gone(self) -> Self {
-        let following = self.selected.is_some() && self.selected == self.current().standby;
+        let following = self.navigation.selected().is_some()
+            && self.navigation.selected() == self.current().standby;
         let fired = self.workspace.next_go(self.current()).collect();
         let staged = self
             .workspace
             .reached(fired)
             .iter()
             .any(|(cue, _)| cue.kind.on_stage());
-        let go = Command::Go { list: self.list };
+        let go = Command::Go {
+            list: self.navigation.list(),
+        };
         let app = self.send(go);
+        let selected = app
+            .current()
+            .standby
+            .filter(|_| following)
+            .or(app.navigation.selected());
         Self {
-            help: false,
-            selected: app.current().standby.filter(|_| following).or(app.selected),
+            typing: app.typing.with_help(false),
+            navigation: app.navigation.with_selected(selected),
             stage: if staged { app.stage.cued() } else { app.stage },
             ..app
         }
@@ -46,8 +54,7 @@ impl App {
 
     pub(in crate::front::update) fn with_selection(self, id: CueId) -> Self {
         Self {
-            list: self.workspace.list_of(id).unwrap_or(self.list),
-            selected: Some(id),
+            navigation: self.navigation.with_selection(id, &self.workspace),
             ..self
         }
     }
@@ -57,18 +64,18 @@ impl App {
     /// the standby cue is selected in its place, which leaves the group
     /// collapsed, and its row tells where GO goes.
     pub(in crate::front::update) fn switched_to(self, list: usize) -> Self {
+        let selected = self.workspace.lists().get(list).and_then(|cues| {
+            let standing = cues
+                .standby
+                .and_then(|id| cues.position(id))
+                .map(|index| cues.groups().shown_as()[index])
+                .map(|row| cues.cues[row].id);
+            standing
+                .or(cues.standby)
+                .or_else(|| cues.cues.first().map(|cue| cue.id))
+        });
         Self {
-            selected: self.workspace.lists().get(list).and_then(|cues| {
-                let standing = cues
-                    .standby
-                    .and_then(|id| cues.position(id))
-                    .map(|index| cues.groups().shown_as()[index])
-                    .map(|row| cues.cues[row].id);
-                standing
-                    .or(cues.standby)
-                    .or_else(|| cues.cues.first().map(|cue| cue.id))
-            }),
-            list,
+            navigation: self.navigation.in_list(list, selected),
             ..self
         }
     }
@@ -81,7 +88,9 @@ impl App {
         if list >= self.workspace.lists().len() {
             return self;
         }
-        let back = self.outputs_shown && list == self.list && self.selected_here().is_some();
+        let back = self.navigation.outputs_shown()
+            && list == self.navigation.list()
+            && self.selected_here().is_some();
         let app = self.showing_cues();
         if back { app } else { app.switched_to(list) }
     }
@@ -90,7 +99,11 @@ impl App {
     /// outputs, as the sidebar lists them
     pub(in crate::front::update) fn stepped_list(self, offset: isize) -> Self {
         let lists = self.workspace.lists().len();
-        let from = if self.outputs_shown { lists } else { self.list };
+        let from = if self.navigation.outputs_shown() {
+            lists
+        } else {
+            self.navigation.list()
+        };
         let to = step(Some(from), offset, lists + 1).unwrap_or(from);
         match to {
             _ if to == from => self,

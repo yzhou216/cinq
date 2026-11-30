@@ -58,17 +58,11 @@ fn the_notice_of_a_cut_keeps_what_it_did_to_the_cues_whole_and_gives_up_the_key_
     let taken = before.outputs()[..1].to_vec();
     let workspace = before.clone().apply(Command::CutOutputs(vec![OutputId(1)]));
     let facts = format::consequences(&workspace, before.outputs(), workspace.outputs());
-    let app = App {
-        notices: Notices {
-            clipped: Some(Clipped {
-                told: format::clipped_outputs("cut", &taken, facts),
-                cut: true,
-            }),
-            ..Notices::default()
-        },
+    let app = clipping(
+        &format::clipped_outputs("cut", &taken, facts),
+        true,
         workspace,
-        ..App::default()
-    };
+    );
     // The bar of 1024 pixels, with the mark of unsaved changes and a warning
     // in the status
     let shown = |room| name::shown(&app, room).1;
@@ -109,9 +103,9 @@ fn a_notice_that_fits_in_no_room_ends_in_an_ellipsis_at_the_edge_of_the_room() {
     let base = rain().apply(rename(1, "House speaker pair 02"));
     let app = App {
         workspace: base.apply(Command::CutOutputs(vec![OutputId(1)])),
-        outputs_shown: true,
         ..App::default()
-    };
+    }
+    .navigating(|navigation| navigation.with_outputs_shown(true));
     // Rooms narrower than the notice with its keys cut to their least, which
     // the cut at a word does not reach, and than the one key that stays
     // where the notice is left out
@@ -128,9 +122,9 @@ fn a_notice_in_the_least_rooms_never_overruns_them() {
     let base = rain().apply(rename(1, long));
     let app = App {
         workspace: base.apply(Command::CutOutputs(vec![OutputId(1)])),
-        outputs_shown: true,
         ..App::default()
-    };
+    }
+    .navigating(|navigation| navigation.with_outputs_shown(true));
     (0..4).for_each(|room| {
         let hints = hints_in(&app, room);
         assert!(hints.width() <= room, "room {room}: {hints:?}");

@@ -4,6 +4,7 @@
 
 mod kept;
 mod keys;
+mod wheel;
 
 use iced::keyboard::Key;
 

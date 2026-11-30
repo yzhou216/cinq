@@ -11,7 +11,7 @@ use crate::{
 /// Types `text` into the name of the selected output, one key at a time, with
 /// the reports of the widgets that the keyboard stays in the field
 fn into_output(app: App, text: &str) -> App {
-    let id = app.output.expect("an output is selected");
+    let id = app.navigation.output().expect("an output is selected");
     typed_into(app, text, |prefix| {
         Message::SettingTyped(Setting::OutputName(id), prefix)
     })

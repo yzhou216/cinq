@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::front::Message;
+use crate::front::{Message, app::Navigation};
 
 #[test]
 fn opening_brings_back_kept_changes_as_one_change_that_undo_takes_back() {
@@ -21,7 +21,6 @@ fn opening_again_the_show_on_screen_brings_back_its_changes_on_screen() {
     let app = renamed(storm(), "Newer").opened(found(Some(STORM), Some(SHOW), Some(&older)));
     let name = app.workspace.cue(CueId(1)).map(|cue| cue.name.as_str());
     assert_eq!(name, Some("Newer"));
-    // Nothing to tell of changes that stay on screen
     assert_eq!(app.notices.told, None);
     assert!(!app.send(Command::Undo).show.unsaved());
 }
@@ -32,8 +31,7 @@ fn new_show_brings_back_the_kept_changes_of_the_untitled_show() {
     let app = App::default().opened(found(None, None, Some(&kept)));
     let name = app.workspace.cue(CueId(1)).map(|cue| cue.name.as_str());
     assert_eq!(name, Some("Changed"));
-    // Selection is the standby of the cues that came back
-    assert_eq!(app.selected, Some(CueId(1)));
+    assert_eq!(app.navigation.selected(), Some(CueId(1)));
 }
 
 #[test]
@@ -151,11 +149,11 @@ fn opening_another_show_clears_the_places_to_go_back_to() {
 #[test]
 fn opening_another_show_resets_the_rows_of_a_half_page_that_a_count_set() {
     let app = App {
-        scroll: Some(5),
+        navigation: Navigation::default().with_scroll(Some(5)),
         ..App::default()
     };
     let app = app.opened(found(Some(CALM), Some(SHOW), None));
-    assert_eq!(app.scroll, None);
+    assert_eq!(app.navigation.scroll(), None);
 }
 
 /// Show file of an audio cue and a fade cue that targets it
@@ -203,9 +201,9 @@ fn a_fade_pasted_into_another_show_with_its_target_targets_the_copy() {
 #[test]
 fn opening_a_show_closes_the_search_line() {
     let (searching, _) = storm().searching(true);
-    assert!(searching.search.is_some());
+    assert!(searching.typing.search().is_some());
     let app = searching.opened(found(Some(CALM), Some(SHOW), None));
-    assert!(app.search.is_none());
+    assert!(app.typing.search().is_none());
 }
 
 #[test]
@@ -213,7 +211,7 @@ fn opening_a_show_over_the_outputs_selects_one_of_its_outputs() {
     let app = storm().handled(Message::ShowOutputs).0;
     let added = (0..2).fold(app, |app, _| app.handled(Message::Add(Place::After, 1)).0);
     let opened = added.opened(found(Some(CALM), Some(SHOW), None));
-    assert!(opened.outputs_shown);
+    assert!(opened.navigation.outputs_shown());
     assert!(opened.output_row().is_some());
 }
 
@@ -230,9 +228,9 @@ fn directory_in_place_of_a_show_is_told_without_an_error_number() {
 #[test]
 fn opening_a_show_leaves_hint_mode_since_its_labels_stand_for_the_old_show() {
     let (hinting, _) = storm().hinting();
-    assert!(hinting.hints.is_some());
+    assert!(hinting.typing.hints().is_some());
     let opened = hinting.opened(found(Some(CALM), Some(SHOW), None));
-    assert!(opened.hints.is_none());
+    assert!(opened.typing.hints().is_none());
 }
 
 #[test]

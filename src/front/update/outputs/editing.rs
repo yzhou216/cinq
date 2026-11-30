@@ -29,7 +29,7 @@ impl App {
         }
         let at = self.insertion(above);
         let count = count.clamp(1, LIMIT);
-        let anchor = self.output;
+        let anchor = self.navigation.output();
         let app = self.send(Command::AddOutput { at, count, anchor });
         let last = app.workspace.outputs().len().saturating_sub(1);
         app.selecting(Some(at.saturating_add(count - 1).min(last)))
@@ -43,7 +43,10 @@ impl App {
     }
 
     pub(super) fn with_output_moved(self, by: isize) -> Self {
-        let moved = self.output.map(|output| Command::MoveOutput { output, by });
+        let moved = self
+            .navigation
+            .output()
+            .map(|output| Command::MoveOutput { output, by });
         self.send_all(moved)
     }
 

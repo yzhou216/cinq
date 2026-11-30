@@ -77,6 +77,24 @@ Major changes and improvements in each release of cinq, newest first.
   no longer stops the watch over the media files from seeing changes to the
   other files, and no longer leaves a blocked thread at each restart of the
   watch.
+- When a part of cinq meets an internal error on one item of its work, as the
+  light output does, the sidebar lists a warning that names the part, such as
+  `Light output: internal error`, and the status bar counts it, until that part
+  next finishes an item without an error.  Before, only standard error told.
+- Holding Enter in the empty File field of a cue opens one file chooser, where
+  each key repeat asked for another.
+- The status bar no longer hides the hints of the cue list after an OSC
+  command moves the selection while a list of the inspector, such as Target,
+  has its menu open.  The menu goes with the cue and used to leave the hints
+  as if it were still open.
+- Hint mode no longer says that a bare letter bound to cancel in a keymap of
+  one's own leaves the mode.  The mode reads that letter as part of a label,
+  so the hint now names the next key that leaves, or Backspace.
+- The cue list of a show of 200 cues or more builds only the rows near the
+  window, with room kept for the rest, so that keys and the clock of a running
+  cue no longer wait on a rebuild of every row.  Before, each of them took
+  about 125 ms at 1,000 cues and 600 ms at 5,000.  The list looks and scrolls as
+  it did.
 
 ## v0.1.8
 

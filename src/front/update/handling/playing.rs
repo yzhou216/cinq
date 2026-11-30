@@ -18,11 +18,14 @@ impl App {
             Message::Go => self.revealing_a_move(Self::gone),
             // Escape leaves a text field, so it gives up a search as well,
             // and the selection goes back to where the search began
-            Message::Panic => Self {
-                help: false,
-                ..self.send(Command::Panic)
+            Message::Panic => {
+                let app = self.send(Command::Panic);
+                Self {
+                    typing: app.typing.with_help(false),
+                    ..app
+                }
+                .search_abandoned()
             }
-            .search_abandoned(),
             Message::Remote(from, remote) => self.remote(from, remote),
             message => (self.settled_by(message), Task::none()),
         }

@@ -17,10 +17,7 @@ use crate::{
 };
 
 fn in_outputs(keymap: Keymap) -> App {
-    App {
-        outputs_shown: true,
-        ..opened_with(keymap, false, false)
-    }
+    opened_with(keymap, false, false).navigating(|navigation| navigation.with_outputs_shown(true))
 }
 
 /// Returns the state with a file for the show, which names no key to open one

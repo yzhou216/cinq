@@ -37,7 +37,7 @@ pub(super) fn folded(app: App, fold: Fold) -> App {
 }
 
 pub(super) fn selected(app: &App) -> Option<u32> {
-    app.selected.map(|id| id.0)
+    app.navigation.selected().map(|id| id.0)
 }
 
 pub(super) fn closed(app: &App, id: u32) -> bool {
@@ -51,7 +51,7 @@ fn the_table_shows_one_row_for_a_collapsed_group() {
     let app = collapsed(1);
     assert_eq!(app.row_count(), 4);
     assert_eq!(app.row(), Some(0));
-    assert_eq!(app.selecting(Some(2)).selected, Some(CueId(7)));
+    assert_eq!(app.selecting(Some(2)).navigation.selected(), Some(CueId(7)));
     assert_eq!(collapsed(2).row(), Some(1));
     assert_eq!(collapsed(7).row(), Some(2));
 }

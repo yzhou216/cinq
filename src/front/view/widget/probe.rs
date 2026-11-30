@@ -26,16 +26,16 @@ use iced::{
     keyboard::{self, Key, Location, Modifiers, key::Physical},
 };
 
-use crate::front::{Message, fixtures::Field, view::FONT};
+use crate::front::{Message, fixtures::Field, layout::FONT};
 
 /// Events that a [`Probe`] has seen, shared with the test
 pub(super) type Seen = Rc<RefCell<Vec<Event>>>;
 
 /// What a widget does with one event
-pub(super) struct Run {
+pub(in crate::front::view) struct Run {
     /// Whether it keeps the event from the widgets after it
-    pub(super) captured: bool,
-    pub(super) messages: Vec<Message>,
+    pub(in crate::front::view) captured: bool,
+    pub(in crate::front::view) messages: Vec<Message>,
 }
 
 /// Returns the software renderer that the tests draw with, which needs
@@ -82,8 +82,7 @@ impl<'a> Rig<'a> {
         }
     }
 
-    /// Hands an event to the widget with the pointer at `cursor`
-    pub(super) fn send_at(&mut self, event: &Event, cursor: mouse::Cursor) -> Run {
+    pub(in crate::front::view) fn send_at(&mut self, event: &Event, cursor: mouse::Cursor) -> Run {
         let mut messages = Vec::new();
         let mut shell = Shell::new(&mut messages);
         self.element.as_widget_mut().update(
@@ -96,12 +95,19 @@ impl<'a> Rig<'a> {
             &mut shell,
             &Rectangle::with_size(self.size),
         );
-        let captured = shell.is_event_captured();
+        let (captured, invalid) = (shell.is_event_captured(), shell.is_layout_invalid());
+        // iced lays the widget out again before it draws, if the widget asks
+        if invalid {
+            self.node = self.element.as_widget_mut().layout(
+                &mut self.tree,
+                &self.renderer,
+                &layout::Limits::new(Size::ZERO, self.size),
+            );
+        }
         Run { captured, messages }
     }
 
-    /// Hands an event to the widget with the pointer away
-    pub(super) fn send(&mut self, event: &Event) -> Run {
+    pub(in crate::front::view) fn send(&mut self, event: &Event) -> Run {
         self.send_at(event, mouse::Cursor::Unavailable)
     }
 
@@ -128,7 +134,6 @@ impl<'a> Rig<'a> {
         );
     }
 
-    /// Returns what the pointer at `cursor` shows over the widget
     pub(in crate::front::view) fn interaction(&self, cursor: mouse::Cursor) -> mouse::Interaction {
         self.element.as_widget().mouse_interaction(
             &self.tree,
@@ -141,6 +146,10 @@ impl<'a> Rig<'a> {
 
     pub(super) fn bounds(&self) -> Rectangle {
         Layout::new(&self.node).bounds()
+    }
+
+    pub(in crate::front::view) fn layout(&self) -> Layout<'_> {
+        Layout::new(&self.node)
     }
 }
 

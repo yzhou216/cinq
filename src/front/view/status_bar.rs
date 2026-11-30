@@ -59,8 +59,8 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
 /// status, as Vim's command line does, and the hints give way to its text.
 fn bar(app: &App, width: f32) -> Element<'_, Message> {
     let room = columns(width);
-    let (left, shown) = if let Some(search) = &app.search {
-        let taken = search_columns(&search.text, search.warned, app.outputs_shown);
+    let (left, shown) = if let Some(search) = app.typing.search() {
+        let taken = search_columns(&search.text, search.warned, app.navigation.outputs_shown());
         (
             search_line(app, search),
             hints_in(app, room.saturating_sub(taken)),
@@ -133,7 +133,7 @@ fn search_line<'a>(app: &'a App, search: &'a Search) -> Element<'a, Message> {
     let line = row![text(mark(search.backward)), field]
         .push(search.warned.then(|| {
             container(
-                text(no_match(app.outputs_shown))
+                text(no_match(app.navigation.outputs_shown()))
                     .color(theme::PALETTE.warning)
                     .wrapping(Wrapping::None),
             )

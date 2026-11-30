@@ -15,7 +15,7 @@ use super::{
 };
 use crate::{
     back::{Change, CueId, Turn},
-    front::{App, keymap::Action, view::answered},
+    front::{App, keymap::Action, texts::answered},
 };
 
 /// Tells what a key remarked, why a field was left unapplied, or the latest
@@ -64,9 +64,9 @@ pub(in crate::front::view::status_bar) fn clipped(app: &App) -> Option<String> {
 /// which notices outrank when the bar is short.
 pub(in crate::front::view::status_bar) fn notice(app: &App) -> Option<String> {
     let workspace = &app.workspace;
-    let (turn, change) = workspace
-        .latest_change()
-        .filter(|(_, change)| !app.outputs_shown || matches!(change, Change::Outputs { .. }))?;
+    let (turn, change) = workspace.latest_change().filter(|(_, change)| {
+        !app.navigation.outputs_shown() || matches!(change, Change::Outputs { .. })
+    })?;
     let told = format::change(workspace, change);
     let told = match (turn, change) {
         (Turn::Done, Change::Edited { cue, .. }) => stopping(app, told, &[*cue]),

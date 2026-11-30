@@ -17,15 +17,13 @@ pub(super) fn patched(redo: &PatchEdit, before: &[Instrument], after: &[Instrume
             .map_or_else(String::new, |instrument| short(&instrument.to_string()))
     };
     match redo {
-        PatchEdit::Add => {
-            let added = after
-                .iter()
-                .find(|instrument| before.iter().all(|was| was.id != instrument.id));
-            added.map_or_else(
+        PatchEdit::Add => after
+            .iter()
+            .find(|instrument| before.iter().all(|was| was.id != instrument.id))
+            .map_or_else(
                 || "added an instrument".to_owned(),
                 |instrument| format!("added instrument {}", short(&instrument.to_string())),
-            )
-        }
+            ),
         PatchEdit::Remove(id) => format!("removed instrument {}", named(before, *id)),
         PatchEdit::Name(id, _) => format!(
             "renamed instrument {} to {}",

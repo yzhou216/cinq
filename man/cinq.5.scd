@@ -1621,6 +1621,13 @@ terminal that cannot switch screens, such as one whose *TERM* is _dumb_.
 The help page shows the keys as they ended up, and leaves out the actions that
 the keymap in use binds to no key.
 
+When a part of *cinq* meets an internal error on one item of its work, as the
+light output does on one round of sending, it goes on with the next item and
+writes the error to standard error.
+The sidebar then lists a warning of the form *Light output: internal error*,
+and the status bar counts it, until that part next finishes an item without an
+error.
+
 # EXAMPLES
 
 Declare a keymap of one's own, *desk*, that starts from *vi* and adds desktop

@@ -40,7 +40,6 @@ impl Shape {
     }
 }
 
-/// Finds the shape of a scrollable by its identity
 pub(super) struct Viewport {
     id: &'static str,
     found: Option<Shape>,

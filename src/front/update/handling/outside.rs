@@ -21,7 +21,25 @@ impl App {
             Message::Save => self.with_task(Self::save),
             Message::SaveAs => self.with_task(Self::choose_file),
             Message::SaveTo(file) => self.with_task(|app| app.save_to(file)),
-            Message::ChooseFile(id) => self.with_task(|app| app.choose_cue_file(id)),
+            // A held Enter repeats before the chooser takes the keyboard
+            Message::ChooseFile(_) if self.choosing => (self, Task::none()),
+            Message::ChooseFile(id) => {
+                let task = self.choose_cue_file(id);
+                (
+                    Self {
+                        choosing: true,
+                        ..self
+                    },
+                    task,
+                )
+            }
+            Message::ChooserClosed => (
+                Self {
+                    choosing: false,
+                    ..self
+                },
+                Task::none(),
+            ),
             Message::OpenLink(target) => self.opening(move || open_link(&target)),
             Message::EditConfig(file) => self.opening(move || edit_config(&file)),
             Message::OpenTutorial => self.opening(open_tutorial),

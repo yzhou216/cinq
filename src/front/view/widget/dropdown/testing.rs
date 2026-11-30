@@ -8,28 +8,17 @@
 use iced::{
     Event, Point,
     advanced::Shell,
-    keyboard::{
-        self, Key, Location, Modifiers,
-        key::{NativeCode, Physical},
-    },
+    keyboard::{Key, Modifiers},
     mouse, window,
 };
 
-use crate::front::Message;
+use crate::front::{Message, view::widget::probe::key_press};
 
 /// Options of the lists in these tests, each picked as the step it makes
 pub(super) const OPTIONS: [isize; 3] = [1, 2, 3];
 
 pub(super) fn key_with(key: Key, modifiers: Modifiers) -> Event {
-    Event::Keyboard(keyboard::Event::KeyPressed {
-        key: key.clone(),
-        modified_key: key,
-        physical_key: Physical::Unidentified(NativeCode::Unidentified),
-        location: Location::Standard,
-        modifiers,
-        text: None,
-        repeat: false,
-    })
+    key_press(key, modifiers, None, false)
 }
 
 pub(super) fn tap(key: Key) -> Event {
@@ -57,7 +46,6 @@ pub(super) struct Sent {
 }
 
 impl Sent {
-    /// Returns whether the menu opened or closed, in order
     pub(super) fn opens(&self) -> Vec<bool> {
         self.messages
             .iter()
@@ -81,8 +69,6 @@ impl Sent {
     }
 }
 
-/// Lets `act` hand events to a widget through a shell, and returns what it
-/// did with them
 pub(super) fn sent(act: impl FnOnce(&mut Shell<'_, Message>)) -> Sent {
     let mut messages = Vec::new();
     let mut shell = Shell::new(&mut messages);

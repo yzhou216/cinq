@@ -14,9 +14,9 @@ fn with(selected: Option<u32>) -> App {
             list: 0,
             cue: Some(CueId(1)),
         }),
-        selected: selected.map(CueId),
         ..opened(false, false)
     }
+    .navigating(|navigation| navigation.with_selected(selected.map(CueId)))
 }
 
 fn told(app: &App) -> bool {

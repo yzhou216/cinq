@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the names cut short to fit their room
-
 use super::{shortened, shortened_start};
 
 #[test]

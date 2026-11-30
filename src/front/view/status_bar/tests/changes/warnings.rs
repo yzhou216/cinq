@@ -10,7 +10,7 @@ fn a_cue_that_sends_to_no_output_left_is_a_warning() {
     let sends: Sends = [(OutputId(2), 0.0)].into();
     let show = rain().apply(Command::Edit(CueId(1), Edit::Sends(Some(sends))));
     let warnings = |workspace: Workspace| {
-        crate::front::view::warnings(&App {
+        crate::front::warnings::warnings(&App {
             workspace,
             ..App::default()
         })
@@ -24,7 +24,7 @@ fn a_cue_that_sends_to_no_output_left_is_a_warning() {
 #[test]
 fn light_output_that_cannot_go_out_counts_as_a_warning_until_a_round_gets_out() {
     let count = |light| {
-        crate::front::view::warnings(&App {
+        crate::front::warnings::warnings(&App {
             problems: Problems {
                 light,
                 ..Problems::default()

@@ -28,10 +28,10 @@ pub(super) fn hints(keys: Keys) -> Vec<Hint> {
     let leave = keys
         .key(Action::Cancel, "leave")
         .or_else(|| {
-            (app.keyboard.held.text && enter_leaves(app) && choose.is_none())
+            (app.typing.keyboard().held.text && enter_leaves(app) && choose.is_none())
                 .then(|| (Some(Action::Cancel), "Enter: leave".to_owned()))
         })
-        .filter(|_| in_field && app.keys.is_empty());
+        .filter(|_| in_field && app.typing.keys().is_empty());
     [
         cancel(keys),
         choose,
@@ -54,7 +54,7 @@ fn cancel(keys: Keys) -> Option<Hint> {
     keys.key(Action::Cancel, "cancel")
         .map(|(_, hint)| hint)
         .or_else(|| {
-            app.search.as_ref().map(|search| {
+            app.typing.search().map(|search| {
                 if search.text.is_empty() {
                     "Backspace: leave".to_owned()
                 } else {
@@ -62,7 +62,7 @@ fn cancel(keys: Keys) -> Option<Hint> {
                 }
             })
         })
-        .filter(|_| !app.keys.is_empty() || app.search.is_some())
+        .filter(|_| !app.typing.keys().is_empty() || app.typing.search().is_some())
         .map(|hint| (None, hint))
 }
 
@@ -73,8 +73,11 @@ fn enter(app: &App, in_field: bool) -> Option<Hint> {
     // a newcomer may take Space, which is GO, for the key that does.  A text
     // field keeps Enter for leaving, and a key bound to act at once keeps it
     // from any of them.
-    (in_field && !app.keyboard.held.text && enter_leaves(app)).then(|| {
-        let does = match (app.keyboard.held.check, app.keyboard.held.button) {
+    (in_field && !app.typing.keyboard().held.text && enter_leaves(app)).then(|| {
+        let does = match (
+            app.typing.keyboard().held.check,
+            app.typing.keyboard().held.button,
+        ) {
             (true, _) => "flip",
             (false, true) => "press",
             (false, false) => "open",

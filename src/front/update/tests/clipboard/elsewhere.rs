@@ -29,7 +29,7 @@ fn pasted_app(names: &[&str]) -> App {
     let copied = after(
         App {
             workspace: with_outputs(vec![cue], &["House", "Sub"]),
-            selected: Some(CueId(1)),
+            navigation: Navigation::default().with_selected(Some(CueId(1))),
             ..App::default()
         },
         [Message::Copy(1)],
@@ -40,7 +40,7 @@ fn pasted_app(names: &[&str]) -> App {
             show: copied.show.id().wrapping_add(1),
             ..copied.clipboard
         },
-        selected: None,
+        navigation: copied.navigation.with_selected(None),
         ..copied
     };
     after(elsewhere, [Message::Paste(Place::After, 1)])
@@ -89,7 +89,7 @@ fn a_paste_tells_the_light_cues_that_the_other_patch_lacks() {
             show: copied.show.id().wrapping_add(1),
             ..copied.clipboard
         },
-        selected: None,
+        navigation: copied.navigation.with_selected(None),
         ..copied
     };
     let pasted = after(elsewhere, [Message::Paste(Place::After, 1)]);

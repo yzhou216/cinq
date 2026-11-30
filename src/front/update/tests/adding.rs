@@ -9,7 +9,7 @@ use crate::front::app::{Held, Keyboard};
 fn one_cue_added_below_is_selected_as_before() {
     let app = typing(show(Some(CueId(4))), "o");
     assert_eq!(rows(&app)[3..6], [4, 22, 5]);
-    assert_eq!(app.selected, Some(CueId(22)));
+    assert_eq!(app.navigation.selected(), Some(CueId(22)));
 }
 
 #[test]
@@ -17,31 +17,31 @@ fn count_adds_that_many_cues_below_in_one_change_and_selects_the_last() {
     let app = typing(show(Some(CueId(4))), "3 o");
     assert_eq!(rows(&app)[3..8], [4, 22, 23, 24, 5]);
     // Vim leaves the cursor on the last line that `3o` inserts
-    assert_eq!(app.selected, Some(CueId(24)));
+    assert_eq!(app.navigation.selected(), Some(CueId(24)));
     let undone = typing(app, "u");
     assert_eq!(rows(&undone), (1..=12).collect::<Vec<_>>());
     // Back on the cue that was selected, as `o u` is in Vim
-    assert_eq!(undone.selected, Some(CueId(4)));
+    assert_eq!(undone.navigation.selected(), Some(CueId(4)));
 }
 
 #[test]
 fn count_adds_that_many_cues_above_and_selects_the_last_and_one_undo_takes_all_of_them() {
     let app = typing(show(Some(CueId(4))), "2 O");
     assert_eq!(rows(&app)[2..7], [3, 22, 23, 4, 5]);
-    assert_eq!(app.selected, Some(CueId(23)));
+    assert_eq!(app.navigation.selected(), Some(CueId(23)));
     // One undo takes all of a count
     let app = typing(show(Some(CueId(4))), "3 O");
     assert_eq!(rows(&app)[2..7], [3, 22, 23, 24, 4]);
     let undone = typing(app, "u");
     assert_eq!(rows(&undone), (1..=12).collect::<Vec<_>>());
-    assert_eq!(undone.selected, Some(CueId(4)));
+    assert_eq!(undone.navigation.selected(), Some(CueId(4)));
 }
 
 #[test]
 fn count_without_a_selection_adds_at_the_end() {
     let app = typing(show(None), "2 o");
     assert_eq!(rows(&app)[10..], [11, 12, 22, 23]);
-    assert_eq!(app.selected, Some(CueId(23)));
+    assert_eq!(app.navigation.selected(), Some(CueId(23)));
 }
 
 #[test]
@@ -85,25 +85,24 @@ fn the_show_mode_check_box_flips_both_ways_since_show_mode_never_locks_it() {
 #[test]
 fn an_added_cue_shows_the_basics_tab_but_a_refused_add_keeps_the_tab() {
     let (added, _) = on_levels(Some(CueId(4))).handled(Message::Add(Place::After, 1));
-    assert_eq!(added.tab, Tab::Basics);
+    assert_eq!(added.navigation.tab(), Tab::Basics);
     let (refused, _) = locked(on_levels(Some(CueId(4)))).handled(Message::Add(Place::After, 1));
-    assert_eq!(refused.tab, Tab::Levels);
+    assert_eq!(refused.navigation.tab(), Tab::Levels);
 }
 
 #[test]
 fn a_key_of_adding_or_hint_mode_takes_the_keyboard_from_a_list_that_has_it() {
     let units = |any, keys| {
         typing_task(
-            App {
-                keyboard: Keyboard {
+            show(Some(CueId(4))).typing_changed(|typing| {
+                typing.with_keyboard(Keyboard {
                     held: Held {
                         any,
                         ..Held::default()
                     },
                     ..Keyboard::default()
-                },
-                ..show(Some(CueId(4)))
-            },
+                })
+            }),
             keys,
         )
         .1

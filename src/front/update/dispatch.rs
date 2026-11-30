@@ -34,13 +34,14 @@ pub(super) fn passive(message: &Message) -> bool {
             | Message::AudioDevicesListed(..)
             | Message::AudioDeviceKept(_)
             | Message::Saved(_)
+            | Message::ChooserClosed
             | Message::SearchSettled
             | Message::Resized(..)
             | Message::WindowFocused(_)
             | Message::Held(_)
             | Message::Landed { .. }
             | Message::Measured(_)
-            | Message::Remeasure
+            | Message::Wheeled
             | Message::Hinted(_)
             | Message::Drawn(_)
             | Message::Reached { .. }
@@ -74,7 +75,7 @@ impl App {
         let stopping = Stopping::of(&command, &self.workspace);
         let workspace = self.workspace.apply(command);
         let app = Self {
-            list: self.list.min(workspace.lists().len().saturating_sub(1)),
+            navigation: self.navigation.clamped(workspace.lists().len()),
             notices: Notices {
                 stopped: stopping.stopped(&self.notices.stopped, &workspace),
                 turns,
@@ -110,7 +111,7 @@ impl App {
         // stay in insert mode does in Vim
         let ends = matches!(message, Message::Focus(_) | Message::Clicked)
             || (matches!(message, Message::Held(Held { any: false, .. }))
-                && self.keyboard.held.any);
+                && self.typing.keyboard().held.any);
         let this = if ends {
             self.send(Command::EndRun)
         } else {
@@ -128,9 +129,8 @@ impl App {
         // another window, as one that another program took and gave back
         let waiting = typing && !matches!(message, Message::WindowFocused(_));
         let app = Self {
-            keys: if waiting { app.keys } else { Vec::new() },
+            typing: app.typing.lingering(waiting, kept),
             notices: app.notices.while_typing(typing),
-            typed: app.typed.filter(|_| kept),
             ..app
         };
         let shown = app.shown_list();
@@ -143,12 +143,12 @@ impl App {
                 .notices
                 .clipped
                 .clone()
-                .filter(|_| app.outputs_shown == shown.1);
+                .filter(|_| app.navigation.outputs_shown() == shown.1);
             let notices = app.notices.with_clipped(clipped);
             (Self { notices, ..app }, task.chain(reveal_current_list()))
         };
         let app = Self {
-            problems: app.problems.with_link_while(app.help),
+            problems: app.problems.with_link_while(app.typing.help()),
             notices: app.notices.preferring_unapplied(unapplied),
             ..app
         };

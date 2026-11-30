@@ -53,11 +53,12 @@ impl App {
                 let touched = touched(
                     app.workspace.outputs(),
                     &before,
-                    anchor.or(app.output),
+                    anchor.or(app.navigation.output()),
                     anchor,
                 );
+                let output = touched.or(app.navigation.output());
                 ControlFlow::Continue(Self {
-                    output: touched.or(app.output),
+                    navigation: app.navigation.with_output(output),
                     ..app
                 })
             }

@@ -28,12 +28,8 @@ impl App {
     /// since each opening of a list asks and the answers of a slow sound
     /// server come in any order.
     pub(super) fn list_devices(self) -> (Self, Task<Message>) {
-        let serial = self.device_serial + 1;
-        Self {
-            device_serial: serial,
-            ..self
-        }
-        .with_task(|_| listing(serial))
+        let (devices, serial) = self.devices.asked();
+        Self { devices, ..self }.with_task(|_| listing(serial))
     }
 
     /// A listing that fails keeps the devices listed before, since the
@@ -44,11 +40,8 @@ impl App {
         serial: u64,
         listed: Result<Vec<(String, String)>, String>,
     ) -> Self {
-        if serial != self.device_serial {
-            return self;
-        }
         Self {
-            audio_devices: listed.unwrap_or(self.audio_devices),
+            devices: self.devices.with_listing(serial, listed),
             ..self
         }
     }

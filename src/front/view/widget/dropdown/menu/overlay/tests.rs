@@ -2,14 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of where the menu opens, of how it scrolls its highlight into view,
-//! and of what it does with the keys and the mouse as an iced overlay
+mod keys;
+mod pointer;
 
-use iced::{
-    Point,
-    advanced::clipboard,
-    keyboard::{Key, key::Named},
-};
+use iced::{Point, advanced::clipboard, keyboard::Key};
 
 use super::*;
 use crate::front::{
@@ -18,7 +14,7 @@ use crate::front::{
         dropdown::{
             dropdown,
             menu::Shared,
-            testing::{Sent, click, key_with, moved, sent, tap},
+            testing::{Sent, sent, tap},
         },
         probe::renderer,
     },
@@ -148,96 +144,6 @@ fn menu_under_a_list_at_the_right_edge_moves_left_to_stay_in_the_window() {
 }
 
 #[test]
-fn keys_move_the_highlight_and_the_menu_scrolls_as_little_as_it_takes_to_show_it() {
-    shown(50, target(0.0, 0.0), |menu, node, renderer| {
-        let height = node.size().height;
-        assert_eq!(scrolled(menu, node, renderer), 0.0);
-        let last = pressing(menu, node, renderer, Key::Named(Named::End));
-        assert!(last.captured);
-        assert_eq!(menu.choice.highlighted(), Some(49));
-        let bottom = scrolled(menu, node, renderer);
-        assert!(bottom > 0.0);
-        assert!(
-            bottom <= 49.0 * row() + 0.5,
-            "the row is not above the view"
-        );
-        assert!(50.0 * row() <= bottom + height + 0.5, "the row is in view");
-        pressing(menu, node, renderer, Key::Character("k".into()));
-        assert_eq!(menu.choice.highlighted(), Some(48));
-        assert_eq!(scrolled(menu, node, renderer), bottom, "a row in view");
-        pressing(menu, node, renderer, Key::Named(Named::Home));
-        assert_eq!(scrolled(menu, node, renderer), 0.0);
-        pressing(menu, node, renderer, Key::Named(Named::PageDown));
-        let page = menu.choice.shared.fit.get();
-        assert_eq!(menu.choice.highlighted(), Some(page));
-    });
-}
-
-#[test]
-fn mouse_highlights_the_row_under_it_and_a_press_on_it_picks_the_row() {
-    let picked = shown(3, target(0.0, 0.0), |menu, node, renderer| {
-        let at = Point::new(node.bounds().x + 5.0, node.bounds().y + 1.5 * row());
-        let cursor = mouse::Cursor::Available(at);
-        update(menu, node, renderer, cursor, &moved(at));
-        assert_eq!(menu.choice.highlighted(), Some(1));
-        assert_eq!(
-            menu.mouse_interaction(Layout::new(node), cursor, renderer),
-            mouse::Interaction::Pointer
-        );
-        let pick = update(menu, node, renderer, cursor, &click());
-        assert!(!menu.choice.shared.is_open());
-        pick
-    });
-    assert_eq!(picked.steps(), [1]);
-    assert_eq!(picked.opens(), [false]);
-}
-
-#[test]
-fn click_beside_the_menu_closes_it_and_only_one_on_the_list_is_kept_from_acting() {
-    [
-        (Point::new(250.0, 190.0), false),
-        (Point::new(10.0, 10.0), true),
-    ]
-    .into_iter()
-    .for_each(|(at, captured)| {
-        let beside = shown(3, target(0.0, 0.0), |menu, node, renderer| {
-            let cursor = mouse::Cursor::Available(at);
-            let beside = update(menu, node, renderer, cursor, &click());
-            assert!(!menu.choice.shared.is_open());
-            beside
-        });
-        assert_eq!(beside.opens(), [false], "{at:?}");
-        assert_eq!(beside.captured, captured, "{at:?}");
-    });
-}
-
-#[test]
-fn escape_and_space_close_the_menu_unkept_and_enter_picks_the_highlight() {
-    [Named::Escape, Named::Space].into_iter().for_each(|key| {
-        let closing = shown(3, target(0.0, 0.0), |menu, node, renderer| {
-            pressing(menu, node, renderer, Key::Named(key))
-        });
-        assert_eq!(closing.opens(), [false], "{key:?}");
-        assert!(!closing.captured, "{key:?}");
-    });
-    let pick = shown(3, target(0.0, 0.0), |menu, node, renderer| {
-        pressing(menu, node, renderer, Key::Named(Named::Enter))
-    });
-    assert_eq!(pick.steps(), [0]);
-    assert!(pick.captured);
-}
-
-#[test]
-fn menu_that_is_closed_leaves_every_event_alone() {
-    let left = shown(3, target(0.0, 0.0), |menu, node, renderer| {
-        menu.choice.shared.open.set(false);
-        pressing(menu, node, renderer, Key::Named(Named::Enter))
-    });
-    assert!(left.messages.is_empty());
-    assert!(!left.captured);
-}
-
-#[test]
 fn menu_draws_its_rows_and_the_highlight_into_a_renderer() {
     shown(3, target(0.0, 0.0), |menu, node, renderer| {
         let style = renderer::Style::default();
@@ -249,19 +155,4 @@ fn menu_draws_its_rows_and_the_highlight_into_a_renderer() {
             mouse::Cursor::Unavailable,
         );
     });
-}
-
-#[test]
-fn control_keys_of_a_menu_reach_the_overlay_as_they_reach_the_list() {
-    let dismissed = shown(3, target(0.0, 0.0), |menu, node, renderer| {
-        update(
-            menu,
-            node,
-            renderer,
-            mouse::Cursor::Unavailable,
-            &key_with(Key::Character("e".into()), iced::keyboard::Modifiers::CTRL),
-        )
-    });
-    assert_eq!(dismissed.opens(), [false]);
-    assert!(dismissed.captured);
 }

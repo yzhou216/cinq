@@ -82,7 +82,7 @@ pub(super) fn chosen<'a>(options: &'a [Choice], device: &Device) -> Option<&'a C
 /// output on the default plays on
 pub(super) fn default_label(app: &App) -> String {
     let chosen = app.config.sound.device.as_deref();
-    let name = choices(&app.audio_devices, "System default")
+    let name = choices(app.devices.listed(), "System default")
         .into_iter()
         .find(|option| option.id.as_deref() == chosen)
         .map_or_else(

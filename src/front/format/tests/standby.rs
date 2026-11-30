@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of how the standby that is about to move is told
-
 use super::*;
 
 #[test]

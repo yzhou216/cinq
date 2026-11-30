@@ -18,7 +18,7 @@ pub(super) fn teaching(keys: Keys) -> Vec<Hint> {
     // A keymap that binds no key to edit may bind one to change the name,
     // which enters the same field, and the hint gives way before add output
     // as that of renaming a cue does, so that the key to add still shows
-    (app.outputs_shown && app.editable())
+    (app.navigation.outputs_shown() && app.editable())
         .then(|| {
             [
                 keys.here(Action::AddBelow, "add output"),
@@ -43,7 +43,7 @@ pub(super) fn rename(keys: Keys) -> Option<Hint> {
 pub(super) fn go(keys: Keys) -> Option<Hint> {
     // Space types a space while a text field has the keyboard, so that GO
     // is hinted by a key that is no character, or by none
-    if keys.0.keyboard.held.text {
+    if keys.0.typing.keyboard().held.text {
         keys.0
             .config
             .keymap
@@ -59,7 +59,8 @@ pub(super) fn help(keys: Keys) -> Option<Hint> {
     // A field or a list that has the keyboard keeps the key of help from
     // acting, and `?` types there, while an open menu and the page itself take it
     keys.key(Action::Help, Action::Help.name()).filter(|_| {
-        ((app.help || menu_open(app)) && !app.stage.has_keyboard()) || acts_here(app, Action::Help)
+        ((app.typing.help() || menu_open(app)) && !app.stage.has_keyboard())
+            || acts_here(app, Action::Help)
     })
 }
 
@@ -80,7 +81,7 @@ pub(super) fn stage(keys: Keys) -> Option<Hint> {
     .filter(|_| {
         (app.stage.has_keyboard() || app.stage.missing(&app.workspace))
             && !menu_open(app)
-            && !app.help
+            && !app.typing.help()
     })
 }
 

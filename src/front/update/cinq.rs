@@ -12,8 +12,9 @@ use iced::{Element, Subscription, Task, window};
 
 use super::{Keeper, device, dispatch::passive, focus::held, hints::Above, show};
 use crate::{
-    back::{Audio, Lights, Network, Video},
+    back::{Audio, LightReports, Lights, Network, Video},
     front::{App, Cinq, MAIN_SIZE, Message, Problems, config, view, window_settings},
+    survive,
 };
 
 impl Cinq {
@@ -68,7 +69,12 @@ impl Cinq {
         if let Message::LightTold(problem) = &message {
             self.lights.told(problem.clone());
         }
-        let above = self.app.hints.is_some().then(|| self.app.above_places());
+        let above = self
+            .app
+            .typing
+            .hints()
+            .is_some()
+            .then(|| self.app.above_places());
         let (app, task) = std::mem::take(&mut self.app).next(message);
         let (app, load) = self.synced(app, routed, above.as_ref()).load();
         let (app, stage) = app.staged();
@@ -98,15 +104,17 @@ impl Cinq {
             stage: app.stage.with_pictures(&workspace, pictures).with_due(due),
             // Checks first: once they stop, the problems read after them are
             // final
-            network_checks: self
-                .network
-                .checks()
-                .into_iter()
-                .chain(self.audio.checks())
-                .min(),
+            devices: app.devices.with_checks(
+                self.network
+                    .checks()
+                    .into_iter()
+                    .chain(self.audio.checks())
+                    .min(),
+            ),
             problems: Problems {
                 audio: self.audio.problems(),
                 light: self.lights.problem().map(str::to_owned),
+                crashed: survive::failed(),
                 network: self.network.problems(&workspace.destinations()),
                 network_failed: self.network.failed(&workspace.destinations()),
                 ..app.problems
@@ -139,7 +147,9 @@ impl Cinq {
     pub(in crate::front) fn subscription(&self) -> Subscription<Message> {
         Subscription::batch([
             self.app.subscription(),
-            self.light_reports.subscription().map(Message::LightTold),
+            // Stays the same for as long as the output lasts, by the hash of the reports
+            Subscription::run_with(self.light_reports.clone(), LightReports::stream)
+                .map(Message::LightTold),
         ])
     }
 }

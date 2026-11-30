@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the warnings about outputs that cannot play
-
 use super::{Warning, failing, warnings};
 use crate::{
     back::{Channels, Command, Device, Fault, OutputEdit, OutputId, fresh},

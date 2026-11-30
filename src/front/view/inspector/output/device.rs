@@ -27,7 +27,7 @@ pub(super) fn view<'a>(app: &'a App, output: &'a Output) -> Element<'a, Message>
     // rather than in the gray of a list where nothing is chosen
     let missing = missing(app, output);
     let placeholder = placeholder(app, output);
-    let options = choices(&app.audio_devices, &default_label(app));
+    let options = choices(app.devices.listed(), &default_label(app));
     let default_row = options.iter().position(|option| option.id.is_none());
     let selected = chosen(&options, &output.device)
         .cloned()

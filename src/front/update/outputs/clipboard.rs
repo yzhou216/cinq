@@ -14,12 +14,11 @@ use super::editing::LIMIT;
 use crate::{
     back::{Command, Output},
     front::{
-        App,
+        App, format,
         update::{
             Clipped,
             editing::{Clipboard, EMPTY, Register},
         },
-        view::format,
     },
 };
 
@@ -101,7 +100,7 @@ impl App {
         }
         let restore = register.cut && register.show == self.show.id();
         let at = self.insertion(above);
-        let anchor = self.output;
+        let anchor = self.navigation.output();
         let app = self.send(Command::PasteOutputs {
             at,
             outputs,

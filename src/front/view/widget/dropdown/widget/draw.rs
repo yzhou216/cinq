@@ -21,10 +21,13 @@ use iced::{
 };
 
 use super::{
-    super::{Dropdown, PADDING, shorten::shortened, state::State},
+    super::{Dropdown, PADDING, state::State},
     ARROW,
 };
-use crate::front::view::{FONT, TEXT_SIZE, char_width, line_height, theme};
+use crate::front::{
+    shorten::shortened,
+    view::{FONT, TEXT_SIZE, char_width, line_height, theme},
+};
 
 /// Returns a label on one line in the default font and size.  It goes by
 /// its top left corner, where iced's own pick list goes by its middle,

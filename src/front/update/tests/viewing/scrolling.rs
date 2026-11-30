@@ -46,10 +46,14 @@ fn scrolling_a_row_stops_at_either_end_of_the_list() {
 #[test]
 fn keys_of_a_row_scroll_measure_the_cue_list_and_move_no_selection_themselves() {
     let (after, started) = typed(show(Some(CueId(2))), "e", &[]);
-    assert_eq!((after.selected, started), (Some(CueId(2)), 2));
+    assert_eq!((after.navigation.selected(), started), (Some(CueId(2)), 2));
     let (after, started) = typed(after, "y", &["3"]);
     assert_eq!(
-        (after.selected, after.scroll, started),
+        (
+            after.navigation.selected(),
+            after.navigation.scroll(),
+            started
+        ),
         (Some(CueId(2)), None, 2)
     );
 }
@@ -58,7 +62,7 @@ fn keys_of_a_row_scroll_measure_the_cue_list_and_move_no_selection_themselves() 
 fn keys_of_a_row_scroll_scroll_the_help_page_a_line_and_move_no_selection() {
     let open = helping(show(Some(CueId(2))));
     let (after, started) = typed(open, "e", &[]);
-    assert_eq!((after.selected, started), (Some(CueId(2)), 1));
+    assert_eq!((after.navigation.selected(), started), (Some(CueId(2)), 1));
     let (after, started) = typed(after, "y", &["3"]);
-    assert_eq!((after.selected, started), (Some(CueId(2)), 1));
+    assert_eq!((after.navigation.selected(), started), (Some(CueId(2)), 1));
 }

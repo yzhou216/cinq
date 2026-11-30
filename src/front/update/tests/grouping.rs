@@ -30,7 +30,7 @@ fn depths(app: &App) -> Vec<u8> {
 fn the_keys_of_indent_move_the_selected_cue_into_the_group_above_it() {
     let app = typing(grouped(6), "> >");
     assert_eq!(depths(&app), [0, 0, 1, 1, 2, 1]);
-    assert_eq!(app.selected, Some(CueId(6)));
+    assert_eq!(app.navigation.selected(), Some(CueId(6)));
     let outer = typing(grouped(1), "> >");
     assert_eq!(depths(&outer), depths(&grouped(1)));
 }
@@ -40,7 +40,7 @@ fn the_keys_of_outdent_move_the_selected_cue_out_with_the_cues_it_holds() {
     let app = typing(grouped(4), "< <");
     assert_eq!(depths(&app), [0, 0, 1, 0, 1, 0]);
     assert_eq!(rows(&app), [1, 2, 3, 4, 5, 6]);
-    assert_eq!(app.selected, Some(CueId(4)));
+    assert_eq!(app.navigation.selected(), Some(CueId(4)));
     assert_eq!(depths(&typing(app, "u")), depths(&grouped(4)));
 }
 
@@ -50,8 +50,7 @@ fn a_count_or_a_motion_covers_the_cues_from_the_selection_down() {
     assert_eq!(depths(&counted), [0, 0, 1, 1, 2, 1]);
     let reached = typing(grouped(5), "< k");
     assert_eq!(depths(&reached), [0, 0, 1, 0, 1, 0]);
-    // The selection stays on the first cue moved
-    assert_eq!(reached.selected, Some(CueId(4)));
+    assert_eq!(reached.navigation.selected(), Some(CueId(4)));
 }
 
 #[test]

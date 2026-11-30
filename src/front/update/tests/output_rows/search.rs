@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::{super::after, at, cue_list_kept, outputs};
-use crate::front::{App, Message, update::search::Searched};
+use crate::front::{Message, update::search::Searched};
 
 fn searching(text: &str) -> [Message; 2] {
     [
@@ -21,7 +21,7 @@ fn a_search_selects_the_outputs_by_name_as_it_selects_cues() {
     let (row, app) = search("sub");
     assert_eq!(row, 3);
     assert!(
-        app.search.is_some(),
+        app.typing.search().is_some(),
         "the line stays open while it is typed"
     );
     // First output after the selection that matches, in any case
@@ -30,7 +30,7 @@ fn a_search_selects_the_outputs_by_name_as_it_selects_cues() {
     // No output matches, so that the selection stays where the search began
     let (row, missed) = search("zzz");
     assert_eq!(row, 1);
-    assert!(missed.search.as_ref().is_some_and(|search| search.warned));
+    assert!(missed.typing.search().is_some_and(|search| search.warned));
     cue_list_kept(&missed);
 }
 
@@ -40,7 +40,7 @@ fn accepting_a_search_in_the_outputs_is_a_jump_and_next_and_previous_match_repea
         outputs(),
         searching("r").into_iter().chain([Message::SearchAccepted]),
     );
-    assert!(accepted.search.is_none());
+    assert!(accepted.typing.search().is_none());
     assert_eq!(at(&accepted), 2);
     // Rows holding an r, after House R: Monitor, as Sub has none
     let next = after(accepted, [Message::SearchStep(1)]);
@@ -50,7 +50,7 @@ fn accepting_a_search_in_the_outputs_is_a_jump_and_next_and_previous_match_repea
     cue_list_kept(&previous);
     // Accepted search and the steps are jumps for going back
     let back = after(previous, [Message::Back(1)]);
-    assert!(back.outputs_shown);
+    assert!(back.navigation.outputs_shown());
     assert_eq!(at(&back), 4);
 }
 
@@ -65,13 +65,12 @@ fn a_search_that_wraps_in_the_outputs_says_so_and_one_without_a_match_says_that(
     );
     assert_eq!(at(&wrapped), 1);
     assert_eq!(wrapped.notices.remark, Some("Search continued at the top"));
-    let lost = App {
-        searched: Searched {
+    let lost = outputs().typing_changed(|typing| {
+        typing.with_searched(Searched {
             text: "zzz".to_owned(),
             ..Searched::default()
-        },
-        ..outputs()
-    };
+        })
+    });
     let nothing = after(lost, [Message::SearchStep(1)]);
     assert_eq!(nothing.notices.remark, Some("No output matches"));
     assert_eq!(at(&nothing), 1);
@@ -83,7 +82,7 @@ fn cancelling_a_search_in_the_outputs_puts_the_selection_back() {
         outputs(),
         searching("booth").into_iter().chain([Message::Panic]),
     );
-    assert!(app.search.is_none());
+    assert!(app.typing.search().is_none());
     assert_eq!(at(&app), 1);
 }
 
@@ -93,6 +92,6 @@ fn showing_the_cue_list_again_closes_the_search_line_of_the_outputs() {
         outputs(),
         searching("sub").into_iter().chain([Message::SwitchList(0)]),
     );
-    assert!(app.search.is_none());
-    assert!(!app.outputs_shown);
+    assert!(app.typing.search().is_none());
+    assert!(!app.navigation.outputs_shown());
 }

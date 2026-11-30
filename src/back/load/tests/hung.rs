@@ -6,33 +6,33 @@ use std::{
     fs,
     process::{Command as Process, ExitStatus},
     thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
-use iced::futures::channel::mpsc::{self, TryRecvError, UnboundedReceiver};
+use futures::channel::mpsc::{self, TryRecvError, UnboundedReceiver};
 use tempfile::TempDir;
 
 use super::{findings, playing};
-use crate::back::{
-    Command, Kind, Media,
-    audio::tests::silence,
-    load::{Load, load_each},
-    workspace::tests::fresh,
+use crate::{
+    back::{
+        Command, Kind, Media,
+        audio::tests::silence,
+        load::{Load, load_each},
+        workspace::tests::fresh,
+    },
+    waiting,
 };
 
 /// Returns what the next file read found, or none once every file is done
 /// or when a minute has passed
 fn next(receiver: &mut UnboundedReceiver<Vec<Command>>) -> Option<Vec<Command>> {
-    let deadline = Instant::now() + Duration::from_secs(60);
-    loop {
-        match receiver.try_recv() {
-            Ok(found) => return Some(found),
-            Err(TryRecvError::Empty) if Instant::now() < deadline => {
-                thread::sleep(Duration::from_millis(10));
-            }
-            Err(_) => return None,
-        }
-    }
+    // A closed channel ends the wait at once, unlike a quiet one
+    waiting::within(Duration::from_secs(60), || match receiver.try_recv() {
+        Ok(found) => Some(Some(found)),
+        Err(TryRecvError::Empty) => None,
+        Err(_) => Some(None),
+    })
+    .flatten()
 }
 
 #[test]

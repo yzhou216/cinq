@@ -71,7 +71,7 @@ fn chain_line(app: &App, chain: String) -> String {
     [
         format::paused(held),
         app.workspace
-            .moving(app.list)
+            .moving(app.navigation.list())
             .map(|(target, seconds)| format::moving(target, seconds)),
     ]
     .into_iter()

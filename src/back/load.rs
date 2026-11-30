@@ -9,16 +9,12 @@
 //! interface runs it off its own thread.
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 mod watch;
 
-#[cfg(test)]
-use std::iter;
 use std::{collections::HashMap, num::NonZero, panic, path::PathBuf, thread};
 
-#[cfg(test)]
-use iced::futures::channel::mpsc;
-use iced::futures::channel::mpsc::UnboundedSender;
+use futures::channel::mpsc::UnboundedSender;
 use itertools::Itertools;
 use rayon::{
     ThreadPool, ThreadPoolBuilder,
@@ -92,21 +88,6 @@ pub fn load_each(loads: Vec<Load>, sender: UnboundedSender<Vec<Command>>) {
         }),
         None => files.into_iter().for_each(|file| load_path(&sender, file)),
     }
-}
-
-/// Reads every file of `loads` on this thread and returns the commands
-/// that record what reading found, in the order of the cues
-#[cfg(test)]
-pub fn load_files(loads: Vec<Load>) -> Vec<Command> {
-    let (sender, mut receiver) = mpsc::unbounded();
-    load_each(loads, sender);
-    iter::from_fn(|| receiver.try_recv().ok())
-        .flatten()
-        .sorted_by_key(|command| match command {
-            Command::Loaded { cue, .. } => cue.0,
-            _ => 0,
-        })
-        .collect()
 }
 
 /// Returns the threads that read `files` files, no more than there are

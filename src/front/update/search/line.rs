@@ -13,7 +13,7 @@
 use iced::{Task, widget::operation};
 
 use super::{Search, Searched};
-use crate::front::{App, Message, message::LineKey, view};
+use crate::front::{App, Message, layout, message::LineKey};
 
 /// Most searches that the history keeps
 const HISTORY: usize = 50;
@@ -52,7 +52,7 @@ impl App {
     /// Applies a key of the command line to the text of the search line,
     /// which selects the row that the new text matches, as typing does
     pub(in crate::front::update) fn search_edited(self, key: LineKey) -> (Self, Task<Message>) {
-        let Some(search) = &self.search else {
+        let Some(search) = self.typing.search() else {
             return (self, Task::none());
         };
         let Some((text, recall)) = self.recalled(search, key == LineKey::Older) else {
@@ -61,14 +61,18 @@ impl App {
         // Search recalled that reads as the text typed still takes its place
         // in the history, so that the next recall goes on past it, as in Vim
         if text == search.text {
-            let search = self.search.map(|search| Search { recall, ..search });
-            return (Self { search, ..self }, Task::none());
+            let typing = self
+                .typing
+                .with_search_changed(|search| Search { recall, ..search });
+            return (Self { typing, ..self }, Task::none());
         }
         let (app, task) = self.search_typed(text);
-        let search = app.search.map(|search| Search { recall, ..search });
+        let typing = app
+            .typing
+            .with_search_changed(|search| Search { recall, ..search });
         (
-            Self { search, ..app },
-            task.chain(operation::move_cursor_to_end(view::SEARCH)),
+            Self { typing, ..app },
+            task.chain(operation::move_cursor_to_end(layout::SEARCH)),
         )
     }
 
@@ -76,7 +80,7 @@ impl App {
     /// with the text typed, with where it is in the history, or the text
     /// typed when there is no newer one
     fn recalled(&self, search: &Search, older: bool) -> Option<(String, Option<Recall>)> {
-        let history = &self.searched.history;
+        let history = &self.typing.searched().history;
         let Recall { typed, at } = search.recall.clone().unwrap_or(Recall {
             typed: search.text.clone(),
             at: history.len(),

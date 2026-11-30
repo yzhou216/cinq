@@ -66,8 +66,9 @@ impl App {
             let row = list.groups().shown_as()[index];
             list.cues.get(row).map(|cue| cue.id)
         });
+        let selected = standing.or(self.navigation.selected());
         Self {
-            selected: standing.or(self.selected),
+            navigation: self.navigation.with_selected(selected),
             ..self
         }
     }
@@ -84,8 +85,9 @@ impl App {
     /// Returns the collapsed groups that hide the selected cue, which are
     /// none while the outputs show
     pub(in crate::front::update) fn hiding_selection(&self) -> Vec<CueId> {
-        self.selected
-            .filter(|_| !self.outputs_shown)
+        self.navigation
+            .selected()
+            .filter(|_| !self.navigation.outputs_shown())
             .map(|id| self.current().groups().hiding(id))
             .unwrap_or_default()
     }

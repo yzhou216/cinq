@@ -13,26 +13,32 @@ impl App {
     pub(super) fn paneled_by(self, message: &Message) -> Self {
         match message {
             Message::SelectOutput(output) => Self {
-                output: Some(*output),
+                navigation: self.navigation.with_output(Some(*output)),
                 ..self
             },
             Message::ToggleHelp => Self {
-                help: !self.help,
+                typing: self.typing.with_help_toggled(),
                 ..self
             },
             Message::CloseHelp => Self {
-                help: false,
+                typing: self.typing.with_help(false),
                 ..self
             },
-            Message::Tab(tab) => Self { tab: *tab, ..self },
+            Message::Tab(tab) => Self {
+                navigation: self.navigation.with_tab(*tab),
+                ..self
+            },
             Message::ShowTab(number) => Self {
-                tab: Tab::numbered(*number),
+                navigation: self.navigation.with_tab(Tab::numbered(*number)),
                 ..self
             },
-            Message::StepTab(offset) => Self {
-                tab: self.tab.stepped(*offset),
-                ..self
-            },
+            Message::StepTab(offset) => {
+                let tab = self.navigation.tab().stepped(*offset);
+                Self {
+                    navigation: self.navigation.with_tab(tab),
+                    ..self
+                }
+            }
             // Guarded arms above that do not match, and messages that need
             // no state change, leave the state as it is
             _ => self,

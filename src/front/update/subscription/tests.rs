@@ -6,10 +6,16 @@ use std::time::Duration;
 
 use iced::{Event, event::Status, mouse, window};
 
-use super::{clicked, in_window, side_pressed};
+use super::{clicked, in_window, side_pressed, wheeled};
 use crate::{
-    back::{Audio, Fault, Lights, Network, Video},
-    front::{App, Cinq, Message, update::Keeper},
+    back::{Audio, CueId, Fault, Lights, Network, Video},
+    front::{
+        App, Cinq, Message,
+        update::{
+            Keeper,
+            tests::{screen::Screen, show},
+        },
+    },
     waiting,
 };
 
@@ -39,8 +45,9 @@ fn only_the_back_and_forward_buttons_of_the_mouse_go_along() {
 #[test]
 fn clicks_and_wheel_turns_in_the_stage_window_are_left_out() {
     let (main, stage) = (window::Id::unique(), window::Id::unique());
-    let heard = |event, window| {
-        clicked(event, Status::Ignored, window)
+    let heard = |event: Event, window| {
+        clicked(event.clone(), Status::Ignored, window)
+            .or_else(|| wheeled(event, Status::Ignored, window))
             .and_then(|(window, message)| in_window(Some(main), window, message))
     };
     let pressed = Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left));
@@ -53,10 +60,49 @@ fn clicks_and_wheel_turns_in_the_stage_window_are_left_out() {
     ));
     assert!(matches!(
         heard(wheeled.clone(), main),
-        Some(Message::Remeasure)
+        Some(Message::Wheeled)
     ));
     assert!(heard(pressed, stage).is_none());
     assert!(heard(wheeled, stage).is_none());
+}
+
+#[test]
+fn the_end_of_a_press_tells_nothing() {
+    let window = window::Id::unique();
+    let released = Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left));
+    assert!(clicked(released.clone(), Status::Ignored, window).is_none());
+    assert!(wheeled(released, Status::Ignored, window).is_none());
+}
+
+#[test]
+fn a_click_costs_one_message_and_a_run_of_wheel_turns_one_in_all() {
+    let settled = || {
+        let screen = Screen::of(show(Some(CueId(1)))).measured();
+        Screen {
+            messages: 0,
+            ..screen
+        }
+    };
+    // Press tells, and its release does not
+    let mut clicked_on = settled();
+    clicked_on.deliver(Message::Clicked);
+    assert_eq!(clicked_on.messages, 1);
+    // Before, each notch cost the message of the turn and the answer of the
+    // measure that it asked for
+    assert_eq!(settled().wheeled(1.0).messages, 1);
+    let turned = (0..20).fold(settled(), |screen, _| screen.wheeled(1.0));
+    assert_eq!(turned.messages, 1);
+}
+
+#[test]
+fn the_wheel_is_listened_to_while_a_measure_holds_or_hint_mode_shows_labels() {
+    let listening = |app: &App| app.subscription().units();
+    let kept = || Screen::of(show(Some(CueId(1)))).measured().app;
+    let moved = kept().scrolled_away();
+    assert_eq!(listening(&moved) + 1, listening(&kept()));
+    // Labels of hint mode lie on places that the wheel moves them off
+    let (labelled, _) = moved.hinting();
+    assert_eq!(listening(&labelled), listening(&kept()));
 }
 
 #[test]

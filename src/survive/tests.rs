@@ -25,3 +25,13 @@ fn work_that_panics_gives_the_message_of_the_panic() {
         Err::<(), _>("no message".to_owned())
     );
 }
+
+#[test]
+fn a_worker_stays_failed_until_it_finishes_an_item() {
+    let failed = || super::failed().contains(&"failing test worker".to_owned());
+    assert!(!failed());
+    let _ = survived("failing test worker", || panic!("item"));
+    assert!(failed());
+    assert_eq!(survived("failing test worker", || 1), Ok(1));
+    assert!(!failed());
+}

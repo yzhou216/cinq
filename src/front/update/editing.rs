@@ -35,7 +35,7 @@ impl App {
     pub(super) fn with_new_cue(self, place: fn(CueId) -> Place, count: usize) -> Self {
         let first = self.workspace.next_cue_id();
         let add = Command::Add {
-            list: self.list,
+            list: self.navigation.list(),
             kind: self.new_kind,
             at: self.selected_here().map_or(Place::End, place),
             count: count.min(PASTE_LIMIT),
@@ -47,8 +47,12 @@ impl App {
             .and_then(|next| next.0.checked_sub(1))
             .map(CueId)
             .filter(|last| first.is_some_and(|first| last.0 >= first.0));
-        let tab = last.map_or(app.tab, |_| Tab::Basics);
-        Self { tab, ..app }.showing(last, None)
+        let tab = last.map_or(app.navigation.tab(), |_| Tab::Basics);
+        Self {
+            navigation: app.navigation.with_tab(tab),
+            ..app
+        }
+        .showing(last, None)
     }
 
     /// Makes cue `id` play or show the `file` that was chosen, which names
@@ -60,7 +64,7 @@ impl App {
 
     pub(super) fn choose_cue_file(&self, id: CueId) -> Task<Message> {
         let Some(cue) = self.workspace.cue(id) else {
-            return Task::none();
+            return Task::done(Message::ChooserClosed);
         };
         let (title, filter, files) = match cue.kind {
             Kind::Video => ("Choose video file", "Video files", VIDEO_FILES.as_slice()),
@@ -82,8 +86,9 @@ impl App {
             .add_filter("All files", &["*"])
             .set_directory(self.workspace.file_directory(cue));
         let show = self.show.id();
-        Task::future(chooser.pick_file()).and_then(move |chosen| {
-            Task::done(Message::FileChosen(show, id, chosen.path().to_owned()))
+        Task::future(chooser.pick_file()).then(move |chosen| {
+            let file = chosen.map(|chosen| Message::FileChosen(show, id, chosen.path().to_owned()));
+            Task::batch(file.map(Task::done)).chain(Task::done(Message::ChooserClosed))
         })
     }
 
@@ -196,7 +201,7 @@ impl App {
         in_outputs: fn(Self, usize) -> Self,
     ) -> Self {
         let flow = (0..count).try_fold(self, |app, done| match next(&app.workspace) {
-            Some(Change::Outputs { .. }) if app.editable() && !app.outputs_shown => {
+            Some(Change::Outputs { .. }) if app.editable() && !app.navigation.outputs_shown() => {
                 let app = app.jumping(Self::showing_outputs);
                 ControlFlow::Break(in_outputs(app, count - done))
             }
@@ -207,9 +212,12 @@ impl App {
                 let tab = if matches!(change, Change::Patched { .. }) {
                     Tab::Patch
                 } else {
-                    app.tab
+                    app.navigation.tab()
                 };
-                let app = Self { tab, ..app };
+                let app = Self {
+                    navigation: app.navigation.with_tab(tab),
+                    ..app
+                };
                 ControlFlow::Continue(app.send(command.clone()).showing(cue, row))
             }
             None => ControlFlow::Break(app),
@@ -227,10 +235,10 @@ impl App {
         let gone = |id: &CueId| self.workspace.cue(*id).is_none();
         match cue.filter(|id| !gone(id)) {
             Some(id) => self.with_selection(id),
-            None if self.selected.as_ref().is_some_and(gone) => match row {
+            None if self.navigation.selected().as_ref().is_some_and(gone) => match row {
                 Some(row) => self.at_row(row + 1),
                 None => Self {
-                    selected: None,
+                    navigation: self.navigation.with_selected(None),
                     ..self
                 },
             },

@@ -22,7 +22,8 @@ const DRIVER_FAILED: &str = "the audio driver failed";
 
 /// Returns what `call` returns, or `None` where it panics, so that a driver
 /// that fails costs its device one answer and not its thread.  The panic
-/// hook has already reported the panic by the time this returns.
+/// hook has already reported the panic by the time this returns.  Unlike
+/// `survive::survived`, this does not mark the worker in the sidebar.
 fn survived<T>(call: impl FnOnce() -> T) -> Option<T> {
     panic::catch_unwind(AssertUnwindSafe(call)).ok()
 }

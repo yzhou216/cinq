@@ -21,39 +21,15 @@ mod visit;
 mod tests;
 
 use iced::{
-    Element, Rectangle,
+    Element,
     advanced::{layout::Layout, widget::Operation},
 };
 
 use super::wrap::{Intercept, wrap};
 use crate::front::Message;
+pub use crate::front::message::{Act, Site};
 pub use layer::{corners, layer, width};
 pub use visit::{places, reach};
-
-/// What choosing a place by its label does
-#[derive(Debug, Clone)]
-pub enum Act {
-    /// Sends the message that a click on the place sends
-    Send(Message),
-    /// Has the place take the keyboard, which only the widget can do
-    Reach,
-}
-
-impl From<Message> for Act {
-    fn from(message: Message) -> Self {
-        Act::Send(message)
-    }
-}
-
-/// Place that a click acts on, as the walk found it
-#[derive(Debug, Clone)]
-pub struct Site {
-    /// Bounds in the window, which the label goes left of, at the same height
-    pub shown: Rectangle,
-    /// Bounds in the layout, as the widget has them, which find it again
-    pub at: Rectangle,
-    pub act: Act,
-}
 
 /// What a place that a click acts on tells operations about itself
 pub struct Target(pub Act);
@@ -83,7 +59,6 @@ pub fn window<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Messa
     wrap(content, Window)
 }
 
-/// What the content of a window tells operations about its bounds
 struct Window;
 
 impl Intercept for Window {

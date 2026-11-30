@@ -33,10 +33,10 @@ fn the_key_of_opening_a_show_is_not_hinted_once_a_file_or_a_cue_exists() {
 
 #[test]
 fn the_key_of_opening_a_show_is_not_hinted_where_a_field_or_the_outputs_have_the_keys() {
-    let app = |held, outputs_shown| App {
-        keyboard: holding(held),
-        outputs_shown,
-        ..opened(false, false)
+    let app = |held, outputs_shown| {
+        opened(false, false)
+            .typing_changed(|typing| typing.with_keyboard(holding(held)))
+            .navigating(|navigation| navigation.with_outputs_shown(outputs_shown))
     };
     assert!(!has_hint(&app(true, false), "Control+l: open"));
     assert!(!has_hint(&app(false, true), "Control+l: open"));

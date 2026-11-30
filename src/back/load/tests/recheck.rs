@@ -6,13 +6,9 @@ use std::fs;
 
 use tempfile::TempDir;
 
-use super::{findings, playing};
+use super::{findings, load_files, playing};
 use crate::back::{
-    CueId, Kind, Media, Workspace,
-    audio::tests::silence,
-    failure::unplayable,
-    load::{Load, load_files},
-    loaded,
+    CueId, Kind, Media, Workspace, audio::tests::silence, failure::unplayable, load::Load, loaded,
     workspace::tests::fresh,
 };
 

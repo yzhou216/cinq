@@ -26,17 +26,17 @@ use crate::{
 /// the keyboard, from which a pick or a close by key, and a Tab, leave it, which
 /// the stage window never does, as it holds no field
 pub(in crate::front::view::status_bar) fn in_field(app: &App) -> bool {
-    app.keyboard.held.any
-        && !app.help
+    app.typing.keyboard().held.any
+        && !app.typing.help()
         && !menu_open(app)
-        && app.search.is_none()
+        && app.typing.search().is_none()
         && !app.stage.has_keyboard()
 }
 
 /// Returns whether standby lies past the end of the cue list on show while a
 /// later list exists, where GO fires nothing
 pub(in crate::front::view::status_bar) fn list_ended(app: &App) -> bool {
-    app.current().standby.is_none() && app.list + 1 < app.workspace.lists().len()
+    app.current().standby.is_none() && app.navigation.list() + 1 < app.workspace.lists().len()
 }
 
 /// Fewest columns of a place that stay, as the name of a cue list may be
@@ -56,7 +56,7 @@ pub(in crate::front::view::status_bar) fn place(app: &App, spot: Spot) -> String
         Spot::Outputs | Spot::Output(_) => "the outputs".to_owned(),
         Spot::List(index) => list(index),
         Spot::Cue(id) => match app.workspace.list_of(id) {
-            Some(index) if index == app.list && !app.outputs_shown => {
+            Some(index) if index == app.navigation.list() && !app.navigation.outputs_shown() => {
                 app.workspace.cue(id).map_or_else(String::new, |cue| {
                     format!("cue {}", shortened(&format::number(cue), PLACE))
                 })
@@ -76,9 +76,10 @@ pub(super) fn going(app: &App, action: Action, spot: Option<Spot>) -> Option<Hin
 /// the chooser of a file and does not leave
 pub(in crate::front::view::status_bar) fn choosing(app: &App) -> bool {
     in_field(app)
-        && app.keyboard.held.file
+        && app.typing.keyboard().held.file
         && app
-            .selected
+            .navigation
+            .selected()
             .and_then(|id| app.workspace.cue(id))
             .is_some_and(|cue| cue.file.is_empty())
 }
@@ -99,7 +100,10 @@ pub(in crate::front::view::status_bar) fn acts_here(app: &App, action: Action) -
     if app.stage.has_keyboard() {
         return !action.stays_in_main_window();
     }
-    match (app.keyboard.held.text, app.keyboard.held.any) {
+    match (
+        app.typing.keyboard().held.text,
+        app.typing.keyboard().held.any,
+    ) {
         (true, _) => action.acts_in_fields(),
         (false, true) => action.acts_in_lists(),
         (false, false) => true,
@@ -111,7 +115,7 @@ pub(in crate::front::view::status_bar) fn acts_here(app: &App, action: Action) -
 /// the keys
 pub(super) fn renaming(app: &App) -> bool {
     app.editable()
-        && !app.outputs_shown
+        && !app.navigation.outputs_shown()
         && !menu_open(app)
         && matches!(
             app.workspace.latest_change(),

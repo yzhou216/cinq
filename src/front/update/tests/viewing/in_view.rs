@@ -65,9 +65,9 @@ fn reaching(app: App, from: Option<CueId>, row: usize) -> App {
 #[test]
 fn reaching_a_row_in_view_is_a_jump_that_back_returns_from() {
     let reached = reaching(show(Some(CueId(2))), Some(CueId(2)), 8);
-    assert_eq!(reached.selected, Some(CueId(9)));
+    assert_eq!(reached.navigation.selected(), Some(CueId(9)));
     let back = reached.handled(Message::Back(1)).0;
-    assert_eq!(back.selected, Some(CueId(2)));
+    assert_eq!(back.navigation.selected(), Some(CueId(2)));
     // Staying where it was leaves no place to go back to
     let stayed = reaching(show(Some(CueId(2))), Some(CueId(2)), 1);
     assert!(!stayed.can_go_back());
@@ -76,7 +76,7 @@ fn reaching_a_row_in_view_is_a_jump_that_back_returns_from() {
 #[test]
 fn reaching_is_dropped_when_a_key_moved_the_selection_meanwhile() {
     let moved = reaching(show(Some(CueId(5))), Some(CueId(2)), 8);
-    assert_eq!(moved.selected, Some(CueId(5)));
+    assert_eq!(moved.navigation.selected(), Some(CueId(5)));
     assert!(!moved.can_go_back());
 }
 
@@ -84,7 +84,7 @@ fn reaching_is_dropped_when_a_key_moved_the_selection_meanwhile() {
 fn keys_of_top_middle_and_bottom_measure_the_cue_list_before_the_selection_moves() {
     let typed = |keys| {
         let (app, started) = pressed(keys);
-        (app.selected, started)
+        (app.navigation.selected(), started)
     };
     ["H", "M", "L"]
         .into_iter()

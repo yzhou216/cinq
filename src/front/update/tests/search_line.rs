@@ -19,7 +19,7 @@ fn keyed(app: App, keys: &[LineKey]) -> App {
 }
 
 fn text(app: &App) -> Option<&str> {
-    app.search.as_ref().map(|search| search.text.as_str())
+    app.typing.search().map(|search| search.text.as_str())
 }
 
 /// Accepts each of `words` as a search in turn, then opens the line again
@@ -85,14 +85,14 @@ fn history_keeps_each_search_once_the_newest_last_and_at_most_fifty() {
     assert_eq!(history.last().map(String::as_str), Some("cue59"));
     // Search accepted again moves to the end, and is kept once
     let again = after_searching(&["wind", "rain", "wind"]);
-    assert_eq!(again.searched.history, ["rain", "wind"]);
+    assert_eq!(again.typing.searched().history, ["rain", "wind"]);
 }
 
 #[test]
 fn the_keys_do_nothing_without_the_search_line() {
     let closed = show(Some(CueId(2)));
     let (after, task) = closed.handled(Message::SearchKey(LineKey::Older));
-    assert!(after.search.is_none());
+    assert!(after.typing.search().is_none());
     assert_eq!(task.units(), 0);
 }
 

@@ -4,7 +4,7 @@
 
 use std::{cell::Cell, io, iter, net::UdpSocket, sync::mpsc, time::Duration};
 
-use iced::futures::channel::mpsc as reporting;
+use futures::channel::mpsc as reporting;
 
 use super::bound;
 use crate::back::light::Universes;

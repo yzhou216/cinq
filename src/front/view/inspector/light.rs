@@ -176,7 +176,7 @@ fn remove_column(app: &App) -> Column<'_> {
 }
 
 fn shows_help(app: &App, refusal: Option<&str>) -> bool {
-    app.keyboard.held.address || refusal.is_some()
+    app.typing.keyboard().held.address || refusal.is_some()
 }
 
 /// Returns the field of `setting`, red while the text in it is not applied

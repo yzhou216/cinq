@@ -156,15 +156,15 @@ fn a_copy_notice_does_not_cross_between_the_cues_and_the_outputs() {
     let outputs = after(show(cue(2)), [Message::ShowOutputs, Message::Copy(1)]);
     assert!(outputs.notices.clipped.is_some());
     let cues = pressed(outputs, "h");
-    assert!(!cues.outputs_shown);
+    assert!(!cues.navigation.outputs_shown());
     assert!(cues.notices.clipped.is_none());
     let copied = after(show(cue(2)), [Message::Copy(1)]);
     assert!(copied.notices.clipped.is_some());
     // Cue lists share a register, so the notice stays from one to the next
     let preshow = pressed(copied, "l");
-    assert!(!preshow.outputs_shown);
+    assert!(!preshow.navigation.outputs_shown());
     assert!(preshow.notices.clipped.is_some());
     let outputs = pressed(preshow, "l");
-    assert!(outputs.outputs_shown);
+    assert!(outputs.navigation.outputs_shown());
     assert!(outputs.notices.clipped.is_none());
 }

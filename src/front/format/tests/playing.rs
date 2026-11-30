@@ -2,12 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of how a cue that plays is told by its time and level
-
 use super::*;
 use crate::{
     back::{SILENCE, parse_level},
-    front::view::format::decibels,
+    front::format::decibels,
 };
 
 #[test]

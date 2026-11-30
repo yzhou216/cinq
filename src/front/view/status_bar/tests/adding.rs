@@ -19,12 +19,14 @@ use crate::{
 fn told(keymap: Keymap, command: Command, text_held: bool) -> Vec<String> {
     let app = App {
         workspace: Workspace::default().apply(command),
-        keyboard: Keyboard::default().with_held(Held {
+        ..opened_with(keymap, false, false)
+    }
+    .typing_changed(|typing| {
+        typing.with_keyboard(Keyboard::default().with_held(Held {
             text: text_held,
             ..Held::default()
-        }),
-        ..opened_with(keymap, false, false)
-    };
+        }))
+    });
     texts(&app).into_iter().take(2).collect()
 }
 
@@ -65,9 +67,9 @@ fn the_show_mode_that_locks_the_name_hints_no_rename() {
 fn the_outputs_hint_the_rename_of_an_output_and_not_that_of_the_cue_just_added() {
     let app = App {
         workspace: added(),
-        outputs_shown: true,
         ..opened(false, false)
-    };
+    }
+    .navigating(|navigation| navigation.with_outputs_shown(true));
     let hints = texts(&app);
     assert!(hints.contains(&"i: rename".to_owned()), "{hints:?}");
     assert!(!hints.contains(&"cc: rename".to_owned()), "{hints:?}");

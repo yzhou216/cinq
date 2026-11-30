@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: 2026 Yiyu Zhou <yiyu@yiyuzhou.io>
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! What the interface knows of the audio devices, and when to look for news
+//! of them and of the network output
+
+use std::time::Duration;
+
+#[derive(Default)]
+pub(in crate::front) struct Devices {
+    /// Interval at which to look for news of the network output, and of the
+    /// audio devices, while either has any
+    checks: Option<Duration>,
+    /// ID and name of each audio device, as they were listed last
+    listed: Vec<(String, String)>,
+    /// Number of the latest asking for the audio devices, whose answer alone
+    /// applies, since the answers come in any order
+    serial: u64,
+}
+
+impl Devices {
+    pub(in crate::front) fn checks(&self) -> Option<Duration> {
+        self.checks
+    }
+
+    pub(in crate::front) fn listed(&self) -> &[(String, String)] {
+        &self.listed
+    }
+
+    pub(in crate::front) fn with_checks(self, checks: Option<Duration>) -> Self {
+        Self { checks, ..self }
+    }
+
+    /// Returns the devices after an asking, with the number of the asking
+    pub(in crate::front) fn asked(self) -> (Self, u64) {
+        let serial = self.serial + 1;
+        (Self { serial, ..self }, serial)
+    }
+
+    /// Returns the devices with `listed` as the list, unless the asking that
+    /// `serial` numbers has been superseded or the listing failed
+    pub(in crate::front) fn with_listing(
+        self,
+        serial: u64,
+        listed: Result<Vec<(String, String)>, String>,
+    ) -> Self {
+        if serial != self.serial {
+            return self;
+        }
+        Self {
+            listed: listed.unwrap_or(self.listed),
+            ..self
+        }
+    }
+}

@@ -22,7 +22,7 @@ use crate::front::{
 };
 
 pub(super) fn view(app: &App) -> Option<Element<'_, Message>> {
-    if app.help {
+    if app.typing.help() {
         return None;
     }
     let next = listed(app);
@@ -55,15 +55,15 @@ pub(super) fn view(app: &App) -> Option<Element<'_, Message>> {
 /// the key typed again, such as `g` after `g`, comes first, since it is the
 /// one that the doubled binding most often means.
 fn listed(app: &App) -> Vec<(String, String)> {
-    let rows = if app.outputs_shown {
+    let rows = if app.navigation.outputs_shown() {
         Rows::Outputs
     } else {
         Rows::Cues
     };
-    let count = app.config.keymap.pending_count(&app.keys);
+    let count = app.config.keymap.pending_count(app.typing.keys());
     app.config
         .keymap
-        .continuations(&app.keys)
+        .continuations(app.typing.keys())
         // Keys that show mode or the stage window refuse are not taught, as in the status bar
         .filter(|&(_, action, operator)| app.refusal(operator.unwrap_or(action)).is_none())
         .chunk_by(|&(_, action, operator)| (action, operator))
@@ -75,9 +75,9 @@ fn listed(app: &App) -> Vec<(String, String)> {
             );
             let group: Vec<_> = group.collect();
             let repeats = operator.is_none()
-                && group
-                    .iter()
-                    .any(|&(keys, ..)| matches!(keys, [key] if app.keys.last() == Some(key)));
+                && group.iter().any(
+                    |&(keys, ..)| matches!(keys, [key] if app.typing.keys().last() == Some(key)),
+                );
             let keys = group.into_iter().map(|(keys, ..)| shown(keys)).join(", ");
             (!repeats, (keys, description))
         })

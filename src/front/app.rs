@@ -5,25 +5,29 @@
 //! State that the interface keeps of its own, apart from the show, and what
 //! it reads of the selection and the cue list
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use iced::window;
 
 use super::{
     config::Config,
-    keymap::Press,
-    message::{Setting, Tab},
-    update::{Clipboard, Hints, History, Measures, Reader, Search, Searched, Show, Stage},
+    update::{Clipboard, History, Measures, Reader, Show, Stage},
 };
-use crate::back::{CueId, CueList, Kind, OutputId, Workspace};
+use crate::back::{CueId, CueList, Kind, Workspace};
 
+mod devices;
 mod keyboard;
+mod navigation;
 mod notices;
 mod problems;
+mod typing;
 
+pub(super) use devices::Devices;
 pub(super) use keyboard::{Held, Keyboard};
+pub(super) use navigation::Navigation;
 pub(super) use notices::Notices;
 pub(super) use problems::Problems;
+pub(super) use typing::Typing;
 
 #[derive(Default)]
 pub(super) struct App {
@@ -41,76 +45,72 @@ pub(super) struct App {
     /// Way to read the unsaved changes kept for shows, if the platform has
     /// a directory to keep them in
     pub(super) reader: Option<Reader>,
-    /// Interval at which to look for news of the network output, and of the
-    /// audio devices, while either has any
-    pub(super) network_checks: Option<Duration>,
-    /// ID and name of each audio device, as they were listed last
-    pub(super) audio_devices: Vec<(String, String)>,
-    /// Number of the latest asking for the audio devices, whose answer alone
-    /// applies, since the answers come in any order
-    pub(super) device_serial: u64,
-    /// Rows that a half page moves in the cue list, once a count has set them
-    pub(super) scroll: Option<usize>,
+    /// Audio devices, and the interval of the checks for news of them
+    pub(super) devices: Devices,
     /// What the latest measures of the cue list and the help page found
     pub(super) measures: Measures,
-    pub(super) list: usize,
+    /// Cue list on screen, the selected cue, and the other places that the
+    /// interface looks at
+    pub(super) navigation: Navigation,
     /// Places that jumps have left, for going back to them
     pub(super) history: History,
-    /// Cue shown in the inspector
-    pub(super) selected: Option<CueId>,
-    /// Text of a setting as the operator types it, which its field shows in
-    /// place of the setting until the operator does anything else
-    pub(super) typed: Option<(Setting, String)>,
-    /// Whether the outputs of the show show in place of the cue list
-    pub(super) outputs_shown: bool,
-    /// Output that the inspector shows while the outputs show
-    pub(super) output: Option<OutputId>,
-    pub(super) tab: Tab,
     pub(super) clipboard: Clipboard,
     /// Kind of cue that Add cue creates
     pub(super) new_kind: Kind,
     /// Time of the last clock tick, or `None` while the clock is stopped
     pub(super) last_tick: Option<Instant>,
     pub(super) config: Config,
-    /// Keys of a command typed so far, such as a count or the `g` of `g g`
-    pub(super) keys: Vec<Press>,
-    pub(super) search: Option<Search>,
-    /// Text of the search accepted last, which the keys of the next and
-    /// previous match look for
-    pub(super) searched: Searched,
-    /// Labels of hint mode, while it is on
-    pub(super) hints: Option<Hints>,
-    pub(super) help: bool,
-    /// What has the keyboard, which the status bar hints the keys of
-    pub(super) keyboard: Keyboard,
+    /// What the operator has typed that no action has used yet, and the
+    /// modes that take the keys
+    pub(super) typing: Typing,
     /// Whether the files of audio, video, and picture cues are being loaded
     pub(super) loading: bool,
     /// Whether the files that could not be played are being read again
     pub(super) rechecking: bool,
+    /// Whether a file chooser for a cue is open, so that the key repeats of a
+    /// held Enter ask for no second one
+    pub(super) choosing: bool,
 }
 
 impl App {
     pub(super) fn current(&self) -> &CueList {
-        &self.workspace.lists()[self.list]
+        self.navigation.current(&self.workspace)
     }
 
     pub(super) fn selected_here(&self) -> Option<CueId> {
-        self.selected.filter(|_| self.selected_index().is_some())
+        self.navigation.selected_here(&self.workspace)
     }
 
     /// Returns the place of the selected cue among all the cues of the list
     pub(super) fn selected_index(&self) -> Option<usize> {
-        self.selected.and_then(|id| self.current().position(id))
+        self.navigation.selected_index(&self.workspace)
     }
 
     /// Returns the row that shows the selected cue, counted from zero among
     /// the rows that the table shows, which is the row of the collapsed group
     /// that holds the cue where one does
     pub(super) fn selected_row(&self) -> Option<usize> {
-        let list = self.current();
-        let groups = list.groups();
-        let standing = *groups.shown_as().get(self.selected_index()?)?;
-        groups.shown().binary_search(&standing).ok()
+        self.navigation.selected_row(&self.workspace)
+    }
+
+    /// Returns the state with the navigation that `change` makes of the one
+    /// it has, which a test uses to set up where the interface looks
+    #[cfg(test)]
+    pub(super) fn navigating(self, change: impl FnOnce(Navigation) -> Navigation) -> Self {
+        Self {
+            navigation: change(self.navigation),
+            ..self
+        }
+    }
+
+    /// Returns the state with the typing that `change` makes of the one it
+    /// has, which a test uses to set up what the operator has typed
+    #[cfg(test)]
+    pub(super) fn typing_changed(self, change: impl FnOnce(Typing) -> Typing) -> Self {
+        Self {
+            typing: change(self.typing),
+            ..self
+        }
     }
 
     pub(super) fn editable(&self) -> bool {

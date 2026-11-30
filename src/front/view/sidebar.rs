@@ -84,10 +84,13 @@ fn lists(app: &App, columns: f32) -> Element<'_, Message> {
             let entry = radio(
                 label(&one_line(&list.name), list.cues.len(), room as usize),
                 index,
-                (!app.outputs_shown).then_some(app.list),
+                (!app.navigation.outputs_shown()).then_some(app.navigation.list()),
                 Message::SwitchList,
             );
-            current(entry, !app.outputs_shown && index == app.list)
+            current(
+                entry,
+                !app.navigation.outputs_shown() && index == app.navigation.list(),
+            )
         });
     column(entries).spacing(SPACING).into()
 }
@@ -97,10 +100,10 @@ fn outputs(app: &App) -> Element<'_, Message> {
         radio(
             format!("Outputs ({})", app.workspace.outputs().len()),
             (),
-            app.outputs_shown.then_some(()),
+            app.navigation.outputs_shown().then_some(()),
             |()| Message::ShowOutputs,
         ),
-        app.outputs_shown,
+        app.navigation.outputs_shown(),
     )
 }
 

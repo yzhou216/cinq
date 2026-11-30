@@ -11,16 +11,19 @@ use crate::front::{App, keymap::Action, update::Hints};
 /// of a label or leave it
 pub(super) fn hints(app: &App, keys: Keys) -> Vec<Hint> {
     let letters = app
-        .hints
-        .as_ref()
+        .typing
+        .hints()
         .map(Hints::typed)
         .filter(|typed| !typed.is_empty());
     // Backspace takes a letter back while any is typed, and leaves
     // only where none is
     let backspace = if letters.is_some() { "back" } else { "leave" };
-    let leave = keys
-        .key(Action::Cancel, "cancel")
-        .map_or_else(|| format!("Backspace: {backspace}"), |(_, hint)| hint);
+    // A bare letter bound to cancel is a letter of a label here, and leaves nothing
+    let leave = app
+        .config
+        .keymap
+        .hint_not_letter(Action::Cancel, "cancel")
+        .unwrap_or_else(|| format!("Backspace: {backspace}"));
     [
         Some((None, letters.unwrap_or("Type a label").to_owned())),
         Some((None, leave)),

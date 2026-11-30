@@ -32,6 +32,7 @@ mod output_stranded;
 mod outputs;
 mod paging;
 mod remote;
+pub(in crate::front::update) mod screen;
 mod scrolling;
 mod search;
 mod search_columns;
@@ -57,23 +58,23 @@ use crate::{
     back::{Cue, CueId, CueList, Place, Workspace, audio, fresh, loaded, sound},
     front::{
         App, Message, Setting, Tab,
-        app::Held,
+        app::{Held, Navigation},
+        format,
         keymap::{Press, sequence},
-        view::format,
     },
 };
 
 /// Returns the state of the interface with `selected` selected in a show of
 /// two lists of audio cues, numbered as they are identified: twelve in
 /// Main, and two from twenty in Preshow
-fn show(selected: Option<CueId>) -> App {
+pub(super) fn show(selected: Option<CueId>) -> App {
     let cues = |ids: RangeInclusive<u32>| ids.map(audio).collect();
     App {
         workspace: Workspace::new(vec![
             CueList::new("Main", cues(1..=12)),
             CueList::new("Preshow", cues(20..=21)),
         ]),
-        selected,
+        navigation: Navigation::default().with_selected(selected),
         ..App::default()
     }
 }
@@ -111,7 +112,7 @@ fn held(app: &App) -> Vec<u32> {
 }
 
 fn helping(app: App) -> App {
-    App { help: true, ..app }
+    app.typing_changed(|typing| typing.with_help(true))
 }
 
 fn windowed(app: App) -> (App, window::Id) {
@@ -130,16 +131,17 @@ fn locked(app: App) -> App {
 }
 
 fn on_levels(selected: Option<CueId>) -> App {
+    let app = show(selected);
     App {
-        tab: Tab::Levels,
-        ..show(selected)
+        navigation: app.navigation.with_tab(Tab::Levels),
+        ..app
     }
 }
 
 fn one_list(cues: Vec<Cue>, selected: Option<CueId>) -> App {
     App {
         workspace: fresh(cues),
-        selected,
+        navigation: Navigation::default().with_selected(selected),
         ..App::default()
     }
 }

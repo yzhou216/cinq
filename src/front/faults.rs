@@ -105,9 +105,7 @@ pub(super) fn failing(app: &App) -> Vec<OutputId> {
         .filter(|(id, fault)| match fault {
             Fault::Channels(count) => app
                 .workspace
-                .outputs()
-                .iter()
-                .find(|output| output.id == *id)
+                .output(*id)
                 .is_some_and(|output| output.channels.lowest() >= *count),
             _ => true,
         })

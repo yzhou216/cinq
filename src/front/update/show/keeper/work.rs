@@ -40,7 +40,7 @@ pub(super) fn work(jobs: &mpsc::Receiver<Job>, failed: &mpsc::Sender<String>, wa
         // A job that panics leaves the later ones to run, and whoever waits
         // on its answer finds the way to it closed
         afters.into_iter().for_each(|then| {
-            let _ = survive::survived("keeper of unsaved changes", then);
+            let _ = survive::survived("unsaved changes", then);
         });
     });
 }

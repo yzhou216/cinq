@@ -5,8 +5,10 @@
 //! Warnings of the sidebar: a header that counts them and the first few,
 //! each of which selects what it is about when pressed
 
+use std::fmt::Display;
+
 use iced::{
-    Element, Fill,
+    Element, Fill, Theme,
     widget::{column, text, text::Wrapping},
 };
 
@@ -17,13 +19,31 @@ use super::super::{
     format, warnings,
 };
 use crate::{
-    back::one_line,
+    back::{Cue, one_line},
     front::{App, Message},
 };
 
 /// Most warnings that the sidebar lists, so that the Default device list
 /// below them stays in view, the rest being counted in a line of their own
 const WARNINGS: usize = 3;
+
+/// A line of the list, which becomes an element only when it is shown, so
+/// that the lines that are counted and left out cost no widget
+pub(super) enum Line {
+    /// Text in the color of a warning or a fault
+    Plain(String, fn(&Theme) -> text::Style),
+    /// Text that answers its message when pressed
+    Press(String, Message),
+}
+
+impl Line {
+    fn element(self) -> Element<'static, Message> {
+        match self {
+            Self::Plain(told, style) => text(told).style(style).into(),
+            Self::Press(told, message) => pressing(told, message),
+        }
+    }
+}
 
 pub(super) fn header(app: &App) -> Element<'_, Message> {
     let count = warnings(app);
@@ -37,24 +57,26 @@ pub(super) fn header(app: &App) -> Element<'_, Message> {
 }
 
 pub(super) fn list(app: &App) -> Option<Element<'_, Message>> {
-    let everything: Vec<Element<'_, Message>> = outputs_failing(app)
-        .chain(network(app))
-        .chain(stage(app))
-        .chain(files(app))
-        .chain(ignored(app))
-        .chain(settings(app))
-        .chain(cues(app))
-        .collect();
-    let (shown, left) = limited(everything);
-    let more = (left > 0).then(|| text(format!("and {left} more")).style(text::warning).into());
+    let (shown, left) = limited(lines(app));
+    let more: Option<Element<'static, Message>> =
+        (left > 0).then(|| text(format!("and {left} more")).style(text::warning).into());
     (!shown.is_empty()).then(|| {
-        column(shown.into_iter().chain(more))
+        column(shown.into_iter().map(Line::element).chain(more))
             .spacing(SPACING)
             .into()
     })
 }
 
-fn outputs_failing(app: &App) -> impl Iterator<Item = Element<'_, Message>> {
+/// Returns every line of the list in its order, lazily, so that `limited`
+/// keeps the first few and counts the rest without a widget for any of them
+pub(super) fn lines(app: &App) -> impl Iterator<Item = Line> + '_ {
+    outputs_failing(app)
+        .chain(network(app))
+        .chain(warned(app))
+        .chain(cues(app))
+}
+
+fn outputs_failing(app: &App) -> impl Iterator<Item = Line> + '_ {
     faults::warnings(app).into_iter().map(|warning| {
         let told = match &warning {
             Warning::Device {
@@ -78,75 +100,67 @@ fn outputs_failing(app: &App) -> impl Iterator<Item = Element<'_, Message>> {
                 )
             }
         };
-        pressing(told, Message::InspectOutput(warning.output()))
+        Line::Press(told, Message::InspectOutput(warning.output()))
     })
 }
 
-fn network(app: &App) -> impl Iterator<Item = Element<'_, Message>> {
-    app.problems
-        .network
+fn network(app: &App) -> impl Iterator<Item = Line> + '_ {
+    let problems = &app.problems;
+    let cues = problems.network.iter().filter_map(|(id, problem)| {
+        let cue = app.workspace.cue(*id)?;
+        Some(about(cue, problem))
+    });
+    let dangers = problems
+        .light
         .iter()
-        .filter_map(|(id, problem)| {
-            app.workspace
-                .cue(*id)
-                .map(|cue| pressing(format!("{cue}: {problem}"), Message::Select(cue.id)))
-        })
-        .chain(app.problems.light.iter().map(|problem| {
-            text(format!("Light output: {problem}"))
-                .style(text::danger)
-                .into()
-        }))
+        .map(|problem| format!("Light output: {problem}"))
+        .chain(problems.osc.iter().cloned())
         .chain(
-            app.problems
-                .osc
+            problems
+                .crashed
                 .iter()
-                .map(|problem| text(problem).style(text::danger).into()),
+                .map(|worker| format!("{}: internal error", capitalized(worker))),
         )
+        .map(|told| Line::Plain(told, text::danger));
+    cues.chain(dangers)
 }
 
-fn stage(app: &App) -> impl Iterator<Item = Element<'_, Message>> {
-    app.stage
+fn warned(app: &App) -> impl Iterator<Item = Line> + '_ {
+    let problems = &app.problems;
+    let stage = app
+        .stage
         .missing(&app.workspace)
-        .then(|| text("Stage window closed").style(text::warning).into())
+        .then(|| "Stage window closed".to_owned());
+    stage
         .into_iter()
+        .chain(
+            [&problems.file, &problems.keep, &problems.device]
+                .into_iter()
+                .flatten()
+                .cloned(),
+        )
+        // Latest ignored OSC command alone, whatever the flood
+        .chain(problems.osc_ignored.iter().cloned())
+        .chain(app.config.warnings())
+        .map(|told| Line::Plain(told, text::warning))
 }
 
-fn files(app: &App) -> impl Iterator<Item = Element<'_, Message>> {
-    [&app.problems.file, &app.problems.keep, &app.problems.device]
-        .into_iter()
-        .flatten()
-        .map(|problem| text(problem).style(text::warning).into())
-}
-
-/// Returns the latest ignored OSC command alone, whatever the flood
-fn ignored(app: &App) -> impl Iterator<Item = Element<'_, Message>> {
-    app.problems
-        .osc_ignored
-        .iter()
-        .map(|line| text(line).style(text::warning).into())
-}
-
-fn settings(app: &App) -> impl Iterator<Item = Element<'_, Message>> {
-    app.config
-        .warnings()
-        .map(|warning| text(warning).style(text::warning).into())
-}
-
-fn cues(app: &App) -> impl Iterator<Item = Element<'_, Message>> {
+fn cues(app: &App) -> impl Iterator<Item = Line> + '_ {
     let workspace = &app.workspace;
     let problems = workspace
         .problems()
-        .map(|(cue, problem)| pressing(format!("{cue}: {problem}"), Message::Select(cue.id)));
-    let stranded = workspace.stranded().map(|cue| {
-        pressing(
-            format!("{cue}: sends to no output"),
-            Message::Select(cue.id),
-        )
-    });
-    let unlit = workspace
-        .unlit_cues()
-        .map(|(cue, unlit)| pressing(format!("{cue}: {unlit}"), Message::Select(cue.id)));
+        .map(|(cue, problem)| about(cue, problem));
+    let stranded = workspace
+        .stranded()
+        .map(|cue| about(cue, "sends to no output"));
+    let unlit = workspace.unlit_cues().map(|(cue, unlit)| about(cue, unlit));
     problems.chain(stranded).chain(unlit)
+}
+
+/// Returns a line that selects `cue` when pressed, and tells what is wrong
+/// with it
+fn about(cue: &Cue, wrong: impl Display) -> Line {
+    Line::Press(format!("{cue}: {wrong}"), Message::Select(cue.id))
 }
 
 /// Returns a warning that `message` answers when it is pressed.  A word that
@@ -161,13 +175,28 @@ fn pressing(told: String, message: Message) -> Element<'static, Message> {
 
 /// Splits `warnings` into the first that the sidebar lists and how many it
 /// leaves out, which is never exactly one, since the line that counts it
-/// takes as much room as the warning does
-pub(super) fn limited<T>(warnings: Vec<T>) -> (Vec<T>, usize) {
-    let shown = if warnings.len() == WARNINGS + 1 {
-        warnings.len()
+/// takes as much room as the warning does.  Only the first few are kept, and
+/// the rest are counted in the same pass.
+pub(super) fn limited<T>(warnings: impl IntoIterator<Item = T>) -> (Vec<T>, usize) {
+    let mut warnings = warnings.into_iter();
+    let head: Vec<T> = warnings.by_ref().take(WARNINGS + 1).collect();
+    let total = head.len() + warnings.count();
+    let shown = if total == WARNINGS + 1 {
+        total
     } else {
         WARNINGS
     };
-    let left = warnings.len().saturating_sub(shown);
-    (warnings.into_iter().take(shown).collect(), left)
+    (
+        head.into_iter().take(shown).collect(),
+        total.saturating_sub(shown),
+    )
+}
+
+/// Returns `name` with its first letter in upper case
+fn capitalized(name: &str) -> String {
+    let mut letters = name.chars();
+    letters
+        .next()
+        .map(|first| first.to_uppercase().chain(letters).collect())
+        .unwrap_or_default()
 }

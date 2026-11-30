@@ -19,7 +19,7 @@ use iced::{
     widget::operation::{self, AbsoluteOffset, RelativeOffset},
 };
 
-use crate::front::{App, Message, stepping::reveal, view};
+use crate::front::{App, Message, layout, stepping::reveal};
 
 /// Rows that the cue list keeps in view above and below the selected cue,
 /// as far as the list has room, so that the cues next to it stay in sight,
@@ -37,7 +37,7 @@ impl App {
         let (id, row) = (app.scrollable(), app.row());
         let task = match row {
             Some(0) => operation::snap_to(id, RelativeOffset::START),
-            Some(_) => operate(Measure::of(id)).discard(),
+            Some(_) => operate(Locate::new(id, layout::SELECTED, showing_selected)).discard(),
             None => Task::none(),
         };
         let measure = app.measure_rows();
@@ -51,9 +51,9 @@ impl App {
         self,
         change: impl FnOnce(Self) -> Self,
     ) -> (Self, Task<Message>) {
-        let selected = self.selected;
+        let selected = self.navigation.selected();
         let app = change(self);
-        if app.selected == selected {
+        if app.navigation.selected() == selected {
             (app, Task::none())
         } else {
             app.revealed()
@@ -61,25 +61,37 @@ impl App {
     }
 }
 
-struct Measure {
+/// Operation that finds a scrollable and a container by identity, and
+/// scrolls the scrollable to the offset that `offset` chooses to show the
+/// container.  `offset` takes the top and height of the container within
+/// the content, how far the content has scrolled, and the height in view.
+pub(in crate::front::update) struct Locate {
     scrollable: &'static str,
+    container: &'static str,
+    offset: fn(f32, f32, f32, f32) -> Option<f32>,
     /// Top of the list content, how far the list has scrolled, and the
     /// height of the part in view
     list: Option<(f32, f32, f32)>,
-    row: Option<Rectangle>,
+    target: Option<Rectangle>,
 }
 
-impl Measure {
-    fn of(scrollable: &'static str) -> Self {
+impl Locate {
+    pub(in crate::front::update) fn new(
+        scrollable: &'static str,
+        container: &'static str,
+        offset: fn(f32, f32, f32, f32) -> Option<f32>,
+    ) -> Self {
         Self {
             scrollable,
+            container,
+            offset,
             list: None,
-            row: None,
+            target: None,
         }
     }
 }
 
-impl Operation for Measure {
+impl Operation for Locate {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
         operate(self);
     }
@@ -98,23 +110,30 @@ impl Operation for Measure {
     }
 
     fn container(&mut self, id: Option<&Id>, bounds: Rectangle) {
-        if id == Some(&Id::new(view::SELECTED)) {
-            self.row = Some(bounds);
+        if id == Some(&Id::new(self.container)) {
+            self.target = Some(bounds);
         }
     }
 
     fn finish(&self) -> Outcome<()> {
-        let (Some((origin, scrolled, height)), Some(row)) = (self.list, self.row) else {
+        let (Some((origin, scrolled, height)), Some(target)) = (self.list, self.target) else {
             return Outcome::None;
         };
-        let margin = (MARGIN_ROWS * row.height).min(((height - row.height) / 2.0).max(0.0));
-        let span = Span {
-            top: row.y - origin,
-            height: row.height,
-            margin,
-        };
-        scrolled_to(self.scrollable, scrolling_to(span, scrolled, height))
+        let offset = (self.offset)(target.y - origin, target.height, scrolled, height);
+        scrolled_to(self.scrollable, offset)
     }
+}
+
+/// Returns where the rows scroll to in order to show the selected row and
+/// its margin of rows
+fn showing_selected(top: f32, row: f32, scrolled: f32, height: f32) -> Option<f32> {
+    let margin = (MARGIN_ROWS * row).min(((height - row) / 2.0).max(0.0));
+    let span = Span {
+        top,
+        height: row,
+        margin,
+    };
+    scrolling_to(span, scrolled, height)
 }
 
 /// Returns the operation that scrolls the scrollable to `offset`, or to its

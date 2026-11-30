@@ -31,11 +31,12 @@ fn show(sends: Option<Sends>) -> Workspace {
 
 fn texts(workspace: &Workspace, column: Column) -> Vec<String> {
     let groups = workspace.lists()[0].groups();
+    let patched = workspace.patched_ids();
     groups
         .list()
         .cues
         .iter()
-        .map(|cue| column.text(workspace, &groups, cue))
+        .map(|cue| column.text(workspace, &groups, &patched, cue))
         .collect()
 }
 

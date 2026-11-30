@@ -14,21 +14,32 @@ mod tests;
 
 use std::{
     any::Any,
+    collections::BTreeSet,
     panic::{self, AssertUnwindSafe},
+    sync::Mutex,
 };
 
-use crate::warn;
+use crate::{lock::lock, warn};
+
+/// Workers whose latest item panicked, which the sidebar tells of
+static FAILED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
 /// Returns what `work` returns, or the reason where it panics, which also
-/// goes to standard error, once, as a warning that names `worker`
+/// goes to standard error, once, as a warning that names `worker`.  A panic
+/// also marks `worker` in [`failed`] until it next finishes an item
 pub fn survived<T>(worker: &str, work: impl FnOnce() -> T) -> Result<T, String> {
-    panic::catch_unwind(AssertUnwindSafe(work)).map_err(|payload| {
-        let reason = reason(payload.as_ref());
-        warn::once(&format!(
-            "{worker} panicked on one item and goes on: {reason}"
-        ));
-        reason
-    })
+    panic::catch_unwind(AssertUnwindSafe(work))
+        .inspect(|_| {
+            lock(&FAILED).remove(worker);
+        })
+        .map_err(|payload| {
+            lock(&FAILED).insert(worker.to_owned());
+            let reason = reason(payload.as_ref());
+            warn::once(&format!(
+                "{worker} panicked on one item and goes on: {reason}"
+            ));
+            reason
+        })
 }
 
 /// Returns the message of a panic, which is a string unless the panic gave
@@ -39,4 +50,9 @@ fn reason(payload: &(dyn Any + Send)) -> String {
         .map(|message| (*message).to_owned())
         .or_else(|| payload.downcast_ref::<String>().cloned())
         .unwrap_or_else(|| "no message".to_owned())
+}
+
+/// Returns the workers whose latest item panicked, in order of name
+pub fn failed() -> Vec<String> {
+    lock(&FAILED).iter().cloned().collect()
 }

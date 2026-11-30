@@ -17,7 +17,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use crate::{
     back::{Command, Cue, CueId, Output, OutputId, Place, Sends, Unlit},
-    front::{App, Notices, view::format},
+    front::{App, Notices, format},
 };
 
 /// Most cues that one paste or one add adds, even of a clipboard that holds
@@ -182,7 +182,7 @@ impl App {
         );
         let first = self.workspace.next_cue_id();
         let paste = Command::Paste {
-            list: self.list,
+            list: self.navigation.list(),
             cues,
             at: self.selected_here().map_or(Place::End, place),
         };

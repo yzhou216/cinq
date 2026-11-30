@@ -18,8 +18,7 @@ fn behind(standby: u32) -> App {
         .collect();
     App {
         workspace: Workspace::new(lists),
-        list: 0,
-        selected: None,
+        navigation: app.navigation.in_list(0, None),
         ..app
     }
     .send(Command::Standby {
@@ -31,7 +30,7 @@ fn behind(standby: u32) -> App {
 #[test]
 fn switching_to_a_list_selects_the_group_that_hides_standby() {
     let app = after(behind(5), [Message::SwitchList(1)]);
-    assert_eq!(app.list, 1);
+    assert_eq!(app.navigation.list(), 1);
     assert_eq!(selected(&app), Some(2));
     assert!(closed(&app, 2));
     assert_eq!(app.row(), Some(1));

@@ -58,7 +58,7 @@ pub(super) fn typing<'a>(
     value: String,
     columns: f32,
 ) -> (text_input::TextInput<'a, Message>, String) {
-    let shown = match &app.typed {
+    let shown = match app.typing.typed() {
         Some((typed, text)) if *typed == setting => text.clone(),
         _ => value,
     };
@@ -96,8 +96,8 @@ pub(super) fn refused<'a>(reason: &str) -> Text<'a> {
 /// Returns the reason that the text typed into the latest field is not
 /// applied, if the field is of a setting that `of` accepts and it is not
 pub(super) fn refusal(app: &App, of: impl Fn(&Setting) -> bool) -> Option<String> {
-    app.typed
-        .as_ref()
+    app.typing
+        .typed()
         .filter(|(setting, _)| of(setting))
         .and_then(|(setting, typed)| rejection(app, *setting, typed))
 }
@@ -112,7 +112,11 @@ pub(super) fn help<'a>(hint: impl Into<String>, rejection: Option<String>) -> El
 }
 
 pub(super) fn view(app: &App) -> Element<'_, Message> {
-    let Some(output) = app.output.and_then(|id| app.workspace.output(id)) else {
+    let Some(output) = app
+        .navigation
+        .output()
+        .and_then(|id| app.workspace.output(id))
+    else {
         return text("Select an output to inspect it").into();
     };
     // Scrolls, so that no field is cut to a sliver in a low or narrow window

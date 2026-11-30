@@ -26,7 +26,7 @@ fn typed_names_apply_once_they_read_and_show_as_typed_meanwhile() {
     let app = typed_setting(outputs_shown(), Setting::OutputName(main), "House");
     assert_eq!(app.workspace.outputs()[0].name, "House");
     assert_eq!(
-        app.typed,
+        app.typing.typed().cloned(),
         Some((Setting::OutputName(main), "House".to_owned()))
     );
     let app = typed_setting(app, Setting::OutputName(main), "");
@@ -38,7 +38,10 @@ fn typed_new_cues_level_applies_once_the_field_is_left() {
     let main = OutputId(1);
     let app = typed_setting(outputs_shown(), Setting::NewCues(main), "-");
     assert_eq!(app.workspace.outputs()[0].new_cues, Some(0.0));
-    assert_eq!(app.typed, Some((Setting::NewCues(main), "-".to_owned())));
+    assert_eq!(
+        app.typing.typed().cloned(),
+        Some((Setting::NewCues(main), "-".to_owned()))
+    );
     let app = typed_setting(app, Setting::NewCues(main), "-6");
     assert_eq!(app.workspace.outputs()[0].new_cues, Some(0.0));
     let app = left(app);
@@ -63,14 +66,14 @@ fn channels_apply_at_enter_not_at_each_prefix_that_reads() {
         });
     assert_eq!(channels(&app), "1-2");
     assert_eq!(
-        app.typed,
+        app.typing.typed().cloned(),
         Some((Setting::Channels(main), "12-13".to_owned()))
     );
     // Enter in the field gives the keyboard to the cue list, as it does in
     // every other text field, and that applies the channels
     let app = app.next(Message::Focus(Focus::Cues)).0;
     assert_eq!(channels(&app), "12-13");
-    assert_eq!(app.typed, None);
+    assert_eq!(app.typing.typed(), None);
 }
 
 #[test]
@@ -83,10 +86,14 @@ fn channels_apply_when_the_operator_goes_on_to_anything_else() {
     assert_eq!(channels(&field), "3-4");
     let elsewhere = next(typing("3-4"), Message::Step(1));
     assert_eq!(channels(&elsewhere), "3-4");
-    assert_eq!(elsewhere.typed, None);
+    assert_eq!(elsewhere.typing.typed(), None);
     let clicked = next(typing("3-4"), Message::Clicked);
     assert_eq!(channels(&clicked), "3-4", "a click anywhere settles them");
-    assert_eq!(clicked.typed, None, "so that no key after it applies them");
+    assert_eq!(
+        clicked.typing.typed(),
+        None,
+        "so that no key after it applies them"
+    );
     let tick = next(typing("3-4"), Message::Tick(Instant::now()));
     assert_eq!(channels(&tick), "1-2", "a tick is not the operator");
     assert_eq!(channels(&next(typing("3-"), Message::Step(1))), "1-2");
@@ -127,6 +134,6 @@ fn enter_in_a_field_that_reads_no_value_leaves_it_and_tells_why() {
     let app = typed_setting(outputs_shown(), Setting::Channels(main), "x");
     let app = app.next(Message::Focus(Focus::Cues)).0;
     assert_eq!(channels(&app), "1-2");
-    assert_eq!(app.typed, None);
+    assert_eq!(app.typing.typed(), None);
     assert!(app.notices.unapplied.is_some());
 }

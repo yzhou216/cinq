@@ -53,7 +53,7 @@ fn keys_of_z_measure_the_cue_list_and_leave_the_selection_alone() {
     ["z z", "z t", "z b"].into_iter().for_each(|keys| {
         let (app, started) = pressed(keys);
         assert_eq!(
-            (app.selected, app.keys.len(), started),
+            (app.navigation.selected(), app.typing.keys().len(), started),
             (Some(CueId(2)), 0, 2),
             "{keys}"
         );
@@ -70,11 +70,11 @@ fn a_count_before_the_keys_of_z_selects_that_row_first_and_is_no_jump() {
             .handled(Message::Place(Height::Top, count))
             .0
     };
-    assert_eq!(placed(None).selected, Some(CueId(2)));
-    assert_eq!(placed(Some(5)).selected, Some(CueId(5)));
+    assert_eq!(placed(None).navigation.selected(), Some(CueId(2)));
+    assert_eq!(placed(Some(5)).navigation.selected(), Some(CueId(5)));
     // Row past the end is the last, as for the keys of the first and last
-    assert_eq!(placed(Some(99)).selected, Some(CueId(12)));
+    assert_eq!(placed(Some(99)).navigation.selected(), Some(CueId(12)));
     assert!(!placed(Some(5)).can_go_back());
     let (typed, started) = pressed("5 z z");
-    assert_eq!((typed.selected, started), (Some(CueId(5)), 2));
+    assert_eq!((typed.navigation.selected(), started), (Some(CueId(5)), 2));
 }

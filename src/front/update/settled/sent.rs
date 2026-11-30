@@ -19,7 +19,7 @@ impl App {
             // Nothing without a selected cue, as the toolbar's button does
             Message::StandbySelected => {
                 let standby = self.selected_here().map(|cue| Command::Standby {
-                    list: self.list,
+                    list: self.navigation.list(),
                     cue: Some(cue),
                 });
                 self.send_all(standby)

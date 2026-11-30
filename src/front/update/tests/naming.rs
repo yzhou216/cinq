@@ -12,7 +12,7 @@ fn keys_of_vim_enter_the_name_of_the_selected_cue_and_show_its_tab() {
         .for_each(|keys| {
             let (entered, task) = typing_task(on_levels(Some(CueId(3))), keys);
             assert_eq!(
-                (entered.tab, task.units() > 0),
+                (entered.navigation.tab(), task.units() > 0),
                 (Tab::Basics, true),
                 "{keys}"
             );
@@ -22,16 +22,19 @@ fn keys_of_vim_enter_the_name_of_the_selected_cue_and_show_its_tab() {
 #[test]
 fn c_begins_no_operator_so_a_c_before_another_key_drops_both() {
     let moved = typing(on_levels(Some(CueId(3))), "c j");
-    assert_eq!((moved.selected, moved.tab), (Some(CueId(3)), Tab::Levels));
+    assert_eq!(
+        (moved.navigation.selected(), moved.navigation.tab()),
+        (Some(CueId(3)), Tab::Levels)
+    );
     assert_eq!(moved.workspace.lists()[0].cues.len(), 12);
 }
 
 #[test]
 fn entering_the_name_does_nothing_without_a_selection_or_in_show_mode() {
     let (none, task) = typing_task(show(None), "I");
-    assert_eq!((none.tab, task.units()), (Tab::Basics, 0));
+    assert_eq!((none.navigation.tab(), task.units()), (Tab::Basics, 0));
     let (locked, task) = typing_task(locked(on_levels(Some(CueId(3)))), "S");
-    assert_eq!((locked.tab, task.units()), (Tab::Levels, 0));
+    assert_eq!((locked.navigation.tab(), task.units()), (Tab::Levels, 0));
 }
 
 #[test]

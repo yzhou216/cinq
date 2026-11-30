@@ -30,9 +30,9 @@ fn press(key: &str) -> Option<Press> {
 
 #[test]
 fn the_bar_hints_the_key_of_cancel_while_keys_wait() {
-    let waiting = |keymap| App {
-        keys: vec![press("d").expect("a key")],
-        ..opened_with(keymap, false, false)
+    let waiting = |keymap| {
+        opened_with(keymap, false, false)
+            .typing_changed(|typing| typing.with_keys(vec![press("d").expect("a key")]))
     };
     assert_eq!(cancel_hint(&opened(false, false)), None);
     assert_eq!(
@@ -46,13 +46,13 @@ fn the_bar_hints_the_key_of_cancel_while_keys_wait() {
 fn the_key_of_cancel_stays_in_a_bar_of_1024_pixels_while_go_and_panic_give_way() {
     let shown = |remark: &'static str| {
         let app = App {
-            keys: vec![press("d").expect("a key")],
             notices: Notices {
                 remark: Some(remark),
                 ..Notices::default()
             },
             ..opened(false, false)
-        };
+        }
+        .typing_changed(|typing| typing.with_keys(vec![press("d").expect("a key")]));
         fitted(&hinted(&app), COLUMNS - taken(&app), &YIELDING)
     };
     // GO gives way first, then Panic, while cancel stays
@@ -65,10 +65,8 @@ fn the_key_of_cancel_stays_in_a_bar_of_1024_pixels_while_go_and_panic_give_way()
 }
 
 fn leaving(keymap: Keymap, held: bool) -> Vec<String> {
-    let app = App {
-        keyboard: holding(held),
-        ..opened_with(keymap, false, false)
-    };
+    let app = opened_with(keymap, false, false)
+        .typing_changed(|typing| typing.with_keyboard(holding(held)));
     hinted(&app)
         .into_iter()
         .filter(|(action, _)| matches!(action, Some(Action::NextField | Action::Cancel)))
@@ -90,10 +88,8 @@ fn the_bar_hints_how_to_leave_a_field_that_has_the_keyboard() {
 #[test]
 fn an_open_menu_and_the_help_page_take_the_place_of_those_hints() {
     let told = |menu, help| {
-        let app = App {
-            keyboard: holding(true).with_menu(menu),
-            ..opened(menu, help)
-        };
+        let app = opened(menu, help)
+            .typing_changed(|typing| typing.with_keyboard(holding(true).with_menu(menu)));
         texts(&app).iter().any(|hint| hint.contains("leave"))
     };
     assert!(told(false, false));
@@ -103,10 +99,7 @@ fn an_open_menu_and_the_help_page_take_the_place_of_those_hints() {
 
 #[test]
 fn the_hints_of_a_field_give_way_in_turn_with_go_and_panic_before_the_key_that_leaves() {
-    let app = App {
-        keyboard: holding(true),
-        ..opened(false, false)
-    };
+    let app = opened(false, false).typing_changed(|typing| typing.with_keyboard(holding(true)));
     // No help hint here: a field or a list that has the keyboard keeps the
     // key of help from acting, and `?` types in a field
     let shown = |room| fitted(&hinted(&app), room, yielding(&app));
@@ -137,20 +130,22 @@ fn the_hints_of_a_field_give_way_in_turn_with_go_and_panic_before_the_key_that_l
 
 #[test]
 fn the_bar_shows_keys_typed_so_far_joined_without_the_space_that_is_go() {
-    let app = App {
-        keys: ["2", "d"].into_iter().filter_map(press).collect(),
-        ..opened(false, false)
-    };
+    let app = opened(false, false).typing_changed(|typing| {
+        typing.with_keys(["2", "d"].into_iter().filter_map(press).collect())
+    });
     assert_eq!(hinted(&app)[0].1, "2d");
 }
 
 #[test]
 fn the_search_line_of_a_keymap_with_no_key_to_cancel_names_the_key_that_leaves() {
     let hints = |text: &str| {
-        let (mut app, _) = opened_with(desk(""), false, false).searching(false);
-        if let Some(search) = app.search.as_mut() {
-            search.text = text.to_owned();
-        }
+        let (app, _) = opened_with(desk(""), false, false).searching(false);
+        let app = app.typing_changed(|typing| {
+            typing.with_search_changed(|mut search| {
+                search.text = text.to_owned();
+                search
+            })
+        });
         texts(&app)
     };
     assert!(hints("").contains(&"Backspace: leave".to_owned()));

@@ -7,14 +7,7 @@
 
 mod cue_table;
 mod devices;
-mod faults;
-pub(super) mod format;
 mod help;
-mod ids;
-pub use ids::{
-    ADDRESS, BUTTON, CHECK, CUES, CURRENT_LIST, FILE, FORMS, HELP, INSPECTOR, NAME, OUTPUT_NAME,
-    OUTPUTS, SEARCH, SELECTED, SENDS, SIDEBAR_SCROLL,
-};
 mod inspector;
 pub(super) use cue_table::searchable as cue_texts;
 mod next_keys;
@@ -33,7 +26,7 @@ mod widget;
 use std::sync::LazyLock;
 
 use iced::{
-    Element, Font, Pixels, Size,
+    Element, Size,
     advanced::text::{self as core_text, Paragraph as _},
     alignment,
     widget::{
@@ -45,54 +38,22 @@ use itertools::Itertools;
 use unicode_width::UnicodeWidthStr;
 
 use super::{
-    App, Message,
-    keymap::{Action, Keymap},
+    App, Message, faults, format,
+    layout::{
+        ADDRESS, BUTTON, CHECK, CUES, CURRENT_LIST, FILE, FONT, FORMS, HELP, INSPECTOR, NAME,
+        OUTPUT_NAME, OUTPUTS, SEARCH, SELECTED, SENDS, SIDEBAR_SCROLL, SPACING, TEXT_SIZE,
+        height_of, line_height,
+    },
+    texts::{LINE, no_match},
+    warnings::warnings,
 };
-pub(super) use widget::{Act, Site, hint};
+pub(super) use widget::hint;
 use widget::{
     button, check, check_and_leave, dropdown, dropdown_width, hide, hinted, keep_keys, line_keys,
     marked_row, radio, reached,
 };
 
-pub const NO_MATCH: &str = "No cue matches";
-
-const NO_OUTPUT_MATCH: &str = "No output matches";
-
-/// Returns what the search line and the status bar tell when no row matches,
-/// for the rows that show
-pub fn no_match(outputs: bool) -> &'static str {
-    if outputs { NO_OUTPUT_MATCH } else { NO_MATCH }
-}
-
-/// Monospace, so that columns of text line up
-pub const FONT: Font = Font::MONOSPACE;
-
-pub const TEXT_SIZE: Pixels = Pixels(16.0);
-
-fn height_of(size: Pixels) -> f32 {
-    f32::from(LineHeight::default().to_absolute(size))
-}
-
-pub fn line_height() -> f32 {
-    height_of(TEXT_SIZE)
-}
-
-pub const SPACING: f32 = 10.0;
-
 const SIDEBAR: f32 = 560.0;
-
-/// Line between the parts of the status bar, and between a message and the
-/// hint of the key that answers it
-const LINE: &str = " | ";
-
-/// Returns `told` followed by the hint of the key of `action`, which
-/// answers it, when `keymap` binds the action to a key
-pub fn answered(told: String, keymap: &Keymap, action: Action) -> String {
-    match keymap.hint(action, action.name()) {
-        Some(hint) => format!("{told}{LINE}{hint}"),
-        None => told,
-    }
-}
 
 /// Layers that come and go lie over those that stay, since iced matches the
 /// state of each widget to the widget in the same place, and leaves a missing
@@ -110,7 +71,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
             responsive(move |size| {
                 let sidebar = sidebar::width(size.width);
                 row![
-                    container(if app.outputs_shown {
+                    container(if app.navigation.outputs_shown() {
                         outputs::view(app)
                     } else {
                         cue_table::view(app)
@@ -133,10 +94,10 @@ pub fn view(app: &App) -> Element<'_, Message> {
     ];
     stack![
         widget::window(stack![
-            hide(window, app.help),
-            app.help.then(|| help::view(app))
+            hide(window, app.typing.help()),
+            app.typing.help().then(|| help::view(app))
         ]),
-        app.hints.as_ref().map(|hints| hint::layer(hints.labels()))
+        app.typing.hints().map(|hints| hint::layer(hints.labels()))
     ]
     .into()
 }
@@ -183,14 +144,4 @@ fn widest<S: AsRef<str>>(texts: impl IntoIterator<Item = S>) -> usize {
         .map(|text| text.as_ref().width())
         .max()
         .unwrap_or(0)
-}
-
-pub(super) fn warnings(app: &App) -> usize {
-    app.workspace.problems().count()
-        + app.workspace.stranded().count()
-        + app.workspace.unlit_cues().count()
-        + faults::warnings(app).len()
-        + app.problems.listed()
-        + usize::from(app.stage.missing(&app.workspace))
-        + app.config.problems.len()
 }

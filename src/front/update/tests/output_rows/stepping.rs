@@ -33,7 +33,7 @@ fn first_and_last_with_counts_select_an_output_as_a_jump_that_back_returns_from(
     let last = after(outputs(), [Message::Row(usize::MAX)]);
     cue_list_kept(&last);
     let back = after(last, [Message::Back(1)]);
-    assert!(back.outputs_shown);
+    assert!(back.navigation.outputs_shown());
     assert_eq!(at(&back), 1);
 }
 

@@ -83,8 +83,15 @@ pub(super) fn view(app: &App, window: Size) -> Element<'_, Message> {
         .extend(
             Tab::VARIANTS
                 .iter()
-                .filter(|_| !app.outputs_shown)
-                .map(|&tab| radio(tab.to_string(), tab, Some(app.tab), Message::Tab)),
+                .filter(|_| !app.navigation.outputs_shown())
+                .map(|&tab| {
+                    radio(
+                        tab.to_string(),
+                        tab,
+                        Some(app.navigation.tab()),
+                        Message::Tab,
+                    )
+                }),
         )
         .spacing(SPACING);
     keep_keys(
@@ -103,8 +110,13 @@ pub(super) fn view(app: &App, window: Size) -> Element<'_, Message> {
 /// that of the selected output while the outputs show, and otherwise that of
 /// the tab
 fn body(app: &App, columns: usize) -> Element<'_, Message> {
-    match (app.tab, app.selected.and_then(|id| app.workspace.cue(id))) {
-        _ if app.outputs_shown => output::view(app),
+    match (
+        app.navigation.tab(),
+        app.navigation
+            .selected()
+            .and_then(|id| app.workspace.cue(id)),
+    ) {
+        _ if app.navigation.outputs_shown() => output::view(app),
         (Tab::Patch, _) => light::patch(app),
         (Tab::Basics, Some(cue)) => inspected(
             app,

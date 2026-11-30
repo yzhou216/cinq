@@ -5,7 +5,7 @@
 use super::{choices, chosen, default_label, named};
 use crate::{
     back::Device,
-    front::{App, config::Config},
+    front::{App, app::Devices, config::Config},
 };
 
 fn device(id: &str, name: &str) -> (String, String) {
@@ -74,7 +74,10 @@ fn output_chooses_its_device_by_id_or_else_by_its_only_name() {
 #[test]
 fn the_default_option_of_an_output_names_the_device_that_the_sidebar_chooses() {
     let app = |chosen: Option<&str>| App {
-        audio_devices: vec![device("alsa:pipewire", "PipeWire Sound Server")],
+        devices: Devices::default().with_listing(
+            0,
+            Ok(vec![device("alsa:pipewire", "PipeWire Sound Server")]),
+        ),
         config: Config::default().with_audio_device(chosen.map(str::to_owned)),
         ..App::default()
     };

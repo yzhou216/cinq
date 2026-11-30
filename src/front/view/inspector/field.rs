@@ -203,7 +203,7 @@ fn shown<'a>(value: &str) -> Element<'a, Message> {
 /// Returns the path that the File field of `cue` shows: what was typed into
 /// it while the typing waits for the field to be left, or else the file
 fn typed_file(app: &App, cue: &Cue) -> String {
-    match &app.typed {
+    match app.typing.typed() {
         Some((Setting::File(typed), text)) if *typed == cue.id => text.clone(),
         _ => cue.file.clone(),
     }

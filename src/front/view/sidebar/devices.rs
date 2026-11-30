@@ -28,7 +28,7 @@ pub(super) fn missing(app: &App) -> bool {
 }
 
 pub(super) fn view(app: &App) -> Element<'_, Message> {
-    let options = choices(&app.audio_devices, "System default");
+    let options = choices(app.devices.listed(), "System default");
     let chosen = app.config.sound.device.as_deref();
     let selected = options
         .iter()
@@ -51,7 +51,7 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
     // Outputs on the default device play on the device that this list
     // chooses, which the Device list of an output tells in blue while its
     // highlight rests on the default
-    .lit(app.keyboard.menu && app.keyboard.default_highlighted);
+    .lit(app.typing.keyboard().menu && app.typing.keyboard().default_highlighted);
     keep_keys(
         list.placeholder_color(lost.then_some(theme::PALETTE.warning)),
         keymap,

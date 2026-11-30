@@ -12,7 +12,7 @@ use iced::Task;
 use super::{Read, Show, chooser, named, open};
 use crate::{
     back::{Command, Workspace},
-    front::{App, History, Message, Notices, Problems, keymap::Action, view::answered},
+    front::{App, History, Message, Notices, Problems, keymap::Action, texts::answered},
 };
 
 impl App {
@@ -86,7 +86,7 @@ impl App {
             },
             problems: self.problems.without_files(),
             // Labels stand for the places of the show that goes
-            hints: None,
+            typing: self.typing.with_hints(None),
             // Reading for the show that goes may never end, and holds back
             // the files of this one while it is out
             loading: false,
@@ -137,14 +137,13 @@ impl App {
             notices: self.notices.with_told(told),
             // Cue and output identities restart from one in each show
             history: History::default(),
-            scroll: None,
-            output: None,
+            navigation: self.navigation.with_scroll(None).with_output(None),
             ..self
         }
         .switched_to(0)
         .without_search();
         // Outputs that stay in view select the first of the new show
-        if opened.outputs_shown {
+        if opened.navigation.outputs_shown() {
             opened.showing_outputs()
         } else {
             opened

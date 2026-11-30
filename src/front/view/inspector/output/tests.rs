@@ -7,6 +7,7 @@ use crate::{
     back::{Command, Device, Fault, OutputEdit, OutputId},
     front::{
         App, Problems,
+        app::Devices,
         config::Config,
         fixtures::{main_of, two_outputs},
     },
@@ -38,10 +39,13 @@ fn a_device_that_is_not_there_gets_help_and_one_that_is_gets_none() {
 #[test]
 fn a_missing_default_device_keeps_its_name_and_points_to_the_sidebar() {
     let missing = |device: &str| App {
-        audio_devices: vec![(
-            "alsa:pipewire".to_owned(),
-            "PipeWire Sound Server".to_owned(),
-        )],
+        devices: Devices::default().with_listing(
+            0,
+            Ok(vec![(
+                "alsa:pipewire".to_owned(),
+                "PipeWire Sound Server".to_owned(),
+            )]),
+        ),
         config: Config::default().with_audio_device(Some(device.to_owned())),
         ..failing(Fault::Missing("not found".to_owned()))
     };

@@ -22,7 +22,7 @@ use crate::{
     front::{
         App, Caret, Focus, Message, Tab,
         keymap::{Action, KeyPress, Press},
-        view,
+        layout,
     },
 };
 
@@ -42,7 +42,7 @@ impl App {
     pub(in crate::front) fn refusal(&self, action: Action) -> Option<&'static str> {
         let locked = action.changes_the_show()
             && !matches!(action, Action::Copy | Action::Undo | Action::Redo);
-        match (self.help, self.stage.has_keyboard()) {
+        match (self.typing.help(), self.stage.has_keyboard()) {
             (_, true) if action.stays_in_main_window() => Some(if action.changes_the_show() {
                 "Click the main window to edit"
             } else {
@@ -57,10 +57,10 @@ impl App {
     /// it first, then the key bindings parse it, and the operator or action
     /// that it completes, if any, acts
     pub(super) fn typed(self, press: Press, repeat: bool) -> (Self, Task<Message>) {
-        if self.hints.is_some() {
+        if self.typing.hints().is_some() {
             return self.hint_typed(press, repeat);
         }
-        let outcome = self.config.keymap.parse(&self.keys, press);
+        let outcome = self.config.keymap.parse(self.typing.keys(), press);
         let across = outcome.across();
         let action = outcome.action;
         // An operator over a motion drops the notices once it finds rows to act on
@@ -76,7 +76,7 @@ impl App {
     /// mark too, unless the action only moves.
     fn parsed(self, pending: Vec<Press>, action: Option<(Action, Option<usize>)>) -> Self {
         Self {
-            keys: pending,
+            typing: self.typing.with_keys(pending),
             notices: self.notices.after_key(action.map(|(action, _)| action)),
             ..self
         }
@@ -100,7 +100,7 @@ impl App {
                 },
                 Task::none(),
             ),
-            Some((action, count)) if self.help => self.help_keyed(action, count, repeat),
+            Some((action, count)) if self.typing.help() => self.help_keyed(action, count, repeat),
             Some((action, count)) => self.keyed(action, count),
             None => (self, Task::none()),
         }
@@ -111,7 +111,7 @@ impl App {
     fn keyed(self, action: Action, count: Option<usize>) -> (Self, Task<Message>) {
         // The list that held the keyboard would swallow the letters
         // of a label, and the key of a new cue would find it there again
-        let leaves = self.keyboard.held.any && action.leaves_lists();
+        let leaves = self.typing.keyboard().held.any && action.leaves_lists();
         let (app, task) = self.handled(action.message(count));
         (app, if leaves { unfocus().chain(task) } else { task })
     }
@@ -145,17 +145,19 @@ impl App {
                 (self, Task::none())
             }
             Focus::Name(caret)
-                if self.outputs_shown && self.editable() && self.output.is_some() =>
+                if self.navigation.outputs_shown()
+                    && self.editable()
+                    && self.navigation.output().is_some() =>
             {
-                (self, in_field(view::OUTPUT_NAME, caret))
+                (self, in_field(layout::OUTPUT_NAME, caret))
             }
-            Focus::Name(_) if self.outputs_shown => (self, Task::none()),
-            Focus::Name(caret) if self.editable() && self.selected.is_some() => (
+            Focus::Name(_) if self.navigation.outputs_shown() => (self, Task::none()),
+            Focus::Name(caret) if self.editable() && self.navigation.selected().is_some() => (
                 Self {
-                    tab: Tab::Basics,
+                    navigation: self.navigation.with_tab(Tab::Basics),
                     ..self
                 },
-                in_field(view::NAME, caret),
+                in_field(layout::NAME, caret),
             ),
             Focus::Name(_) => (self, Task::none()),
             Focus::Next => (self.without_search(), reached(move_focus(false))),

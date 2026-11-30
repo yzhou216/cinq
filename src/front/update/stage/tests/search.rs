@@ -7,7 +7,13 @@ use super::{focusing, opened};
 #[test]
 fn search_line_takes_no_keyboard_while_the_stage_window_has_it() {
     let (staged, searching) = focusing(opened(), true).searching(false);
-    assert_eq!((staged.search.is_none(), searching.units()), (true, 0));
+    assert_eq!(
+        (staged.typing.search().is_none(), searching.units()),
+        (true, 0)
+    );
     let (back, searching) = focusing(staged, false).searching(false);
-    assert_eq!((back.search.is_some(), searching.units()), (true, 1));
+    assert_eq!(
+        (back.typing.search().is_some(), searching.units()),
+        (true, 1)
+    );
 }

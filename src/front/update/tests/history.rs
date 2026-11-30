@@ -17,9 +17,8 @@ pub(super) fn jumped() -> App {
     after(show(cue(5)), [Message::SwitchList(1)])
 }
 
-/// Returns the list and the selection, the place that the operator sees
 pub(super) fn place(app: &App) -> (usize, Option<CueId>) {
-    (app.list, app.selected)
+    (app.navigation.list(), app.navigation.selected())
 }
 
 #[test]
@@ -162,9 +161,10 @@ fn a_place_follows_its_cue_as_it_moves() {
 
 #[test]
 fn a_list_without_a_selected_cue_is_a_place_by_its_index() {
+    let app = show(None);
     let app = App {
-        selected: None,
-        ..show(None)
+        navigation: app.navigation.with_selected(None),
+        ..app
     };
     let app = after(
         app,
@@ -188,7 +188,7 @@ fn the_way_out_of_the_outputs_goes_to_the_list_that_showed_where_no_jump_left_on
     let opened = show(cue(5));
     assert_eq!(opened.back_to(), None);
     let outputs = App {
-        outputs_shown: true,
+        navigation: opened.navigation.with_outputs_shown(true),
         ..opened
     };
     assert_eq!(outputs.back_to(), Some(Spot::List(0)));

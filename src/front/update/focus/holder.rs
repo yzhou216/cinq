@@ -20,7 +20,7 @@ use iced::{
     },
 };
 
-use crate::front::{Message, app::Held, view};
+use crate::front::{Message, app::Held, layout};
 
 /// Asks the widgets which of them has the keyboard, and tells
 /// [`Message::Held`] the answer.  Chain it after a task that may move the
@@ -53,10 +53,10 @@ impl Operation<Held> for Holding {
         let named = |field: &'static str| focused && id == Some(&Id::new(field));
         self.held = Held {
             any: self.held.any || focused,
-            file: self.held.file || named(view::FILE),
-            check: self.held.check || named(view::CHECK),
-            button: self.held.button || named(view::BUTTON),
-            address: self.held.address || named(view::ADDRESS),
+            file: self.held.file || named(layout::FILE),
+            check: self.held.check || named(layout::CHECK),
+            button: self.held.button || named(layout::BUTTON),
+            address: self.held.address || named(layout::ADDRESS),
             text: self.held.text || (focused && self.text),
         };
         self.text = false;

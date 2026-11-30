@@ -23,7 +23,7 @@ pub(super) mod paging;
 pub(super) mod scroll;
 pub(super) mod viewing;
 
-use crate::front::{App, Spot, stepping::step, view};
+use crate::front::{App, Spot, layout, stepping::step, view};
 
 pub(in crate::front) use history::History;
 pub(in crate::front) use paging::kept::{Measured, Measures};
@@ -37,10 +37,10 @@ pub enum Rows {
 
 impl App {
     pub(super) fn rows(&self) -> Rows {
-        if self.outputs_shown {
+        if self.navigation.outputs_shown() {
             Rows::Outputs
         } else {
-            Rows::Cues(self.list)
+            Rows::Cues(self.navigation.list())
         }
     }
 
@@ -61,8 +61,8 @@ impl App {
 
     fn scrollable(&self) -> &'static str {
         match self.rows() {
-            Rows::Cues(_) => view::CUES,
-            Rows::Outputs => view::OUTPUTS,
+            Rows::Cues(_) => layout::CUES,
+            Rows::Outputs => layout::OUTPUTS,
         }
     }
 
@@ -75,13 +75,19 @@ impl App {
                 let selected = row
                     .and_then(|row| list.groups().shown().get(row).copied())
                     .map(|index| list.cues[index].id);
-                Self { selected, ..self }
+                Self {
+                    navigation: self.navigation.with_selected(selected),
+                    ..self
+                }
             }
             Rows::Outputs => {
                 let output = row
                     .and_then(|row| self.workspace.outputs().get(row))
                     .map(|output| output.id);
-                Self { output, ..self }
+                Self {
+                    navigation: self.navigation.with_output(output),
+                    ..self
+                }
             }
         }
     }
@@ -132,7 +138,10 @@ impl App {
                 let selected = position
                     .and_then(|index| self.current().cues.get(index))
                     .map(|cue| cue.id);
-                Self { selected, ..self }
+                Self {
+                    navigation: self.navigation.with_selected(selected),
+                    ..self
+                }
             }
             Rows::Outputs => self.selecting(position),
         }
@@ -145,11 +154,12 @@ impl App {
         match self.rows() {
             Rows::Cues(_) => {
                 let groups = self.current().groups();
+                let patched = self.workspace.patched_ids();
                 groups
                     .list()
                     .cues
                     .iter()
-                    .map(|cue| view::cue_texts(&self.workspace, &groups, cue))
+                    .map(|cue| view::cue_texts(&self.workspace, &groups, &patched, cue))
                     .collect()
             }
             Rows::Outputs => self

@@ -26,7 +26,7 @@ const ONE_LINE: f32 = 84.0;
 
 pub(super) fn view(app: &App, window: f32) -> Element<'_, Message> {
     keep_keys(
-        if app.outputs_shown {
+        if app.navigation.outputs_shown() {
             outputs(app, window)
         } else {
             cues(app, window)
@@ -48,7 +48,7 @@ fn outputs(app: &App, window: f32) -> Element<'_, Message> {
                 .into(),
             button("Delete output")
                 .on_press_maybe(
-                    (app.editable() && several && app.output.is_some())
+                    (app.editable() && several && app.navigation.output().is_some())
                         .then_some(Message::Delete(1)),
                 )
                 .into(),
@@ -60,7 +60,7 @@ fn outputs(app: &App, window: f32) -> Element<'_, Message> {
 fn cues(app: &App, window: f32) -> Element<'_, Message> {
     let selected_here = app.selected_here().is_some();
     // Selected cue on standby already leaves nothing to put there
-    let movable = selected_here && app.current().standby != app.selected;
+    let movable = selected_here && app.current().standby != app.navigation.selected();
     let new_cue = row![
         // Names the list for a newcomer, who took it for the kind of the
         // selected cue, which it only sets for the cue that Add cue makes

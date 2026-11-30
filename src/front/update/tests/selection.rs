@@ -11,11 +11,12 @@ use crate::{
 #[test]
 fn deleting_selects_the_cue_after_or_else_the_one_before() {
     let deleting = |list: usize, selected: u32, count: usize| {
+        let app = show(Some(CueId(selected)));
         let app = App {
-            list,
-            ..show(Some(CueId(selected)))
+            navigation: app.navigation.with_list(list),
+            ..app
         };
-        app.handled(Message::Delete(count)).0.selected
+        app.handled(Message::Delete(count)).0.navigation.selected()
     };
     assert_eq!(deleting(0, 4, 2), Some(CueId(6)));
     assert_eq!(deleting(0, 11, 5), Some(CueId(10)));
@@ -29,7 +30,7 @@ fn undoing_an_addition_or_a_paste_selects_the_cue_that_was_selected_when_it_was_
             .into_iter()
             .chain(messages)
             .fold(show(Some(CueId(4))), |app, message| app.handled(message).0);
-        app.selected
+        app.navigation.selected()
     };
     let undo = |message| selected_after(vec![message, Message::Undo(1)]);
     // Below and above, as `o u`, `O u`, `p u`, and `P u` of Vim end
@@ -57,7 +58,7 @@ fn redoing_a_counted_addition_puts_all_its_cues_back_with_the_first_selected() {
     let (added, _) = show(Some(CueId(4))).handled(Message::Add(Place::After, 3));
     let (redone, _) = added.handled(Message::Undo(1)).0.handled(Message::Redo(1));
     assert_eq!(redone.workspace.lists()[0].cues.len(), 15);
-    assert_eq!(redone.selected, Some(CueId(22)));
+    assert_eq!(redone.navigation.selected(), Some(CueId(22)));
 }
 
 #[test]
@@ -71,7 +72,13 @@ fn standby_selected_without_a_selected_cue_leaves_standby_alone() {
 
 #[test]
 fn selection_on_standby_moves_on_with_it_and_stays_elsewhere() {
-    let going = |selected| show(Some(CueId(selected))).handled(Message::Go).0.selected;
+    let going = |selected| {
+        show(Some(CueId(selected)))
+            .handled(Message::Go)
+            .0
+            .navigation
+            .selected()
+    };
     assert_eq!(going(1), Some(CueId(2)));
     assert_eq!(going(5), Some(CueId(5)));
 }
@@ -84,7 +91,7 @@ fn undo_and_redo_of_a_standby_move_select_the_cue_that_standby_is_on() {
         .handled(Message::Select(CueId(9)))
         .0;
     let undone = moved.handled(Message::Undo(1)).0;
-    assert_eq!(undone.selected, Some(CueId(1)));
+    assert_eq!(undone.navigation.selected(), Some(CueId(1)));
     let redone = undone.handled(Message::Redo(1)).0;
-    assert_eq!(redone.selected, Some(CueId(4)));
+    assert_eq!(redone.navigation.selected(), Some(CueId(4)));
 }

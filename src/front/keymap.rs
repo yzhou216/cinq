@@ -13,7 +13,10 @@ mod tests;
 mod typing;
 pub(super) mod vi;
 
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    sync::{Arc, LazyLock},
+};
 
 use itertools::Itertools;
 use strum::VariantArray;
@@ -28,19 +31,26 @@ pub use press::{KeyPress, Press, shown, written};
 #[derive(Debug, Clone)]
 pub struct Keymap {
     name: String,
-    bindings: HashMap<Action, Vec<Vec<Press>>>,
+    /// Shared, so that cloning a keymap copies no bindings
+    bindings: Arc<HashMap<Action, Vec<Vec<Press>>>>,
 }
+
+/// Vi keymap, parsed once, since a default is built whenever the state of
+/// the interface is taken out of its place for an update
+static VI: LazyLock<Keymap> = LazyLock::new(|| {
+    let bindings = Action::VARIANTS.iter().map(|&action| {
+        let keys = vi::keys(action).iter();
+        (action, keys.filter_map(|keys| binding(keys).ok()).collect())
+    });
+    Keymap {
+        name: vi::NAME.to_owned(),
+        bindings: Arc::new(bindings.collect()),
+    }
+});
 
 impl Default for Keymap {
     fn default() -> Self {
-        let bindings = Action::VARIANTS.iter().map(|&action| {
-            let keys = vi::keys(action).iter();
-            (action, keys.filter_map(|keys| binding(keys).ok()).collect())
-        });
-        Self {
-            name: vi::NAME.to_owned(),
-            bindings: bindings.collect(),
-        }
+        VI.clone()
     }
 }
 
@@ -48,7 +58,7 @@ impl Keymap {
     pub(super) fn empty(name: &str) -> Self {
         Self {
             name: name.to_owned(),
-            bindings: HashMap::new(),
+            bindings: Arc::default(),
         }
     }
 
@@ -61,8 +71,14 @@ impl Keymap {
 
     pub(super) fn with(self, action: Action, keys: Vec<Vec<Press>>) -> Self {
         // Pair chained last wins over the keys that the action had
-        let bindings = self.bindings.into_iter().chain([(action, keys)]).collect();
-        Self { bindings, ..self }
+        let bindings = Arc::unwrap_or_clone(self.bindings)
+            .into_iter()
+            .chain([(action, keys)])
+            .collect();
+        Self {
+            bindings: Arc::new(bindings),
+            ..self
+        }
     }
 
     pub fn name(&self) -> &str {
@@ -81,6 +97,17 @@ impl Keymap {
 
     pub fn hint(&self, action: Action, label: &str) -> Option<String> {
         self.key(action).map(|keys| format!("{keys}: {label}"))
+    }
+
+    /// Writes the hint of the first binding of an action that is one key
+    /// press and no bare character, for the modes that read one press at a
+    /// time and a bare character as a letter of their own, so that they
+    /// never act on a chord or on a key like that
+    pub fn hint_not_letter(&self, action: Action, label: &str) -> Option<String> {
+        self.keys(action)
+            .iter()
+            .find(|keys| matches!(keys.as_slice(), [only] if only.letter().is_none()))
+            .map(|keys| format!("{}: {label}", shown(keys)))
     }
 
     pub fn listed(&self, action: Action) -> String {

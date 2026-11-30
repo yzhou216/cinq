@@ -43,7 +43,10 @@ fn listed() -> App {
 }
 
 fn found(text: &str) -> Option<u32> {
-    searched(listed(), text).selected.map(|id| id.0)
+    searched(listed(), text)
+        .navigation
+        .selected()
+        .map(|id| id.0)
 }
 
 #[test]

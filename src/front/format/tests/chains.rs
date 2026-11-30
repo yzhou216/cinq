@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the text for the chain that the next GO fires
-
 use super::*;
 
 #[test]

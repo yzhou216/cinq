@@ -17,7 +17,7 @@ impl App {
             Message::InspectOutput(output) => self
                 .jumping(|app| {
                     Self {
-                        output: Some(output),
+                        navigation: app.navigation.with_output(Some(output)),
                         ..app
                     }
                     .showing_outputs()

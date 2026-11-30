@@ -19,7 +19,7 @@ use std::{
     time::Duration,
 };
 
-use iced::futures::{Stream, channel::mpsc};
+use futures::{Stream, channel::mpsc};
 use itertools::Itertools;
 
 use crate::{
@@ -94,7 +94,7 @@ pub(super) fn following(
     let (sender, receiver) = mpsc::unbounded();
     thread::spawn(move || {
         while !sender.is_closed() {
-            let differs = survive::survived("file watch", || files.iter().any(&changed));
+            let differs = survive::survived("media file watch", || files.iter().any(&changed));
             if differs.unwrap_or(false) && sender.unbounded_send(()).is_err() {
                 return;
             }
@@ -146,7 +146,7 @@ pub(super) fn looked(
         .name("file look".to_owned())
         .spawn(move || {
             let _claim = claim;
-            let differs = survive::survived("file watch", || look(&file)).unwrap_or(false);
+            let differs = survive::survived("media file watch", || look(&file)).unwrap_or(false);
             // Receiver has gone once the wait is over
             let _ = sender.send(differs);
         })

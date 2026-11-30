@@ -10,18 +10,16 @@ fn the_help_key_is_hinted_only_where_it_acts() {
     assert!(told(opened(false, false)));
     assert!(!told(held(Keymap::default(), true)));
     assert!(!told(held(Keymap::default(), false)));
-    assert!(told(App {
-        keyboard: holding(true).with_menu(true),
-        ..opened(true, false)
-    }));
-    assert!(told(App {
-        keyboard: Keyboard::default().with_held(Held {
+    assert!(told(opened(true, false).typing_changed(|typing| {
+        typing.with_keyboard(holding(true).with_menu(true))
+    })));
+    assert!(told(opened(false, true).typing_changed(|typing| {
+        typing.with_keyboard(Keyboard::default().with_held(Held {
             any: true,
             text: true,
             ..Held::default()
-        }),
-        ..opened(false, true)
-    }));
+        }))
+    })));
 }
 
 #[test]
@@ -67,10 +65,7 @@ fn enter_is_not_hinted_to_leave_the_empty_file_field_where_it_chooses_a_file() {
 #[test]
 fn the_key_of_the_next_tab_is_hinted_late_while_no_field_has_the_keyboard() {
     let hints = |held| {
-        hinted(&App {
-            keyboard: holding(held),
-            ..opened(false, false)
-        })
+        hinted(&opened(false, false).typing_changed(|typing| typing.with_keyboard(holding(held))))
     };
     assert_eq!(
         hints(false)

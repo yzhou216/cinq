@@ -211,7 +211,7 @@ fn sender_with_nothing_to_send_sleeps_until_the_patch_changes() {
 #[test]
 fn a_round_that_panics_costs_that_round_and_not_the_thread() {
     let (sender, levels) = mpsc::channel();
-    let (reporter, mut reports) = iced::futures::channel::mpsc::unbounded();
+    let (reporter, mut reports) = futures::channel::mpsc::unbounded();
     let reads = Cell::new(0);
     let sending = thread::spawn(move || {
         let read = || {

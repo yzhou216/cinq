@@ -6,16 +6,18 @@
 
 pub(super) mod states;
 
+use std::collections::HashSet;
+
 use itertools::Itertools;
 use strum::{IntoStaticStr, VariantArray};
 use unicode_width::UnicodeWidthStr;
 
 use super::{RADIO, STATE_ROOM, TARGET_MOST};
 use crate::{
-    back::{Cue, Groups, Workspace, one_line},
+    back::{Cue, Groups, InstrumentId, Workspace, one_line},
     front::view::{char_width, format, widest},
 };
-pub(super) use states::{Look, counted, shown_lines};
+pub(super) use states::{Line, Look, counted, shown_lines};
 
 #[derive(Clone, Copy, PartialEq, Eq, VariantArray, IntoStaticStr)]
 pub(super) enum Column {
@@ -49,7 +51,16 @@ impl Column {
         self.into()
     }
 
-    pub(super) fn text(self, workspace: &Workspace, groups: &Groups, cue: &Cue) -> String {
+    /// Returns the text of `cue` in the column, where `patched` is the set of
+    /// the instruments of the patch that the State column checks light cues
+    /// against.
+    pub(super) fn text(
+        self,
+        workspace: &Workspace,
+        groups: &Groups,
+        patched: &HashSet<InstrumentId>,
+        cue: &Cue,
+    ) -> String {
         match self {
             Column::Number => cue.number.clone(),
             Column::Type => cue.kind.to_string(),
@@ -63,7 +74,9 @@ impl Column {
             Column::Then => format::advance(cue.advance).to_owned(),
             Column::State => {
                 // Column has a fixed width, so that no output failing changes it
-                let look = Look::default().with_next(groups.list().standby == Some(cue.id));
+                let look = Look::default()
+                    .with_next(groups.list().standby == Some(cue.id))
+                    .with_patched(patched);
                 shown_lines(workspace, groups, cue, look)
                     .into_iter()
                     .map(|(line, _)| line)
@@ -75,29 +88,44 @@ impl Column {
     /// Returns whether the list shows the column at all, which a yielding
     /// column that holds no text in any row does not, as it tells nothing.
     /// A list with no cue keeps them all, so that its header names them.
-    pub(super) fn shown(self, workspace: &Workspace, groups: &Groups) -> bool {
+    pub(super) fn shown(
+        self,
+        workspace: &Workspace,
+        groups: &Groups,
+        patched: &HashSet<InstrumentId>,
+    ) -> bool {
         let cues = &groups.list().cues;
         !Self::YIELDING.contains(&self)
             || cues.is_empty()
             || cues
                 .iter()
-                .any(|cue| !self.text(workspace, groups, cue).is_empty())
+                .any(|cue| !self.text(workspace, groups, patched, cue).is_empty())
     }
 
     /// Returns the columns of the font that the longest text of the column
     /// takes, its title included
-    pub(super) fn widest(self, workspace: &Workspace, groups: &Groups) -> usize {
+    pub(super) fn widest(
+        self,
+        workspace: &Workspace,
+        groups: &Groups,
+        patched: &HashSet<InstrumentId>,
+    ) -> usize {
         groups
             .list()
             .cues
             .iter()
-            .map(|cue| widest(self.text(workspace, groups, cue).lines()))
+            .map(|cue| widest(self.text(workspace, groups, patched, cue).lines()))
             .fold(self.title().width(), usize::max)
     }
 
     /// Returns none for the name, which takes the room left
-    pub(super) fn width(self, workspace: &Workspace, groups: &Groups) -> Option<f32> {
-        let widest = || self.widest(workspace, groups);
+    pub(super) fn width(
+        self,
+        workspace: &Workspace,
+        groups: &Groups,
+        patched: &HashSet<InstrumentId>,
+    ) -> Option<f32> {
+        let widest = || self.widest(workspace, groups, patched);
         let width = |columns: usize| columns as f32 * char_width();
         match self {
             Column::Name => None,

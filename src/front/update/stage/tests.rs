@@ -149,9 +149,10 @@ fn stage_draws_with_and_without_pictures() {
 
 #[test]
 fn stage_window_changing_size_leaves_the_cue_list_as_it_is() {
+    let open = opened();
     let open = App {
-        selected: Some(CueId(1)),
-        ..opened()
+        navigation: open.navigation.with_selected(Some(CueId(1))),
+        ..open
     };
     let stage = stage_of(&open);
     let main = open.main.expect("the main window opens");

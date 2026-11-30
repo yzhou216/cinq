@@ -9,7 +9,7 @@ use iced::{
     widget::operation::{self, AbsoluteOffset, RelativeOffset},
 };
 
-use crate::front::{App, Message, keymap::Action, view};
+use crate::front::{App, Message, keymap::Action, layout};
 
 impl App {
     /// Applies the key of `action` while the help page shows.  The keys that
@@ -32,12 +32,15 @@ impl App {
                 let lines = count.map_or(1.0, |count| count as f32);
                 let offset = AbsoluteOffset {
                     x: 0.0,
-                    y: down * lines * view::line_height(),
+                    y: down * lines * layout::line_height(),
                 };
-                (self, operation::scroll_by(view::HELP, offset))
+                (self, operation::scroll_by(layout::HELP, offset))
             }
-            Action::First => (self, operation::snap_to(view::HELP, RelativeOffset::START)),
-            Action::Last => (self, operation::snap_to(view::HELP, RelativeOffset::END)),
+            Action::First => (
+                self,
+                operation::snap_to(layout::HELP, RelativeOffset::START),
+            ),
+            Action::Last => (self, operation::snap_to(layout::HELP, RelativeOffset::END)),
             // The page has no focus for links, so that its keys reach the
             // tutorial, which a held key would open again on every repeat
             Action::Standby if repeat => (self, Task::none()),
