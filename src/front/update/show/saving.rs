@@ -11,8 +11,9 @@ use std::{
 
 use iced::Task;
 
-use super::{EXTENSION, Saved, Show, chooser, file::write, named, with_extension};
+use super::{EXTENSION, Saved, Show, chooser, named, with_extension};
 use crate::{
+    atomic::write,
     front::{App, Message, Problems, update::on_own_thread},
     warn,
 };

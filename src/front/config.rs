@@ -36,10 +36,11 @@ use std::{
     io::{self, Write},
     net::SocketAddr,
     path::{self, Path, PathBuf},
+    sync::{Mutex, MutexGuard},
 };
 
 use super::keymap::Keymap;
-use crate::{back::READY_AHEAD, front::files::read};
+use crate::{back::READY_AHEAD, front::files::read, lock::lock};
 pub use edit::keep_audio_device;
 pub(super) use parse::parse;
 pub use problem::Problem;
@@ -124,6 +125,25 @@ pub fn file(directory: Option<&Path>) -> Option<PathBuf> {
         .map(|directory| path::absolute(directory).unwrap_or_else(|_| directory.to_owned()))
         .or_else(|| dirs::config_dir().map(|directory| directory.join("cinq")))
         .map(|directory| directory.join("config.toml"))
+}
+
+/// Held while a thread reads config.toml to change it and writes it back, so
+/// that two threads cannot each write over what the other changed
+static REWRITING: Mutex<()> = Mutex::new(());
+
+fn rewriting() -> MutexGuard<'static, ()> {
+    lock(&REWRITING)
+}
+
+/// Writes config.toml through `atomic::write`, which replaces a file that
+/// cannot be written, so that a file the operator made read-only is refused
+/// as a plain write would refuse it.  The temporary file needs the directory,
+/// so a file in a directory that cinq cannot write stays as it is.
+fn write(file: &Path, text: &str) -> io::Result<()> {
+    if fs::metadata(file).is_ok_and(|metadata| metadata.permissions().readonly()) {
+        File::options().write(true).open(file)?;
+    }
+    crate::atomic::write(file, text, false)
 }
 
 const MADE: &str = "# Settings of cinq, which the manual page cinq(5) describes\n";

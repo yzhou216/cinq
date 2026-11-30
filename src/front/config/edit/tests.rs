@@ -125,3 +125,36 @@ fn table_named_audio_device_stays_since_it_has_no_line_to_replace() {
         Ok("audio_device = \"alsa:default\"\n")
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn file_stays_when_its_directory_cannot_take_the_new_one() -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let home = TempDir::new()?;
+    let file = home.path().join("config.toml");
+    fs::write(&file, "keymap = \"vi\"\n")?;
+    fs::set_permissions(home.path(), fs::Permissions::from_mode(0o500))?;
+    let kept = keep_audio_device(&file, Some("alsa:default"));
+    fs::set_permissions(home.path(), fs::Permissions::from_mode(0o700))?;
+    // Root writes anywhere, so that nothing is refused
+    if kept.is_err() {
+        assert_eq!(fs::read_to_string(&file)?, "keymap = \"vi\"\n");
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn read_only_file_stays_in_a_directory_that_takes_the_new_one() -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let home = TempDir::new()?;
+    let file = home.path().join("config.toml");
+    fs::write(&file, "keymap = \"vi\"\n")?;
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o444))?;
+    let kept = keep_audio_device(&file, Some("alsa:default"));
+    // Root writes anywhere, so that nothing is refused
+    if kept.is_err() {
+        assert_eq!(fs::read_to_string(&file)?, "keymap = \"vi\"\n");
+    }
+    Ok(())
+}

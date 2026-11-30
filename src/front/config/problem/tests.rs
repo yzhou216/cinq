@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use miette::{GraphicalReportHandler, GraphicalTheme};
 
-use crate::front::config::{Config, Source, parse};
+use crate::front::config::{Config, Problem, Source, parse};
 
 fn read(text: &str) -> Config {
     let (keymap, sound, osc_listen, problems) = parse(text);
@@ -116,6 +116,25 @@ fn keymap_that_starts_from_itself_lies_where_the_loop_closes() {
 }
 
 #[test]
+fn thousands_of_chained_keymaps_with_problems_read_without_copying_them_again() {
+    let count = 20_000;
+    let keymaps: String = (0..count)
+        .map(|index| {
+            let from = if index + 1 < count {
+                format!("k{}", index + 1)
+            } else {
+                "vi".to_owned()
+            };
+            format!("[keymaps.k{index}]\nfrom = \"{from}\"\nnonesuch = [\"F5\"]\n")
+        })
+        .collect();
+    let start = std::time::Instant::now();
+    let config = read(&format!("keymap = \"k0\"\n{keymaps}"));
+    assert_eq!(config.problems.len(), count);
+    assert!(start.elapsed() < std::time::Duration::from_secs(5));
+}
+
+#[test]
 fn sidebar_lists_each_problem_after_the_line_it_lies_on() {
     let warnings = |text: &str| read(text).warnings().collect::<Vec<_>>();
     assert_eq!(
@@ -193,4 +212,20 @@ fn a_key_that_cuts_two_default_sequences_short_tells_it_once() {
         said.collect::<Vec<_>>(),
         ["config.toml: `y` acts at once as go, so `Control+y` can never be typed"]
     );
+}
+
+#[test]
+fn problem_far_along_a_line_draws_without_its_mark() {
+    // Miette pads a line to the column of a mark with a width that Rust
+    // refuses past 65535, which a file of 65536 invalid bytes, read as
+    // replacement characters, goes past
+    let drawn = draw(&read(&"\u{fffd}".repeat(65_536)));
+    assert!(drawn.contains("config.toml: is not TOML"), "{drawn}");
+    let text = format!("{}\n", "x".repeat(70_000));
+    let config = Config {
+        problems: vec![Problem::at(69_990..69_995, "is far along")],
+        text: Some(text),
+        ..Config::default()
+    };
+    assert!(draw(&config).contains("config.toml: is far along"));
 }

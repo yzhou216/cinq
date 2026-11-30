@@ -20,14 +20,17 @@ use taplo::{
 };
 use toml::de::DeTable;
 
+use crate::front::config::{rewriting, write};
+
 pub(super) fn reformat(file: &Path) {
+    let _rewriting = rewriting();
     if let Ok(text) = fs::read_to_string(file)
         && let Some(formatted) = formatted(&text)
         // Save that came in while formatting is newer than the text formatted
         && fs::read_to_string(file).is_ok_and(|now| now == text)
     {
         // File that cannot be written, as in a read-only Nix store, stays
-        let _ = fs::write(file, formatted);
+        let _ = write(file, &formatted);
     }
 }
 

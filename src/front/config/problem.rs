@@ -16,6 +16,12 @@ use miette::{LabeledSpan, MietteDiagnostic, NamedSource, Report, Severity};
 
 use super::Config;
 
+/// Most bytes into a line at which a problem is marked.  Miette pads a line to
+/// the column of the mark with a width that Rust refuses past 65535, and a
+/// tab or a wide character is up to four columns for a byte at most.  A
+/// problem farther along its line shows without a mark.
+const FAR: usize = 16_000;
+
 #[derive(Debug, Clone)]
 pub struct Problem {
     /// What is wrong, written to follow the name of the file
@@ -61,10 +67,24 @@ impl Config {
         self.problems.iter().map(move |problem| {
             let diagnostic = MietteDiagnostic::new(format!("config.toml: {}", problem.message))
                 .with_severity(Severity::Warning)
-                .with_labels(problem.span.clone().map(LabeledSpan::underline));
+                .with_labels(
+                    problem
+                        .span
+                        .clone()
+                        .filter(|span| span.start - line_start(text, span) <= FAR)
+                        .map(LabeledSpan::underline),
+                );
             Report::new(diagnostic).with_source_code(source.clone())
         })
     }
+}
+
+/// Returns the byte of `text` that the line of `span` starts at
+fn line_start(text: &str, span: &Range<usize>) -> usize {
+    text.as_bytes()
+        .get(..span.start)
+        .and_then(|before| before.iter().rposition(|&byte| byte == b'\n'))
+        .map_or(0, |newline| newline + 1)
 }
 
 /// Returns the line of `text` that `span` starts on, counted from one

@@ -165,16 +165,18 @@ fn bind<'a>(
     entries: impl IntoIterator<Item = (&'a Spanned<DeString<'a>>, &'a Spanned<DeValue<'a>>)>,
     place: &str,
 ) -> (Keymap, Vec<Problem>) {
-    entries
-        .into_iter()
-        .fold((keymap, Vec::new()), |(keymap, problems), (name, value)| {
+    entries.into_iter().fold(
+        (keymap, Vec::new()),
+        |(keymap, mut problems), (name, value)| {
             let (keymap, more) = entry(keymap, name, value);
             let more = more.into_iter().map(|problem| Problem {
                 message: format!("{place}{}", problem.message),
                 ..problem
             });
-            (keymap, problems.into_iter().chain(more).collect())
-        })
+            problems.extend(more);
+            (keymap, problems)
+        },
+    )
 }
 
 /// Returns what to say of a setting added below a table, which lands in it,

@@ -19,9 +19,10 @@ use crate::survive;
 
 use super::{
     Show,
-    file::{kept_file, remove, write},
+    file::{kept_file, remove},
     named, read,
 };
+use crate::atomic::write;
 
 /// Longest that closing the window waits for the thread of the keeper
 const CLOSING: Duration = Duration::from_secs(5);

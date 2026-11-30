@@ -24,6 +24,7 @@
 //! [`cli`] names the show to open, and can name the directory that
 //! config.toml comes from, or asks for the list of audio devices instead.
 
+mod atomic;
 mod back;
 mod cli;
 mod front;

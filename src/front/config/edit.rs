@@ -13,7 +13,7 @@ use std::{fs, ops::Range, path::Path};
 
 use toml::{Value, de::DeTable};
 
-use super::make;
+use super::{make, rewriting, write};
 
 const AUDIO_DEVICE: &str = "audio_device";
 
@@ -22,13 +22,14 @@ const AUDIO_DEVICE: &str = "audio_device";
 /// device
 pub fn keep_audio_device(file: &Path, device: Option<&str>) -> Result<(), String> {
     let cannot = |why: String| format!("config.toml cannot keep the audio device: {why}");
+    let _rewriting = rewriting();
     make(file).map_err(|error| cannot(error.to_string()))?;
     let text = fs::read_to_string(file).map_err(|error| cannot(error.to_string()))?;
     let changed = with_audio_device(&text, device).map_err(cannot)?;
     if changed == text {
         return Ok(());
     }
-    fs::write(file, changed).map_err(|error| cannot(error.to_string()))
+    write(file, &changed).map_err(|error| cannot(error.to_string()))
 }
 
 /// Returns `text` with `audio_device` set to `device`, or without it for

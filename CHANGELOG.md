@@ -32,6 +32,20 @@ Major changes and improvements in each release of cinq, newest first.
   that never ended kept the files of every show opened afterwards from
   loading.  Now a slow file holds back only the cues that name it, and
   opening another show starts loading its files at once.
+- cinq writes `config.toml` through a temporary file that then takes its place,
+  when it keeps the audio device or formats the file, so that a power cut or a
+  full disk leaves the file as it was, and the two changes no longer write over
+  each other.
+- A `config.toml` in a directory that cinq cannot write to stays as it is
+  when cinq keeps the audio device or formats the file, since the temporary
+  file needs that directory.
+- Watching `config.toml` no longer stalls the interface while its directory
+  lies on a drive that stops answering.
+- On Darwin, removing the directory of `config.toml` now brings back the
+  defaults.  Before, cinq never saw the removal and kept the keys of the file.
+- A `config.toml` that holds a problem more than 16000 bytes along a line, as a
+  file of one very long line can, no longer makes drawing the problems panic.
+  The problem now shows without a mark under the line.
 
 ## v0.1.8
 

@@ -64,3 +64,40 @@ fn file_nested_beyond_what_toml_reads_stays_since_taplo_would_overflow_its_stack
     assert_eq!(formatted(&arrays), None);
     assert_eq!(formatted(&tables), None);
 }
+
+#[test]
+fn keeping_the_device_while_reformatting_loses_neither() -> io::Result<()> {
+    let home = TempDir::new()?;
+    let file = home.path().join("config.toml");
+    fs::write(&file, "keymap=\"vi\"\nosc_listen=\"127.0.0.1:53000\"\n")?;
+    std::thread::scope(|scope| {
+        scope.spawn(|| (0..30).for_each(|_| reformat(&file)));
+        scope.spawn(|| {
+            (0..30).for_each(|_| {
+                crate::front::config::keep_audio_device(&file, Some("alsa:default"))
+                    .expect("the device is kept");
+            });
+        });
+    });
+    let text = fs::read_to_string(&file)?;
+    assert!(text.parse::<toml::Table>().is_ok(), "{text:?}");
+    assert!(text.contains("audio_device = \"alsa:default\""), "{text:?}");
+    assert!(text.contains("keymap = \"vi\""), "{text:?}");
+    Ok(())
+}
+
+#[cfg(unix)]
+#[test]
+fn read_only_file_stays_unformatted() -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let home = TempDir::new()?;
+    let file = home.path().join("config.toml");
+    fs::write(&file, "keymap=\"vi\"\n")?;
+    fs::set_permissions(&file, fs::Permissions::from_mode(0o444))?;
+    reformat(&file);
+    // Root writes anywhere, so that the text may change
+    if fs::OpenOptions::new().write(true).open(&file).is_err() {
+        assert_eq!(fs::read_to_string(&file)?, "keymap=\"vi\"\n");
+    }
+    Ok(())
+}

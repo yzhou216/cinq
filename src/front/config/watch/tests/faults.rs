@@ -156,9 +156,6 @@ fn a_file_that_cannot_be_read_tells_so_until_it_can() -> io::Result<()> {
     Ok(())
 }
 
-// Darwin's FSEvents did not tell of the directory coming back in the build
-// sandbox of CI, which is not yet understood, so this runs elsewhere
-#[cfg(not(target_os = "macos"))]
 #[test]
 fn keys_follow_a_directory_that_goes_and_comes_back_with_the_file() -> io::Result<()> {
     let home = TempDir::new()?;
