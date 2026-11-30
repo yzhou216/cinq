@@ -64,15 +64,22 @@ fn decoded(path: &Path) -> Result<Picture, String> {
     let orientation = decoder.orientation().map_err(reason)?;
     let mut image = DynamicImage::from_decoder(decoder).map_err(reason)?;
     image.apply_orientation(orientation);
+    Ok(laid(image))
+}
+
+/// Returns the RGBA picture of `image`, laid on black where it is not wholly
+/// opaque.  Each step consumes its buffer, so that at most the decoded image
+/// and one RGBA buffer are held, rather than a copy for each step.
+pub(super) fn laid(image: DynamicImage) -> Picture {
     let opaque = !image.color().has_alpha();
     let rgba = image.into_rgba8();
     let (width, height) = rgba.dimensions();
     let pixels = rgba.into_raw();
-    Ok(Picture {
+    Picture {
         width,
         height,
-        pixels: if opaque { pixels } else { on_black(&pixels) },
-    })
+        pixels: if opaque { pixels } else { on_black(pixels) },
+    }
 }
 
 /// Reads the header of the picture file at `path`, and returns its decoder
@@ -95,15 +102,16 @@ fn opened(path: &Path) -> Result<ImageReader<BufReader<File>>, String> {
         .map_err(unreadable)
 }
 
-fn on_black(pixels: &[u8]) -> Vec<u8> {
-    let (pixels, _) = pixels.as_chunks::<4>();
+fn on_black(mut pixels: Vec<u8>) -> Vec<u8> {
     pixels
-        .iter()
-        .flat_map(|&[red, green, blue, alpha]| {
-            let laid = |value: u8| (u16::from(value) * u16::from(alpha) / 255) as u8;
-            [laid(red), laid(green), laid(blue), u8::MAX]
-        })
-        .collect()
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .for_each(|[red, green, blue, alpha]| {
+            let laid = |value: u8| (u16::from(value) * u16::from(*alpha) / 255) as u8;
+            (*red, *green, *blue, *alpha) = (laid(*red), laid(*green), laid(*blue), u8::MAX);
+        });
+    pixels
 }
 
 fn reason(error: ImageError) -> String {

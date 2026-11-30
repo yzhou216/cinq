@@ -35,9 +35,14 @@ impl Stamp {
     /// readable with no change to its size or time, as a change of
     /// permission makes it, so that the failure must be looked at again,
     /// while one that opens and fails by its contents stays until the file
-    /// changes.
+    /// changes.  Only a regular file is opened, since opening a pipe that
+    /// nothing writes to waits without end.
     pub fn when_readable(self, path: &Path) -> Option<Self> {
-        fs::File::open(path).ok().map(|_| self)
+        fs::metadata(path)
+            .ok()
+            .filter(fs::Metadata::is_file)
+            .and_then(|_| fs::File::open(path).ok())
+            .map(|_| self)
     }
 }
 

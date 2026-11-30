@@ -25,6 +25,13 @@ use mp4_atom::{
 /// Handler of the tracks that hold sound
 const SOUND: FourCC = FourCC::new(b"soun");
 
+/// Most bytes that a moov box may hold, far above that of any real file,
+/// whose index of an hours-long video takes a few megabytes
+const LIMIT: u64 = 256 << 20;
+
+#[cfg(test)]
+mod tests;
+
 /// What cinq reads of the moov box of a file
 #[derive(Default)]
 pub(super) struct Movie {
@@ -41,6 +48,9 @@ pub(super) struct Movie {
 /// long, or returns none when the file holds none that fits in it.
 pub(super) fn read<R: Read + Seek>(file: &mut R, length: u64) -> Option<Movie> {
     let (_, body) = boxes(file, 0, length).find(|(kind, _)| *kind == Moov::KIND)?;
+    // A box past the limit is damaged or crafted, and reading it whole would
+    // allocate as much as the file holds
+    (body.end - body.start <= LIMIT).then_some(())?;
     file.seek(SeekFrom::Start(body.start)).ok()?;
     let mut bytes = Vec::new();
     file.by_ref()

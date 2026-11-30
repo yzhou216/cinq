@@ -212,11 +212,13 @@ pub(super) struct Probed {
 /// Reads how long the sound of a file plays, or why it cannot be played.
 /// This opens the file and reads its format without decoding the sound.
 pub(super) fn probe(file: &Path) -> Result<Probed, String> {
-    let data = StreamingSoundData::from_file(file).map_err(reason)?;
-    let channels = channels::of_wav(file).map_err(unreadable)?;
+    // Read first, so that no decoder of kira is made for a file that it
+    // would spin on
+    let channels = channels::of(file).map_err(unreadable)?;
     if channels.is_some_and(|count| count > 2) {
         return Err("holds more than two channels".to_owned());
     }
+    let data = StreamingSoundData::from_file(file).map_err(reason)?;
     let duration = data.duration().as_secs_f64();
     Ok(Probed {
         duration: duration as f32,

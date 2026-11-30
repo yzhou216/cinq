@@ -32,6 +32,15 @@ const NO_MATCH: Duration = Duration::from_secs(2);
 /// wait for no time at all
 const SOONEST: Duration = Duration::from_millis(1);
 
+/// Returns the wait for a picture that is due in `due` seconds, which is the
+/// soonest wait when the time is negative, not a number, or too long to
+/// count, since a timer must not take down the show
+fn until(due: f64) -> Duration {
+    Duration::try_from_secs_f64(due)
+        .unwrap_or(SOONEST)
+        .max(SOONEST)
+}
+
 impl App {
     pub(super) fn subscription(&self) -> Subscription<Message> {
         let drawing = self.unmeasured().then(|| event::listen_with(drawn));
@@ -77,7 +86,7 @@ impl App {
             .stage
             .due()
             .filter(|_| self.stage.window().is_some() && self.moving_pictures())
-            .map(|due| Duration::from_secs_f64(due).max(SOONEST));
+            .map(until);
         chain!(tick, picture)
             .min()
             .map(|wait| pace::after(self.last_tick, wait, self.paced_windows()).map(Message::Tick))

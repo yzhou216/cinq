@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod ahead;
+mod channels;
+mod containers;
 mod cutting;
 mod devamping;
 mod device;

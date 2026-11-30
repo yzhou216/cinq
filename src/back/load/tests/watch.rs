@@ -2,10 +2,13 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the watch over the files that cues have read, which wakes the
-//! interface only for a file that is not as its cue saw it
-
-use std::{fs, time::Duration};
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::PathBuf,
+    sync::{Mutex, mpsc},
+    time::{Duration, Instant},
+};
 
 use iced::futures::{FutureExt, StreamExt};
 
@@ -14,7 +17,10 @@ use crate::{
     back::{
         Workspace,
         audio::tests::silence,
-        load::{Watch, watch, watch::following},
+        load::{
+            Watch, watch,
+            watch::{following, looked},
+        },
     },
     waiting,
 };
@@ -107,4 +113,43 @@ fn look_that_panics_costs_one_interval_and_not_the_watch() {
     waiting::until("the watch waking after a look that panicked", || {
         woken.next().now_or_never().flatten()
     });
+}
+
+#[cfg(unix)]
+#[test]
+fn pipe_among_the_files_does_not_hold_back_the_others() {
+    use std::process::Command;
+
+    let directory = directory();
+    // Absent when read, so that the cue holds no stamp and the watch opens
+    // the file to see whether it has come back
+    let workspace = read(&directory, &["hung.wav", "good.wav"]);
+    let made = Command::new("mkfifo")
+        .arg(directory.path().join("hung.wav"))
+        .status();
+    assert!(
+        made.as_ref().is_ok_and(std::process::ExitStatus::success),
+        "{made:?}"
+    );
+    fs::write(directory.path().join("good.wav"), silence(2.0)).expect("the file can be written");
+    waking(&workspace);
+}
+
+#[test]
+fn file_that_never_answers_is_skipped_while_the_others_are_looked_at() {
+    static BUSY: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+    let directory = directory();
+    let files = watched(&read(&directory, &["good.wav", "fake.wav"]));
+    let (_held, blocked) = mpsc::channel::<()>();
+    let started = Instant::now();
+    // Waits until the test ends, as a stat on a dead mount does
+    let first = looked(&BUSY, &files[0], Duration::from_millis(20), move |_| {
+        let _ = blocked.recv();
+        true
+    });
+    let again = looked(&BUSY, &files[0], Duration::from_secs(5), |_| true);
+    let other = looked(&BUSY, &files[1], waiting::LIMIT, |_| true);
+    assert!(!first && !again && other);
+    // One short wait in all, and none for the file that still holds its helper
+    assert!(started.elapsed() < Duration::from_secs(5));
 }

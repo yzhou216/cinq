@@ -60,6 +60,23 @@ Major changes and improvements in each release of cinq, newest first.
   `.unreadable` after its name (or `.unreadable.2`, `.unreadable.3`, and so
   on), and the sidebar says where it went.  Before, the next kept change
   replaced the file, and the changes in it were lost.
+- A video cue whose file declares a `moov` box larger than 256 MiB, as a
+  damaged or crafted file can, now fails as a damaged file does, rather than
+  reading the whole box into memory.
+- A cue whose file lies on a drive that stops answering no longer stalls the
+  interface when the cue fails to play.
+- A FLAC, Ogg, MP4, or QuickTime file of more than two channels reads `holds
+  more than two channels` as its cue loads, and the cue reads BROKEN, as a WAV
+  file does, also when the Ogg file holds FLAC or begins with a video stream.
+  Before, such a file passed and went silent at GO while a thread of the decoder
+  spun a processor core for good, but an AAC file read `not a sound file that
+  cinq can play`.
+- A picture with transparency takes half the memory while it loads, which
+  leaves more room for large pictures fired close together.
+- A cue file that is a pipe, or that sits on a drive that has stopped answering,
+  no longer stops the watch over the media files from seeing changes to the
+  other files, and no longer leaves a blocked thread at each restart of the
+  watch.
 
 ## v0.1.8
 

@@ -4,7 +4,7 @@
 
 use std::{fs, path::PathBuf};
 
-use image::{Rgb, RgbImage, Rgba, RgbaImage};
+use image::{DynamicImage, Rgb, RgbImage, Rgba, RgbaImage};
 use tempfile::TempDir;
 
 use super::{GO, showing, synced};
@@ -127,4 +127,94 @@ fn picture_of_the_most_pixels_that_fit_in_512_mebibytes_of_rgba_shows_and_one_ro
     assert_eq!(probe_still(&path), Ok(()));
     fs::write(&path, declared(&png, 16384, 8193)).expect("the picture can be written");
     assert_eq!(probe_still(&path), Err(TOO_LARGE.to_owned()));
+}
+
+/// Returns the picture of `image` as it was made before the buffers were
+/// laid on black in place, to show that the pixels stay the same
+fn copied(image: DynamicImage) -> Vec<u8> {
+    let opaque = !image.color().has_alpha();
+    let pixels = image.into_rgba8().into_raw();
+    if opaque {
+        pixels
+    } else {
+        pixels
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .flat_map(|&[red, green, blue, alpha]| {
+                let laid = |value: u8| (u16::from(value) * u16::from(alpha) / 255) as u8;
+                [laid(red), laid(green), laid(blue), u8::MAX]
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn pixels_of_every_color_type_are_the_same_as_when_each_step_copied() {
+    let source = RgbaImage::from_fn(5, 4, |x, y| {
+        Rgba([
+            x as u8 * 50,
+            y as u8 * 70 + 3,
+            255 - x as u8 * 40,
+            (x + y * 5) as u8 * 13,
+        ])
+    });
+    let source = DynamicImage::ImageRgba8(source);
+    [
+        DynamicImage::ImageLuma8(source.to_luma8()),
+        DynamicImage::ImageLumaA8(source.to_luma_alpha8()),
+        DynamicImage::ImageRgb8(source.to_rgb8()),
+        DynamicImage::ImageRgba8(source.to_rgba8()),
+        DynamicImage::ImageLuma16(source.to_luma16()),
+        DynamicImage::ImageLumaA16(source.to_luma_alpha16()),
+        DynamicImage::ImageRgb16(source.to_rgb16()),
+        DynamicImage::ImageRgba16(source.to_rgba16()),
+        DynamicImage::ImageRgb32F(source.to_rgb32f()),
+        DynamicImage::ImageRgba32F(source.to_rgba32f()),
+    ]
+    .into_iter()
+    .for_each(|image| {
+        let color = image.color();
+        let picture = still::laid(image.clone());
+        assert_eq!((picture.width, picture.height), (5, 4));
+        assert_eq!(picture.pixels, copied(image), "{color:?}");
+    });
+}
+
+/// Returns the peak resident memory of this process so far, in bytes
+fn peak() -> usize {
+    let status = fs::read_to_string("/proc/self/status").expect("the status can be read");
+    let kibibytes = status
+        .lines()
+        .find_map(|line| line.strip_prefix("VmHWM:"))
+        .and_then(|rest| rest.trim().strip_suffix("kB"))
+        .and_then(|number| number.trim().parse::<usize>().ok())
+        .expect("the status names the peak");
+    kibibytes * 1024
+}
+
+#[test]
+#[ignore = "measures the peak memory of a 50 Mpx picture on Linux"]
+fn picture_of_50_megapixels_holds_one_buffer_at_a_time() {
+    let directory = tempfile::tempdir().expect("a directory can be made");
+    let path = directory.path().join("large.png");
+    let side = 7071;
+    RgbaImage::from_fn(side, side, |x, y| {
+        Rgba([x as u8, y as u8, (x ^ y) as u8, 200])
+    })
+    .save(&path)
+    .expect("the picture can be written");
+    let bytes = side as usize * side as usize * 4;
+    // Writing 5 resets the peak to the current size
+    fs::write("/proc/self/clear_refs", "5").expect("the peak can be reset");
+    let before = peak();
+    let sent: Vec<Sent> = still::start(path).iter().collect();
+    let used = peak() - before;
+    assert!(matches!(sent.as_slice(), [Sent::Picture(_), Sent::Ended]));
+    eprintln!(
+        "peak of one picture: {} MiB over {} MiB RGBA",
+        used >> 20,
+        bytes >> 20
+    );
+    assert!(used < 5 * bytes / 4, "peak {} MiB", used >> 20);
 }

@@ -198,11 +198,12 @@ Each cue is a table in the array *cue* of its list:
 	A cue whose file cannot be played, as one whose file is not there,
 	reads *BROKEN* in its state, the warnings in the sidebar tell why, and
 	GO skips it.
-	A file that no decoder of sound reads, as one of another format or
-	one cut off within its first bytes, reads _not a sound file that cinq
-	can play_.
-	A WAV file of more than two channels reads _holds more than two channels_,
-	since the decoder of *cinq* plays one or two.
+	A file that no decoder of sound reads, as one of another format or one
+	cut off within its first bytes, reads _not a sound file that cinq can
+	play_.
+	A WAV, FLAC, Ogg (Vorbis or FLAC), MP4, or QuickTime file of more than
+	two channels reads _holds more than two channels_, since the decoder of
+	*cinq* plays one or two.
 	Every two seconds, *cinq* looks at the size and the modification time of
 	each file of a cue that does not run, and reads again a file that has
 	changed or gone, so that a file that goes warns before its cue fires, and
@@ -211,10 +212,9 @@ Each cue is a table in the array *cue* of its list:
 	until the file changes.
 	A sound that stops while more than a second of its file remains, or a
 	sound that loops and stops at all, while its audio device plays on,
-	is such a failure, as a file cut short or one of more than two channels in
-	a format other than WAV, which *cinq* cannot decode, makes it: its cue
-	reads *BROKEN* with the reason _its sound stopped early_, and *cinq* says
-	so once on standard error.
+	is such a failure, as a file cut short makes it: its cue reads *BROKEN*
+	with the reason _its sound stopped early_, and *cinq* says so once on
+	standard error.
 	A device that stalls, a fade, a stop, a panic, or a devamp never
 	counts.
 
