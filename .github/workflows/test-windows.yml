@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Yiyu Zhou <yiyu@yiyuzhou.io>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Tests on Windows
+on: [push, pull_request, workflow_dispatch]
+permissions: {contents: read}
+# One run per branch, a run each for every commit of master
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # Git Bash, with pipefail, in place of PowerShell
+env:
+  RUST_VERSION: '1.99.1' # That of the dev shell, which flake.lock fixes through Nixpkgs
+  CINQ_SHARE_DIR: '' # No manual pages, which need scdoc
+  CARGO_PROFILE_DEV_DEBUG: '0' # No debug information, for a build and a cache a third smaller
+jobs:
+  test:
+    name: cinq tested on x86_64-windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@main
+      - run: rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update && rustup default "$RUST_VERSION"
+      - uses: actions/cache@main
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-windows-${{ env.RUST_VERSION }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-windows-${{ env.RUST_VERSION }}-
+      - run: cargo test --locked --no-fail-fast

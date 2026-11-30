@@ -5,6 +5,10 @@
 name: Native builds
 on: [push, pull_request, workflow_dispatch]
 permissions: {contents: read}
+# One run per branch, a run each for every commit of master
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   build:
     name: cinq built on ${{ matrix.system }}
@@ -16,6 +20,7 @@ jobs:
           - {system: aarch64-linux, os: ubuntu-24.04-arm}
           - {system: aarch64-darwin, os: macos-latest}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@main
       - uses: wimpysworld/nothing-but-nix@main

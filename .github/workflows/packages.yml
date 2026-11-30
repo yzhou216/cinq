@@ -5,16 +5,23 @@
 name: Packages
 on: [push, pull_request, workflow_dispatch]
 permissions: {contents: read}
+# One run per branch, a run each for every commit of master
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   linux: # The outputs besides the builds of cinq, which the other workflows upload
     name: packages built on ${{ matrix.system }}
     strategy:
       fail-fast: false
       matrix:
+        system: [x86_64-linux, aarch64-linux]
+        outputs: [deb rpm archlinux darwin-pkg doc demo]
         include:
-          - {system: x86_64-linux, os: ubuntu-latest, outputs: deb rpm archlinux darwin-pkg doc demo}
-          - {system: aarch64-linux, os: ubuntu-24.04-arm, outputs: deb rpm archlinux darwin-pkg doc demo}
+          - {system: x86_64-linux, os: ubuntu-latest}
+          - {system: aarch64-linux, os: ubuntu-24.04-arm}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     steps: &steps
       - uses: actions/checkout@main
       - uses: wimpysworld/nothing-but-nix@main
@@ -51,6 +58,7 @@ jobs:
         include:
           - {system: aarch64-darwin, os: macos-latest, outputs: darwin-pkg doc demo}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     steps: *steps
   install:
     name: Darwin package built on ${{ matrix.system }}, installed on aarch64-darwin
@@ -61,6 +69,7 @@ jobs:
       matrix:
         system: [x86_64-linux, aarch64-linux, aarch64-darwin]
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@main
         with:

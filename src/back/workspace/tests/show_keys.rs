@@ -77,10 +77,7 @@ fn show_with_only_the_keys_that_are_known_opens() {
 #[test]
 fn every_show_of_the_demo_opens() {
     let demo = Path::new(env!("CARGO_MANIFEST_DIR")).join("doc/demo");
-    // The package leaves the directory out
-    let Ok(entries) = std::fs::read_dir(&demo) else {
-        return;
-    };
+    let entries = std::fs::read_dir(&demo).expect("the directory of the demo shows can be read");
     let shows: Vec<_> = entries
         .filter_map(Result::ok)
         .map(|entry| entry.path())

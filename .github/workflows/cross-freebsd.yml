@@ -5,6 +5,10 @@
 name: Cross builds for FreeBSD
 on: [push, pull_request, workflow_dispatch]
 permissions: {contents: read}
+# One run per branch, a run each for every commit of master
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   build:
     name: cinq for ${{ matrix.host }} built on ${{ matrix.system }}
@@ -17,6 +21,7 @@ jobs:
           - {system: x86_64-linux, os: ubuntu-latest}
           - {system: aarch64-linux, os: ubuntu-24.04-arm}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@main
       - uses: wimpysworld/nothing-but-nix@main
@@ -56,6 +61,7 @@ jobs:
           - {host: x86_64-freebsd, arch: x86_64}
           - {host: aarch64-freebsd, arch: aarch64} # Emulated, as no runner has KVM for aarch64
     runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.host == 'aarch64-freebsd' && 40 || 20 }}
     steps:
       - uses: actions/download-artifact@main
         with:

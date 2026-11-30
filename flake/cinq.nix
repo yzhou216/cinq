@@ -63,6 +63,9 @@ rustPlatform.buildRustPackage {
       ../src
       ../man
       ../share
+      # Shows that a test opens, without the script and the build of the
+      # demo, which would rebuild cinq when they change
+      (lib.fileset.fileFilter (file: lib.hasSuffix ".cinq.toml" file.name) ../doc/demo)
     ];
   };
 

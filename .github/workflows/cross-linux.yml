@@ -5,6 +5,10 @@
 name: Cross builds for GNU/Linux
 on: [push, pull_request, workflow_dispatch]
 permissions: {contents: read}
+# One run per branch, a run each for every commit of master
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   build:
     name: cinq for ${{ matrix.host }} built on ${{ matrix.system }}
@@ -20,6 +24,7 @@ jobs:
           - {system: x86_64-linux, os: ubuntu-latest}
           - {system: aarch64-linux, os: ubuntu-24.04-arm}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@main
       - uses: wimpysworld/nothing-but-nix@main
@@ -63,6 +68,7 @@ jobs:
           - {host: aarch64-linux, os: ubuntu-24.04-arm}
           - {host: riscv64-linux, os: ubuntu-24.04-riscv}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/download-artifact@main
         with:

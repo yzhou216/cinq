@@ -17,6 +17,7 @@ include = [
   "/src",
   "/man",
   "/share",
+  "/doc/demo/*.cinq.toml", # Shows that a test opens
   "/LICENSES",
   "/REUSE.toml",
   "/README.md",
