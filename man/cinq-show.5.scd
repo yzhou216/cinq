@@ -783,6 +783,14 @@ Saving the show, or taking back each of its changes, removes them.
 Saving the show over another file removes the changes kept for that file as
 well, so that they do not come back as changes to what the save wrote.
 
+A kept file that cannot be read, as one that a damaged disk leaves is, or that
+is not a show, as one cut short by a crash is, does not come back, and the
+sidebar says why.
+*cinq* renames it to its own name followed by _.unreadable_, so that the next
+changes do not replace it, and the sidebar names the new file.
+A second file set aside takes _.unreadable.2_, a third _.unreadable.3_, and so
+on, and no file set aside is ever replaced or removed.
+
 # BUGS
 
 While a video is paused, its sound stands a hundredth of a second ahead of its

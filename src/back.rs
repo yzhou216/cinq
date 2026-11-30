@@ -48,7 +48,9 @@ pub use output::{
 };
 pub use patch::{Instrument, InstrumentId, PatchEdit, parse_address};
 pub use video::{PICTURE_FILES, Picture, VIDEO_FILES, Video};
-pub use workspace::{Active, Change, Command, Phase, Place, Revision, Turn, Unlit, Workspace};
+pub use workspace::{
+    Active, Change, Command, Draft, Phase, Place, Revision, Turn, Unlit, Workspace,
+};
 
 /// Cues and workspaces that the tests of the front end build, and the
 /// readings that they take of them, as those of the back end do

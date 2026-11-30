@@ -32,6 +32,7 @@ pub use command::{Command, Place};
 pub use history::{Change, Turn};
 pub use revision::Revision;
 pub use running::active::{Active, Phase};
+pub use show::Draft;
 
 use crate::back::{
     CueId, CueList, Instrument, InstrumentId, Outgoing, Output, OutputId,

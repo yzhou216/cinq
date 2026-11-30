@@ -10,12 +10,14 @@ mod saving;
 
 use std::{fs, sync::mpsc};
 
+use iced::futures::{StreamExt, executor::block_on};
+use iced_runtime::{Action, task::into_stream};
 use tempfile::TempDir;
 
 use super::{file::kept_file, *};
 use crate::{
     atomic::write,
-    back::{Command, CueId, Edit, Kind, Place},
+    back::{Command, Cue, CueId, Edit, Kind, Place, fresh},
 };
 
 /// Show file of one list of one memo cue
@@ -47,6 +49,7 @@ fn saving(app: &App, file: &str) -> Saved {
     Saved {
         show: app.show.id,
         revision: app.workspace.revision(),
+        serial: 0,
         file,
         result: Ok(()),
     }
@@ -75,4 +78,28 @@ fn stalled(keeper: &Keeper) -> mpsc::Sender<()> {
     });
     running.recv().expect("the thread runs what is sent");
     release
+}
+
+fn text_of(app: &App) -> String {
+    app.workspace.show(app.show.directory())
+}
+
+fn kept_by(keeper: &mut Keeper, app: &App) -> Option<String> {
+    keeper.keep(&app.show, &app.workspace)
+}
+
+fn run(task: Task<Message>) -> Vec<Message> {
+    let Some(stream) = into_stream(task) else {
+        return Vec::new();
+    };
+    block_on(
+        stream
+            .filter_map(|action| async move {
+                match action {
+                    Action::Output(message) => Some(message),
+                    _ => None,
+                }
+            })
+            .collect(),
+    )
 }

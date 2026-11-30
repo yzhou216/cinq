@@ -93,7 +93,7 @@ impl Cinq {
         self.lights.sync(&workspace);
         let (workspace, messages) = workspace.drained();
         self.network.send(messages);
-        let kept = self.keeper.keep(&app.show);
+        let kept = self.keeper.keep(&app.show, &workspace);
         App {
             stage: app.stage.with_pictures(&workspace, pictures).with_due(due),
             // Checks first: once they stop, the problems read after them are

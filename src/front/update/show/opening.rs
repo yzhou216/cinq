@@ -62,7 +62,8 @@ impl App {
         let saved = workspace.show(read.file.as_deref().and_then(Path::parent));
         let again = read.file == self.show.file;
         let kept = if self.show.unsaved() && again {
-            Workspace::from_show(&self.show.text, &read.directory).map(Some)
+            Workspace::from_show(&self.workspace.show(self.show.directory()), &read.directory)
+                .map(Some)
         } else {
             read.kept.and_then(|kept| {
                 kept.map(|text| Workspace::from_show(&text, &read.directory))
@@ -80,8 +81,8 @@ impl App {
                 file: read.file,
                 saved: revision,
                 revision,
-                text: saved.clone(),
                 version: self.show.version + 1,
+                written: 0,
             },
             problems: self.problems.without_files(),
             // Labels stand for the places of the show that goes

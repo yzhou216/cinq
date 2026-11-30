@@ -2,10 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of saving shows, which leaves unsaved only the changes made since,
-//! in a file with the ending of a show and the permissions it had
-
-use super::*;
+use super::{super::saving::survivingly, *};
 
 #[test]
 fn show_changed_and_changed_back_has_nothing_to_save() {
@@ -201,4 +198,71 @@ fn edit_that_changes_nothing_leaves_the_version_and_the_notice_alone() {
     let changed = renamed(same, "Cue");
     assert!(changed.show.unsaved());
     assert_eq!(changed.notices.told, None);
+}
+
+#[test]
+fn saving_writes_the_text_that_the_file_holds_and_marks_the_show_saved() {
+    let directory = temporary();
+    let file = directory.path().join("storm.cinq.toml");
+    let changed = renamed(storm(), "Cue");
+    let messages = run(changed.save_to(file.clone()));
+    let [Message::Saved(saved)] = messages.as_slice() else {
+        panic!("saving gives one answer");
+    };
+    assert_eq!(saved.result, Ok(()));
+    assert_eq!(
+        fs::read_to_string(&file).ok(),
+        Some(changed.workspace.show(file.parent()))
+    );
+    assert!(!changed.saved(saved.clone()).show.unsaved());
+}
+
+#[test]
+fn panic_while_saving_tells_a_failure_to_save() {
+    let changed = renamed(storm(), "Cue");
+    let result = survivingly(|| panic!("no such cue"));
+    assert_eq!(result, Err("no such cue".to_owned()));
+    let failed = Saved {
+        result,
+        ..saving(&changed, STORM)
+    };
+    let app = changed.saved(failed);
+    assert!(app.show.unsaved());
+    assert_eq!(
+        app.problems.file.as_deref(),
+        Some("Cannot save storm.cinq.toml: no such cue")
+    );
+}
+
+#[test]
+fn older_save_ending_late_leaves_the_newer_result_standing() {
+    let first = renamed(storm(), "One");
+    let older = Saved {
+        serial: 1,
+        ..saving(&first, STORM)
+    };
+    let second = renamed(first, "Two");
+    let newer = Saved {
+        serial: 2,
+        ..saving(&second, STORM)
+    };
+    let app = second.saved(newer.clone()).saved(older.clone());
+    assert!(
+        !app.show.unsaved(),
+        "the older revision does not mark it back"
+    );
+
+    let failed = Saved {
+        result: Err("disk full".to_owned()),
+        ..newer
+    };
+    let app = renamed(storm(), "Two").saved(failed).saved(older);
+    assert!(
+        app.show.unsaved(),
+        "the older success does not mark it clean"
+    );
+    assert_eq!(
+        app.problems.file.as_deref(),
+        Some("Cannot save storm.cinq.toml: disk full")
+    );
 }

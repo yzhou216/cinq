@@ -200,3 +200,15 @@ fn show_file_leaves_out_a_loop_for_a_kind_that_plays_no_file() {
     assert_eq!(text.matches("loop_").count(), 1, "{text}");
     assert!(text.contains("loop_start = 2.0\n"), "{text}");
 }
+
+#[test]
+fn draft_holds_the_show_as_it_was_when_taken_and_writes_the_same_text() {
+    let before = storm();
+    let draft = before.draft();
+    let after = before.clone().apply(rename(1, "Thunder"));
+    let directory = Some(Path::new("/elsewhere"));
+    assert_eq!(draft.show(directory), before.show(directory));
+    assert_eq!(draft.show(None), before.show(None));
+    assert_ne!(draft.show(directory), after.show(directory));
+    assert_eq!(after.draft().show(directory), after.show(directory));
+}

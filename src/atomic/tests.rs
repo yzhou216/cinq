@@ -4,13 +4,16 @@
 
 use std::{
     fs, io,
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
 };
 
 use tempfile::TempDir;
 
-use super::write;
+use super::{write, write_ordered, write_ordered_after};
 
 #[cfg(unix)]
 #[test]
@@ -84,5 +87,36 @@ fn failed_write_leaves_the_old_file() -> io::Result<()> {
     if refused.is_err() {
         assert_eq!(fs::read_to_string(&file)?, "old");
     }
+    Ok(())
+}
+
+#[test]
+fn older_write_that_finishes_last_leaves_the_newer_text() -> io::Result<()> {
+    let home = TempDir::new()?;
+    let file = home.path().join("show.cinq");
+    let (held, release) = mpsc::channel();
+    let (reached, reach) = mpsc::channel();
+    thread::scope(|scope| {
+        let file_ref = &file;
+        let older = scope.spawn(move || {
+            write_ordered_after(file_ref, "one", false, 1, || {
+                reached.send(()).expect("the test waits");
+                release.recv().expect("the test releases");
+            })
+        });
+        reach.recv().expect("the older write is ready");
+        write_ordered(&file, "two", false, 2).expect("the newer write succeeds");
+        held.send(()).expect("the older write waits");
+        older
+            .join()
+            .expect("the older write ends")
+            .expect("the older write is not an error");
+    });
+    assert_eq!(fs::read_to_string(&file)?, "two");
+    assert_eq!(
+        fs::read_dir(home.path())?.count(),
+        1,
+        "no temporary file stays"
+    );
     Ok(())
 }

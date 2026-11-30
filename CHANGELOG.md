@@ -46,6 +46,20 @@ Major changes and improvements in each release of cinq, newest first.
 - A `config.toml` that holds a problem more than 16000 bytes along a line, as a
   file of one very long line can, no longer makes drawing the problems panic.
   The problem now shows without a mark under the line.
+- Editing a show of thousands of cues no longer pauses cinq at each key typed
+  into a field or each undo.  cinq used to write out the whole show on the
+  interface thread after every edit, and now does it on the thread of the kept
+  changes, so that GO and the clock wait for nothing.  What the kept file and
+  the saved file hold are as before.
+- Two saves of one show that finish in the other order no longer mark the show
+  saved at the older one, or saved after the newer one failed.  Before,
+  Control+s pressed twice on a slow disk could leave the mark wrong, or the
+  older text on disk.
+- A kept file of unsaved changes that cannot be read, as after damage to the
+  disk, or that is not a show, as one cut short by a crash, is renamed to
+  `.unreadable` after its name (or `.unreadable.2`, `.unreadable.3`, and so
+  on), and the sidebar says where it went.  Before, the next kept change
+  replaced the file, and the changes in it were lost.
 
 ## v0.1.8
 

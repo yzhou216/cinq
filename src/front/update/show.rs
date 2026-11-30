@@ -49,10 +49,11 @@ pub struct Show {
     /// Revision of the show as it stands, which tells whether the show has
     /// unsaved changes without writing out its text
     revision: Revision,
-    /// Show as its file would hold it now, as of `revision`
-    text: String,
     /// Count of the changes to the show or to its file
     version: u64,
+    /// Serial of the newest save whose result has come in, so that the result
+    /// of an older one that ends late changes nothing
+    written: u64,
 }
 
 impl Show {
@@ -118,7 +119,7 @@ impl Read {
             .and_then(Path::parent)
             .map_or_else(|| env::current_dir().unwrap_or_default(), Path::to_owned);
         let text = file.as_deref().map_or(Ok(None), read);
-        let kept = reader.map_or(Ok(None), |reader| reader.read(file.as_deref()));
+        let kept = reader.map_or(Ok(None), |reader| reader.read(file.as_deref(), &directory));
         Self {
             file,
             directory,
@@ -136,6 +137,8 @@ pub struct Saved {
     show: u64,
     /// File that the show went to
     file: PathBuf,
+    /// Order in which the save began, among the saves of the run
+    serial: u64,
     /// Revision of the show that was written, so that a change made while
     /// the file was being written stays unsaved
     revision: Revision,
@@ -159,16 +162,16 @@ pub(super) fn open(file: Option<PathBuf>, reader: Option<Reader>) -> Task<Messag
 }
 
 impl App {
-    /// Brings the text of the show up to date when its revision has changed,
-    /// which a move of standby or an edit that changes nothing leaves alone
-    pub(super) fn with_text(self) -> Self {
+    /// Takes in the revision of the show when it has changed, which a move of
+    /// standby or an edit that changes nothing leaves alone, and counts the
+    /// change for the keeper
+    pub(super) fn with_revision(self) -> Self {
         let revision = self.workspace.revision();
         if revision == self.show.revision {
             return self;
         }
         Self {
             show: Show {
-                text: self.workspace.show(self.show.directory()),
                 revision,
                 version: self.show.version + 1,
                 ..self.show

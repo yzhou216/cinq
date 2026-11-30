@@ -9,10 +9,12 @@
 mod tests;
 
 use std::{
+    collections::BTreeMap,
     fs,
     io::{self, Write},
     iter,
     path::{Path, PathBuf},
+    sync::{Mutex, PoisonError},
 };
 
 /// Writes `text` to a file next to `file`, which then takes its place, so
@@ -22,6 +24,51 @@ use std::{
 /// that the program creates.  Waiting for the disk, as saving a show does,
 /// makes the text outlast a power cut as well.
 pub fn write(file: &Path, text: &str, wait_for_disk: bool) -> io::Result<()> {
+    let (temporary, file) = staged(file, text, wait_for_disk)?;
+    temporary.persist(file).map(drop).map_err(io::Error::from)
+}
+
+/// Serial of the newest write that took the place of each file
+static RENAMED: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
+
+/// Writes as `write` does for the save with `serial`, where a larger serial
+/// is a newer save.  A write that is slow to reach the disk can be overtaken
+/// by a newer one, and its rename must not follow the newer rename, which
+/// would bring the older text back.  A write that finds a newer one in place
+/// leaves its file alone and returns without an error, since the file
+/// already holds newer text.
+pub fn write_ordered(file: &Path, text: &str, wait_for_disk: bool, serial: u64) -> io::Result<()> {
+    write_ordered_after(file, text, wait_for_disk, serial, || ())
+}
+
+/// Calls `before_rename` once the text is ready, which lets a test hold a
+/// write at the point where it can be overtaken
+fn write_ordered_after(
+    file: &Path,
+    text: &str,
+    wait_for_disk: bool,
+    serial: u64,
+    before_rename: impl FnOnce(),
+) -> io::Result<()> {
+    let (temporary, file) = staged(file, text, wait_for_disk)?;
+    before_rename();
+    // Renaming under the lock keeps an older rename from following a newer
+    let mut renamed = RENAMED.lock().unwrap_or_else(PoisonError::into_inner);
+    if renamed.get(&file).is_some_and(|&newer| newer > serial) {
+        return temporary.close();
+    }
+    temporary.persist(&file).map_err(io::Error::from)?;
+    renamed.insert(file, serial);
+    Ok(())
+}
+
+/// Writes `text` to a new file next to the file that `file` names, and
+/// returns it with the name of that file
+fn staged(
+    file: &Path,
+    text: &str,
+    wait_for_disk: bool,
+) -> io::Result<(tempfile::NamedTempFile, PathBuf)> {
     let file = target(file);
     let directory = file.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(directory)?;
@@ -35,7 +82,7 @@ pub fn write(file: &Path, text: &str, wait_for_disk: bool) -> io::Result<()> {
     if wait_for_disk {
         temporary.as_file().sync_all()?;
     }
-    temporary.persist(file).map(drop).map_err(io::Error::from)
+    Ok((temporary, file))
 }
 
 /// Returns the file that `file` names through its links, as far as they go
