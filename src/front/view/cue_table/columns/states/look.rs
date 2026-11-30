@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::back::{OutputId, Problem};
+use crate::back::{Groups, OutputId, Problem};
 
 /// Empty set that [`Look::default`] points at, as a reference to a new one
 /// would not outlive the call
@@ -18,6 +18,9 @@ pub(in crate::front::view::cue_table) struct Look<'a> {
     pub(super) next: bool,
     pub(super) selected: bool,
     pub(super) hidden: Option<Problem<'a>>,
+    /// Groups of the list of the row, which find what the row targets and
+    /// holds without a scan of every cue
+    pub(super) groups: Option<&'a Groups<'a>>,
     pub(super) failing: &'a [OutputId],
     pub(super) unreached: &'a BTreeSet<String>,
 }
@@ -28,6 +31,7 @@ impl Default for Look<'_> {
             next: false,
             selected: false,
             hidden: None,
+            groups: None,
             failing: &[],
             unreached: &NONE,
         }
@@ -49,6 +53,13 @@ impl<'a> Look<'a> {
         hidden: Option<Problem<'a>>,
     ) -> Self {
         Self { hidden, ..self }
+    }
+
+    pub(in crate::front::view::cue_table) fn with_groups(self, groups: &'a Groups<'a>) -> Self {
+        Self {
+            groups: Some(groups),
+            ..self
+        }
     }
 
     pub(in crate::front::view::cue_table) fn with_failing(self, failing: &'a [OutputId]) -> Self {

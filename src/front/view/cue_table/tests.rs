@@ -7,6 +7,7 @@ mod fitting;
 mod groups;
 mod output_failed;
 mod send_failed;
+mod speed;
 mod state;
 
 use iced::{Theme, widget::text};

@@ -68,11 +68,7 @@ impl App {
     /// The list on screen stays within the lists, whose number undo and
     /// bringing back unsaved changes can change.
     pub(super) fn send(self, command: Command) -> Self {
-        let changes = command.edits()
-            || matches!(
-                command,
-                Command::Undo | Command::Redo | Command::Collapse { .. }
-            );
+        let changes = command.changes_text();
         let turns =
             self.notices.turns + usize::from(matches!(command, Command::Undo | Command::Redo));
         let stopping = Stopping::of(&command, &self.workspace);

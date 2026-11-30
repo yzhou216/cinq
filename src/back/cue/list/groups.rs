@@ -16,13 +16,21 @@
 //! back.
 //!
 //! Working out the depths takes a walk of the whole list, so [`Groups`]
-//! does it once and answers every question about the structure from it.
-//! The methods of the list that ask one question build one for it.
+//! does it once, with the group that holds each row and where each row's
+//! extent ends, and answers every question about the structure from it
+//! without another walk.  The methods of the list that ask one question
+//! build one for it.
 
 mod collapsing;
 mod firing;
+#[cfg(test)]
+mod tests;
 
-use std::{collections::BTreeSet, ops::Range};
+use std::{
+    collections::{BTreeSet, HashMap},
+    ops::Range,
+    sync::OnceLock,
+};
 
 use super::CueList;
 use crate::back::{Cue, CueId, Kind};
@@ -32,15 +40,27 @@ use crate::back::{Cue, CueId, Kind};
 pub struct Groups<'a> {
     list: &'a CueList,
     depths: Vec<u8>,
+    /// Row of the group that holds each row directly
+    parents: Vec<Option<usize>>,
+    /// Row past the last that each row takes with the cues that it holds
+    ends: Vec<usize>,
+    /// Row of each cue, found at the first question that names a cue, since
+    /// a question that names none has no use for it
+    rows: OnceLock<HashMap<CueId, usize>>,
 }
 
 impl CueList {
     /// Works out how the cues of the list lie in groups, to ask more than
     /// one question of it
     pub fn groups(&self) -> Groups<'_> {
+        let depths = self.depths();
+        let (parents, ends) = Groups::surrounding(&depths);
         Groups {
             list: self,
-            depths: self.depths(),
+            depths,
+            parents,
+            ends,
+            rows: OnceLock::new(),
         }
     }
 
@@ -99,12 +119,51 @@ impl<'a> Groups<'a> {
         &self.depths
     }
 
+    /// Returns the group that holds each row directly and the row past the
+    /// last that each takes, in one pass.  The rows still open lie one level
+    /// deeper each, since a depth rises one level at most from row to row, so
+    /// that the nearest of them above a row is the group that holds it.
+    fn surrounding(depths: &[u8]) -> (Vec<Option<usize>>, Vec<usize>) {
+        let mut ends = vec![depths.len(); depths.len()];
+        let mut open: Vec<usize> = Vec::new();
+        let parents = depths
+            .iter()
+            .enumerate()
+            .map(|(row, &depth)| {
+                while let Some(above) = open.pop_if(|&mut above| depths[above] >= depth) {
+                    ends[above] = row;
+                }
+                let parent = open.last().copied();
+                open.push(row);
+                parent
+            })
+            .collect();
+        (parents, ends)
+    }
+
+    /// Returns the row of a cue, the first where several cues share an
+    /// identity
+    pub fn position(&self, id: CueId) -> Option<usize> {
+        self.rows
+            .get_or_init(|| {
+                self.list
+                    .cues
+                    .iter()
+                    .enumerate()
+                    .rev()
+                    .map(|(row, cue)| (cue.id, row))
+                    .collect()
+            })
+            .get(&id)
+            .copied()
+    }
+
     /// Returns the cues of `ids` together with the cues that each of them
     /// holds, as [`CueList::with_members`] tells
     pub fn with_members(&self, ids: &[CueId]) -> Vec<CueId> {
         let rows: BTreeSet<usize> = ids
             .iter()
-            .filter_map(|&id| self.list.position(id))
+            .filter_map(|&id| self.position(id))
             .flat_map(|index| self.extent(index))
             .collect();
         rows.into_iter().map(|row| self.list.cues[row].id).collect()
@@ -113,31 +172,20 @@ impl<'a> Groups<'a> {
     /// Returns the rows that the cue at `index` takes, as [`CueList::extent`]
     /// tells
     pub fn extent(&self, index: usize) -> Range<usize> {
-        let end = self.depths.get(index).map_or(index, |&depth| {
-            self.depths[index + 1..]
-                .iter()
-                .position(|&below| below <= depth)
-                .map_or(self.depths.len(), |offset| index + 1 + offset)
-        });
-        index..end
+        index..self.ends.get(index).copied().unwrap_or(index)
     }
 
     /// Returns the cues that a group holds, at any depth, in order, or none
     /// for a cue that is no group
     pub fn members(&self, id: CueId) -> &'a [Cue] {
-        self.list
-            .position(id)
+        self.position(id)
             .map_or(&[], |index| &self.list.cues[self.extent(index)][1..])
     }
 
     /// Returns the group that holds a cue directly, if one does
     pub fn group_of(&self, id: CueId) -> Option<&'a Cue> {
-        let index = self.list.position(id)?;
-        let depth = self.depths[index].checked_sub(1)?;
-        let above = self.depths[..index]
-            .iter()
-            .rposition(|&above| above == depth)?;
-        self.list.cues.get(above)
+        let parent = self.parents[self.position(id)?]?;
+        self.list.cues.get(parent)
     }
 
     /// Returns whether the group `group` holds the cue `id`, at any depth

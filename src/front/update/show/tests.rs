@@ -46,7 +46,7 @@ fn saving(app: &App, file: &str) -> Saved {
     let file = PathBuf::from(file);
     Saved {
         show: app.show.id,
-        text: app.workspace.show(file.parent()),
+        revision: app.workspace.revision(),
         file,
         result: Ok(()),
     }

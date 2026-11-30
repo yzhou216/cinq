@@ -109,11 +109,19 @@ pub(super) fn target(workspace: &Workspace, groups: &Groups, cue: &Cue) -> Strin
             .file_name()
             .and_then(|name| Path::new(name).file_name())
             .map_or_else(String::new, |name| name.to_string_lossy().into_owned()),
-        Kind::Fade | Kind::Start | Kind::Stop | Kind::Pause | Kind::Devamp | Kind::GoTo => {
-            workspace.target(cue).map_or_else(String::new, |target| {
-                format!("{}{}", number(target), elsewhere(workspace, cue, target))
-            })
-        }
+        Kind::Fade | Kind::Start | Kind::Stop | Kind::Pause | Kind::Devamp | Kind::GoTo => cue
+            .target
+            .and_then(|id| groups.position(id))
+            .and_then(|row| groups.list().cues.get(row))
+            // A target of the list of `cue` needs no search of the others
+            .map_or_else(
+                || {
+                    workspace.target(cue).map_or_else(String::new, |target| {
+                        format!("{}{}", number(target), elsewhere(workspace, cue, target))
+                    })
+                },
+                number,
+            ),
         // Counts every instrument that the cue names, patched or not, as the
         // Levels tab lists them
         Kind::Light => count(cue.lights.len(), "instrument"),

@@ -17,7 +17,7 @@ impl<'a> Groups<'a> {
     /// as its own setting says.  A cue in a group goes on to no cue, since
     /// its group fires the cues beside it.
     pub fn chain(&self, start: CueId) -> Vec<(&'a Cue, f32)> {
-        let from = self.list.position(start).unwrap_or(self.list.cues.len());
+        let from = self.position(start).unwrap_or(self.list.cues.len());
         let inside = self.depths.get(from).is_some_and(|&depth| depth > 0);
         std::iter::successors(Some((from, 0.0_f32)), |&(index, delay)| {
             let cue = self.list.cues.get(index)?;
@@ -74,7 +74,7 @@ impl<'a> Groups<'a> {
 
     /// Returns the cues that a group holds directly
     fn held(&self, group: &Cue) -> impl Iterator<Item = &'a Cue> {
-        let (rows, depth) = self.list.position(group.id).map_or((0..0, 0), |index| {
+        let (rows, depth) = self.position(group.id).map_or((0..0, 0), |index| {
             (self.extent(index), self.depths[index].saturating_add(1))
         });
         rows.skip(1)

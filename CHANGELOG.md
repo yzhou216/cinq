@@ -13,6 +13,14 @@ Major changes and improvements in each release of cinq, newest first.
 - cinq ends within a few seconds when a terminal paused with Control+s shows the
   problems of `config.toml`, on closing the window or on Control+c.  Before,
   it waited until the terminal was resumed.
+- A show counts as unsaved after any edit until it is saved or undone back to
+  its saved state.  An edit undone by hand, such as a cue added and then
+  deleted, now counts as unsaved, and a change made while the show saves stays
+  unsaved.
+- The cue list, the warnings, and the search of a show of thousands of cues
+  are much faster.  They found the target and the group of each cue by looking
+  through every cue, so that their time grew with the square of the number of
+  cues.
 
 ## v0.1.8
 

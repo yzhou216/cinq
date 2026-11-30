@@ -24,33 +24,62 @@ pub use change::{Change, Kept, Placed, Standby, Turn};
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct History {
-    undo: Vec<Change>,
-    redo: Vec<Change>,
+    undo: Vec<Entry>,
+    redo: Vec<Entry>,
     /// Way that the latest change went, while undo or redo still holds it
     turn: Option<Turn>,
     /// Whether the run of edits in a row has ended, so that the next edit
     /// makes a change of its own
     ended: bool,
+    /// Serial that the newest state of the show received, from which the
+    /// next state takes the one after
+    issued: u64,
+}
+
+/// Change with the serial of the show that it leaves, which names the show
+/// as it stands after the change, so that undo and redo bring back the same
+/// serial that the show had, and the same show has one serial only
+#[derive(Debug, Clone)]
+struct Entry {
+    change: Change,
+    state: u64,
 }
 
 impl History {
+    /// Returns the serial of the show as it stands, which is zero before
+    /// the first change, and which a move of standby leaves as it was, since
+    /// the file leaves standby out
+    pub(super) fn state(&self) -> u64 {
+        self.undo.last().map_or(0, |entry| entry.state)
+    }
+
     /// Returns the history with a change made, after which redo has nothing
     /// to make again
     fn recorded(self, change: Change) -> Self {
+        let issued = self.issued + 1;
         let mut undo = self.undo;
-        let latest =
-            undo.pop_if(|last| !self.ended && self.turn == Some(Turn::Done) && last.takes(&change));
+        let latest = undo.pop_if(|last| {
+            !self.ended && self.turn == Some(Turn::Done) && last.change.takes(&change)
+        });
         let change = match latest {
-            Some(latest) => latest.then(change),
+            Some(latest) => latest.change.then(change),
             None => change,
         };
+        let state = if change.edits_show() {
+            issued
+        } else {
+            undo.last().map_or(0, |entry| entry.state)
+        };
         // Changes in a row that end where they began leave nothing to undo
-        let kept = Some(change).filter(|change| !change.changes_nothing());
+        let kept = Some(change)
+            .filter(|change| !change.changes_nothing())
+            .map(|change| Entry { change, state });
         Self {
             turn: kept.as_ref().map(|_| Turn::Done),
             undo: undo.into_iter().chain(kept).collect(),
             redo: Vec::new(),
             ended: false,
+            issued,
         }
     }
 
@@ -63,8 +92,8 @@ impl History {
 
     fn latest(&self) -> Option<(Turn, &Change)> {
         match self.turn? {
-            Turn::Undone => self.redo.last().map(|change| (Turn::Undone, change)),
-            turn => self.undo.last().map(|change| (turn, change)),
+            Turn::Undone => self.redo.last().map(|entry| (Turn::Undone, &entry.change)),
+            turn => self.undo.last().map(|entry| (turn, &entry.change)),
         }
     }
 
@@ -77,6 +106,7 @@ impl History {
                 redo,
                 turn,
                 ended: false,
+                ..self
             },
             change,
         )
@@ -91,6 +121,7 @@ impl History {
                 redo,
                 turn,
                 ended: false,
+                ..self
             },
             change,
         )
@@ -101,11 +132,14 @@ impl History {
             Some((_, change)) if change.moves_standby_of(list) => None,
             _ => self.turn,
         };
-        let kept = |changes: Vec<Change>| -> Vec<Change> {
-            changes
+        let kept = |entries: Vec<Entry>| -> Vec<Entry> {
+            entries
                 .into_iter()
-                .filter(|change| !change.moves_standby_of(list))
-                .map(|change| change.keeping_standby_of(list))
+                .filter(|entry| !entry.change.moves_standby_of(list))
+                .map(|entry| Entry {
+                    change: entry.change.keeping_standby_of(list),
+                    state: entry.state,
+                })
                 .collect()
         };
         Self {
@@ -113,12 +147,13 @@ impl History {
             redo: kept(self.redo),
             turn,
             ended: self.ended,
+            issued: self.issued,
         }
     }
 }
 
-fn moved(mut from: Vec<Change>, to: Vec<Change>) -> (Vec<Change>, Vec<Change>, Option<Change>) {
-    let change = from.pop();
-    let to = to.into_iter().chain(change.clone()).collect();
-    (from, to, change)
+fn moved(mut from: Vec<Entry>, to: Vec<Entry>) -> (Vec<Entry>, Vec<Entry>, Option<Change>) {
+    let entry = from.pop();
+    let change = entry.as_ref().map(|entry| entry.change.clone());
+    (from, to.into_iter().chain(entry).collect(), change)
 }

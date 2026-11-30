@@ -81,7 +81,7 @@ fn save_that_ends_after_another_show_opens_leaves_that_show_alone() {
     let changed = renamed(storm(), "Cue");
     let save = saving(&changed, STORM);
     let calm = changed.opened(found(Some(CALM), Some(SHOW), None));
-    let saved = calm.show.saved.clone();
+    let saved = calm.show.saved;
     let after = calm.saved(save);
     assert_eq!(after.show.name(), "calm.cinq.toml");
     assert_eq!(after.show.saved, saved);
@@ -158,4 +158,47 @@ fn saving_tells_only_that_it_saved_since_the_bar_names_the_show() {
     let save = saving(&app, "/shows/storm.cinq.toml");
     let told = app.saved(save).notices.told;
     assert_eq!(told.as_deref(), Some("Saved"));
+}
+
+#[test]
+fn undo_and_redo_move_the_show_between_saved_and_unsaved() {
+    let changed = renamed(storm(), "Cue");
+    let undone = changed.send(Command::Undo);
+    assert!(!undone.show.unsaved());
+    assert!(undone.send(Command::Redo).show.unsaved());
+}
+
+#[test]
+fn undo_after_saving_makes_the_show_unsaved_and_redo_saved() {
+    let changed = renamed(storm(), "Cue");
+    let save = saving(&changed, STORM);
+    let saved = changed.saved(save);
+    assert!(!saved.show.unsaved());
+    let undone = saved.send(Command::Undo);
+    assert!(undone.show.unsaved());
+    assert!(!undone.send(Command::Redo).show.unsaved());
+}
+
+#[test]
+fn change_made_while_saving_stays_unsaved_until_the_next_save() {
+    let changed = renamed(storm(), "Cue");
+    let save = saving(&changed, STORM);
+    let later = renamed(changed, "Later").saved(save);
+    assert!(later.show.unsaved());
+    let again = saving(&later, STORM);
+    assert!(!later.saved(again).show.unsaved());
+}
+
+#[test]
+fn edit_that_changes_nothing_leaves_the_version_and_the_notice_alone() {
+    let app = App {
+        notices: storm().notices.with_told(Some("Saved".to_owned())),
+        ..storm()
+    };
+    let same = app.send(Command::Edit(CueId(1), Edit::Name("Note".to_owned())));
+    assert!(!same.show.unsaved());
+    assert_eq!(same.notices.told.as_deref(), Some("Saved"));
+    let changed = renamed(same, "Cue");
+    assert!(changed.show.unsaved());
+    assert_eq!(changed.notices.told, None);
 }

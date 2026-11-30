@@ -5,20 +5,20 @@
 //! Undo and redo on a workspace, which take changes back and make them
 //! again without recording them as new changes
 
-use super::{Change, Placed, Standby, Turn};
+use super::{Change, Entry, Placed, Standby, Turn};
 use crate::back::workspace::Workspace;
 
 impl Workspace {
     /// Returns the change that undo takes back next.  Show mode, which
     /// locks the cues, leaves only moves of standby to undo.
     pub fn undoable(&self) -> Option<&Change> {
-        self.history.undo.last().filter(|last| self.allows(last))
+        self.allowed(&self.history.undo)
     }
 
     /// Returns the change that redo makes again next, which show mode
     /// limits as it does undo
     pub fn redoable(&self) -> Option<&Change> {
-        self.history.redo.last().filter(|last| self.allows(last))
+        self.allowed(&self.history.redo)
     }
 
     /// Returns the way the latest change to the show went, with the change
@@ -72,8 +72,11 @@ impl Workspace {
         }
     }
 
-    fn allows(&self, change: &Change) -> bool {
-        !self.show_mode || matches!(change, Change::Standby(_))
+    fn allowed<'a>(&self, entries: &'a [Entry]) -> Option<&'a Change> {
+        entries
+            .last()
+            .map(|entry| &entry.change)
+            .filter(|change| !self.show_mode || matches!(change, Change::Standby(_)))
     }
 
     fn reverted(self, change: Change) -> Self {

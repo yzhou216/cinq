@@ -20,6 +20,7 @@ mod files;
 mod history;
 mod lookup;
 mod outputs;
+mod revision;
 mod running;
 mod show;
 #[cfg(test)]
@@ -29,6 +30,7 @@ use std::{collections::BTreeMap, iter, path::PathBuf};
 
 pub use command::{Command, Place};
 pub use history::{Change, Turn};
+pub use revision::Revision;
 pub use running::active::{Active, Phase};
 
 use crate::back::{

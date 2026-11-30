@@ -56,7 +56,7 @@ pub struct Active {
     pub(super) length: f64,
     pub(super) effect: Effect,
     /// Whether the action has begun, so that a fade or stop cue acts once
-    pub(super) started: bool,
+    pub(in crate::back::workspace) started: bool,
 }
 
 /// Where an active cue is in its lifetime.  An audio or video cue whose

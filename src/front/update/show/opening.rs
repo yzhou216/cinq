@@ -72,13 +72,15 @@ impl App {
         // Show that goes keeps its unsaved changes, which opening it again
         // brings back, as starting cinq without a show does for a new show
         let told = (self.show.unsaved() && !again).then(|| self.kept_note());
+        let revision = workspace.revision();
         let opened = Self {
             workspace,
             show: Show {
                 id: self.show.id + 1,
                 file: read.file,
-                saved: saved.clone(),
-                text: saved,
+                saved: revision,
+                revision,
+                text: saved.clone(),
                 version: self.show.version + 1,
             },
             problems: self.problems.without_files(),
@@ -88,7 +90,7 @@ impl App {
         };
         // Selection and message once the kept changes are back, since
         // bringing them back replaces the cues and clears what was told
-        opened.with_kept(kept, &name).starting(told)
+        opened.with_kept(kept, &name, &saved).starting(told)
     }
 
     fn kept_note(&self) -> String {
@@ -99,11 +101,11 @@ impl App {
         }
     }
 
-    /// Brings back the kept changes only when they differ from the show as
-    /// saved, or notes why they cannot be read
-    fn with_kept(self, kept: Result<Option<Workspace>, String>, name: &str) -> Self {
+    /// Brings back the kept changes only when they differ from the `saved`
+    /// text of the show, or notes why they cannot be read
+    fn with_kept(self, kept: Result<Option<Workspace>, String>, name: &str, saved: &str) -> Self {
         match kept {
-            Ok(Some(kept)) if kept.show(self.show.directory()) != self.show.saved => {
+            Ok(Some(kept)) if kept.show(self.show.directory()) != saved => {
                 self.send(Command::Restore(
                     kept.lists().to_vec(),
                     kept.outputs().to_vec(),

@@ -29,7 +29,10 @@ use std::{
 use iced::Task;
 
 use super::on_own_thread;
-use crate::front::{App, Message, files::read};
+use crate::{
+    back::Revision,
+    front::{App, Message, files::read},
+};
 pub use keeper::{Keeper, Reader};
 
 const EXTENSION: &str = "cinq.toml";
@@ -41,9 +44,12 @@ pub struct Show {
     id: u64,
     /// File that holds the show, or none for a show not saved yet
     file: Option<PathBuf>,
-    /// Show as its file holds it
-    saved: String,
-    /// Show as its file would hold it now
+    /// Revision of the show as its file holds it
+    saved: Revision,
+    /// Revision of the show as it stands, which tells whether the show has
+    /// unsaved changes without writing out its text
+    revision: Revision,
+    /// Show as its file would hold it now, as of `revision`
     text: String,
     /// Count of the changes to the show or to its file
     version: u64,
@@ -63,7 +69,7 @@ impl Show {
     }
 
     pub fn unsaved(&self) -> bool {
-        self.text != self.saved
+        self.revision != self.saved
     }
 
     pub fn mark(&self) -> &'static str {
@@ -130,8 +136,9 @@ pub struct Saved {
     show: u64,
     /// File that the show went to
     file: PathBuf,
-    /// Show as the file holds it now
-    text: String,
+    /// Revision of the show that was written, so that a change made while
+    /// the file was being written stays unsaved
+    revision: Revision,
     /// Why saving failed, in words that the bar and the sidebar can show,
     /// where standard error holds the whole error with its paths
     result: Result<(), String>,
@@ -152,14 +159,17 @@ pub(super) fn open(file: Option<PathBuf>, reader: Option<Reader>) -> Task<Messag
 }
 
 impl App {
+    /// Brings the text of the show up to date when its revision has changed,
+    /// which a move of standby or an edit that changes nothing leaves alone
     pub(super) fn with_text(self) -> Self {
-        let text = self.workspace.show(self.show.directory());
-        if text == self.show.text {
+        let revision = self.workspace.revision();
+        if revision == self.show.revision {
             return self;
         }
         Self {
             show: Show {
-                text,
+                text: self.workspace.show(self.show.directory()),
+                revision,
                 version: self.show.version + 1,
                 ..self.show
             },

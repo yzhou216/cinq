@@ -189,6 +189,12 @@ impl Change {
         }
     }
 
+    /// Returns whether the change alters what a show file holds, which a
+    /// move of standby does not
+    pub(super) fn edits_show(&self) -> bool {
+        !matches!(self, Change::Standby(_))
+    }
+
     pub(super) fn moves_standby_of(&self, list: usize) -> bool {
         matches!(self, Change::Standby(standby) if standby.list == list)
     }

@@ -87,7 +87,8 @@ fn shown(app: &App, layout: &Layout) -> Vec<Fitted> {
     let groups = &layout.groups;
     let failing = faults::failing(app);
     let failed = groups.list().cues.iter().any(|cue| {
-        app.workspace.problem(cue).is_none() && app.workspace.sends_to_failing(cue, &failing)
+        app.workspace.problem_in(groups, cue).is_none()
+            && app.workspace.sends_to_failing(cue, &failing)
     });
     Column::VARIANTS
         .iter()

@@ -8,10 +8,8 @@
 
 use std::iter;
 
-use itertools::Itertools;
-
 use super::active::Effect;
-use crate::back::{Active, Cue, CueId, Kind, Media, Workspace};
+use crate::back::{Active, Cue, CueId, Media, Workspace};
 
 /// Fewest seconds before the end of a pass through its loop that a devamp
 /// cue has to act for its target to leave the loop there, rather than at
@@ -23,9 +21,6 @@ const RELEASE_NOTICE: f64 = 0.5;
 /// Seconds that a devamp cue acts before the decoder of its target can have
 /// reached the end of the pass
 const MARGIN: f64 = 0.15;
-
-/// Cues, each with the seconds until it fires
-type Fired<'a> = Vec<(&'a Cue, f32)>;
 
 impl Workspace {
     /// Carries out a start cue.  A target that is paused resumes together
@@ -100,97 +95,6 @@ impl Workspace {
             })
             .filter(|(target, _)| self.list_of(target.id) == Some(list))
             .min_by(|(_, first), (_, second)| first.total_cmp(second))
-    }
-
-    /// Returns the cues of `fired`, each with the seconds until it fires,
-    /// together with those that the start cues among them fire, and those
-    /// that the start cues among these fire in turn.  A start cue whose
-    /// target is paused fires nothing, since it resumes the target.  A cue
-    /// that a later round reaches sooner than an earlier one did takes the
-    /// sooner delay and keeps its place, so that start cues that start each
-    /// other end the search, as delays only fall.  The rounds go in a loop
-    /// and each expands only the cues that the round before added or sped
-    /// up, so that a chain of any length takes no more stack and each start
-    /// cue is expanded once for each delay that it has.
-    pub fn reached<'a>(&'a self, fired: Vec<(&'a Cue, f32)>) -> Vec<(&'a Cue, f32)> {
-        iter::successors(Some((fired.clone(), fired)), |(fired, news)| {
-            self.reached_once(fired, news)
-        })
-        .last()
-        .map(|(fired, _)| fired)
-        .unwrap_or_default()
-    }
-
-    /// Returns `fired` with the cues that the start cues among `news` reach,
-    /// and those cues alone, or none once they reach nothing new or sooner
-    fn reached_once<'a>(
-        &'a self,
-        fired: &[(&'a Cue, f32)],
-        news: &[(&'a Cue, f32)],
-    ) -> Option<(Fired<'a>, Fired<'a>)> {
-        let found: Vec<(&Cue, f32)> = news
-            .iter()
-            .filter(|(cue, _)| cue.kind == Kind::Start)
-            .filter_map(|&(cue, delay)| Some((self.target(cue)?, delay + cue.pre_wait.value())))
-            .filter(|(target, _)| !self.active_of(target.id).is_some_and(|run| run.paused))
-            .flat_map(|(target, acts)| {
-                self.chain_of(target.id)
-                    .map(move |(cue, delay)| (cue, acts + delay))
-            })
-            .filter(|(cue, delay)| {
-                fired
-                    .iter()
-                    .all(|(old, sooner)| old.id != cue.id || delay < sooner)
-            })
-            .collect();
-        // A cue that several start cues reach fires at the soonest of them
-        let started: Vec<(&Cue, f32)> = found
-            .iter()
-            .unique_by(|(cue, _)| cue.id)
-            .map(|&(cue, _)| {
-                let soonest = found
-                    .iter()
-                    .filter(|(other, _)| other.id == cue.id)
-                    .map(|&(_, delay)| delay)
-                    .fold(f32::INFINITY, f32::min);
-                (cue, soonest)
-            })
-            .collect();
-        if started.is_empty() {
-            return None;
-        }
-        let sooner = |cue: &Cue| started.iter().find(|(other, _)| other.id == cue.id);
-        let kept = fired
-            .iter()
-            .map(|&(cue, delay)| (cue, sooner(cue).map_or(delay, |&(_, soonest)| soonest)));
-        let added = started
-            .iter()
-            .filter(|(cue, _)| fired.iter().all(|(old, _)| old.id != cue.id))
-            .copied();
-        let all = kept.chain(added).collect();
-        Some((all, started))
-    }
-
-    /// Returns the cues that may fire without the operator, through the
-    /// start cues that have fired and have yet to act, or with the next GO
-    /// of a list, through its start cues as well, each with the seconds
-    /// until it fires, from now or from that GO, so that the audio and video
-    /// outputs can make them ready ahead
-    pub(in crate::back) fn ahead(&self) -> Vec<(&Cue, f32)> {
-        let starting = self
-            .active
-            .iter()
-            .filter(|active| !active.started)
-            .filter_map(|active| {
-                let cue = self.cue(active.id).filter(|cue| cue.kind == Kind::Start)?;
-                Some((cue, (-active.elapsed) as f32))
-            })
-            .collect();
-        let next = self
-            .lists
-            .iter()
-            .flat_map(|list| self.reached(self.next_go(list).collect()));
-        self.reached(starting).into_iter().chain(next).collect()
     }
 
     /// Returns the chain that a start cue on `target` fires, without the

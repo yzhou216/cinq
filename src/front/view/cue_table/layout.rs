@@ -5,14 +5,11 @@
 //! How the cues of a list lie in groups and which rows show, worked out once
 //! for a view
 
-use std::collections::HashMap;
-
 use super::INDENT;
 use crate::back::{Cue, CueId, CueList, Groups, Kind};
 
 pub(super) struct Layout<'a> {
     pub(super) groups: Groups<'a>,
-    depths: HashMap<CueId, u8>,
     shown: Vec<usize>,
     standing: Vec<usize>,
     next: Option<CueId>,
@@ -22,16 +19,10 @@ pub(super) struct Layout<'a> {
 impl<'a> Layout<'a> {
     pub(super) fn of(list: &'a CueList) -> Self {
         let groups = list.groups();
-        let depths = list
-            .cues
-            .iter()
-            .map(|cue| cue.id)
-            .zip(groups.depths().iter().copied())
-            .collect();
         let standing = groups.shown_as();
         let next = list
             .standby
-            .and_then(|id| list.position(id))
+            .and_then(|id| groups.position(id))
             .and_then(|row| list.cues.get(standing[row]))
             .map(|cue| cue.id);
         // Only a list that holds a group needs the mark, so that the names of
@@ -44,7 +35,6 @@ impl<'a> Layout<'a> {
         Self {
             shown: groups.shown(),
             groups,
-            depths,
             standing,
             next,
             gutter,
@@ -59,7 +49,7 @@ impl<'a> Layout<'a> {
     /// Returns the position among the rows shown of the row that stands for
     /// the cue `id`, which is its own unless a collapsed group hides it
     pub(super) fn row_of(&self, id: CueId) -> Option<usize> {
-        let row = self.groups.list().position(id)?;
+        let row = self.groups.position(id)?;
         self.shown.binary_search(&self.standing[row]).ok()
     }
 
@@ -76,7 +66,9 @@ impl<'a> Layout<'a> {
     }
 
     pub(super) fn depth(&self, cue: &Cue) -> u8 {
-        self.depths.get(&cue.id).copied().unwrap_or(0)
+        self.groups
+            .position(cue.id)
+            .map_or(0, |row| self.groups.depths()[row])
     }
 }
 
