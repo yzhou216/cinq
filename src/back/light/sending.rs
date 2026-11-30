@@ -28,7 +28,7 @@ use super::{
 };
 use crate::{
     back::{TICK, patch::DARK},
-    warn,
+    survive, warn,
 };
 
 /// Time after which unchanged levels go out again
@@ -103,19 +103,30 @@ impl Frame<'_> {
 /// workspace.  Each change in whether any light gets out goes to `reports`,
 /// and once to standard error.
 pub(super) fn send(levels: &mpsc::Receiver<Universes>, reports: &Reporter) {
-    run(levels, reports, super::interfaces, REFRESH);
+    run(
+        levels,
+        reports,
+        binding::open,
+        super::interfaces,
+        binding::RETRY,
+        REFRESH,
+    );
 }
 
-/// Runs the loop of [`send`] with the list of interfaces and the quiet time
-/// that tests replace, so that they hear it on sockets of their own at their
-/// own pace
-fn run(
+/// Runs the loop of [`send`] with `bind` opening the socket, every `retry`
+/// while it fails, the list of interfaces, and the quiet time that tests
+/// replace, so that they hear it on sockets of their own at their own pace.
+/// A round that panics sends nothing and the thread goes on to the next,
+/// with the levels that it holds.
+pub(super) fn run(
     levels: &mpsc::Receiver<Universes>,
     reports: &Reporter,
+    bind: impl Fn() -> io::Result<UdpSocket>,
     list: impl Fn() -> Vec<Interface>,
+    retry: Duration,
     refresh: Duration,
 ) {
-    let Some((socket, first)) = bound(levels, reports, binding::open, binding::RETRY) else {
+    let Some((socket, first)) = bound(levels, reports, bind, retry) else {
         return;
     };
     // Random for each run, so that receivers tell sources apart
@@ -133,24 +144,33 @@ fn run(
         };
         (latest, leaving) = received;
         let due = !latest.is_empty() || !leaving.is_empty();
-        // An idle round sends nothing, so it reads no list from the system
-        if due {
-            listing = listing.at(Instant::now(), &list);
-        }
-        let interfaces = listing.items();
-        let frame = Frame {
-            socket: &socket,
-            interfaces,
-            cid,
-            sequence,
+        let round = survive::survived("light output", || {
+            // An idle round sends nothing, so it reads no list from the system
+            let listing = if due {
+                listing.at(Instant::now(), &list)
+            } else {
+                listing
+            };
+            let interfaces = listing.items();
+            let frame = Frame {
+                socket: &socket,
+                interfaces,
+                cid,
+                sequence,
+            };
+            let steady = frame.steady(&latest);
+            let ending = frame.ending(&leaving);
+            let (listed, last) = frame.listed(&latest, announced);
+            let sends: Sends = steady.into_iter().chain(ending).chain(listed).collect();
+            let round = Round::of(interfaces.len(), due, &sends);
+            (listing, round, last)
+        });
+        // A round that panicked leaves the list to be read again
+        (listing, problem, announced) = match round {
+            Ok((listing, round, last)) => (listing, report(reports, &round, problem), last),
+            Err(_) => (Listing::new(), problem, announced),
         };
-        let steady = frame.steady(&latest);
-        let ending = frame.ending(&leaving);
         leaving = leaving.next();
-        let (listed, last) = frame.listed(&latest, announced);
-        announced = last;
-        let sends: Sends = steady.into_iter().chain(ending).chain(listed).collect();
-        problem = report(reports, &Round::of(interfaces.len(), due, &sends), problem);
     }
 }
 

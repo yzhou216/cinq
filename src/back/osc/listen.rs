@@ -28,7 +28,7 @@ use super::{
     incoming::{self, Message},
     remote::{Reading, Remote},
 };
-use crate::warn;
+use crate::{survive, warn};
 use notes::Notes;
 
 /// Longest that the thread waits for a datagram before it looks whether
@@ -71,15 +71,23 @@ pub enum Heard {
 /// than the memory of a flood.  What was no command goes on at most once a
 /// second, since the sidebar keeps one line of it.
 pub fn listen(address: SocketAddr) -> impl Stream<Item = Heard> {
-    let (sender, receiver) = mpsc::unbounded();
-    thread::spawn(move || serve(address, &sender));
-    receiver
+    listen_paced(address, RELEASE, RETRY)
 }
 
-fn serve(address: SocketAddr, sender: &mpsc::UnboundedSender<Heard>) {
-    if let Some(socket) = bound(address, sender) {
-        receive(&socket, sender);
-    }
+/// Listens as [`listen`] does, with the waits of a failed bind given, which
+/// lets a test wait for less than a real one
+fn listen_paced(
+    address: SocketAddr,
+    release: Duration,
+    retry: Duration,
+) -> impl Stream<Item = Heard> {
+    let (sender, receiver) = mpsc::unbounded();
+    thread::spawn(move || {
+        if let Some(socket) = bound(address, &sender, release, retry) {
+            receive(&socket, &sender);
+        }
+    });
+    receiver
 }
 
 /// Returns the socket on `address`, trying again every [`RETRY`] while the
@@ -89,7 +97,12 @@ fn serve(address: SocketAddr, sender: &mpsc::UnboundedSender<Heard>) {
 /// hold the port, as it does when the setting moves between two addresses of
 /// one port.  A later failure is told once, and so is the success that
 /// follows it.
-fn bound(address: SocketAddr, sender: &mpsc::UnboundedSender<Heard>) -> Option<UdpSocket> {
+fn bound(
+    address: SocketAddr,
+    sender: &mpsc::UnboundedSender<Heard>,
+    release: Duration,
+    retry: Duration,
+) -> Option<UdpSocket> {
     let bind = || {
         UdpSocket::bind(address).and_then(|socket| {
             socket.set_read_timeout(Some(LOOK))?;
@@ -107,8 +120,8 @@ fn bound(address: SocketAddr, sender: &mpsc::UnboundedSender<Heard>) -> Option<U
             }
             Err(error) => {
                 failures += 1;
-                complain(address, &error, failures, sender);
-                thread::sleep(if failures == 1 { RELEASE } else { RETRY });
+                complain(address, &error, failures, retry, sender);
+                thread::sleep(if failures == 1 { release } else { retry });
             }
         }
     }
@@ -122,12 +135,13 @@ fn complain(
     address: SocketAddr,
     error: &io::Error,
     failures: u32,
+    retry: Duration,
     sender: &mpsc::UnboundedSender<Heard>,
 ) {
     if failures > 1 {
         warn::once(&format!(
             "osc_listen: cannot listen on {address}: {error}; trying again every {} seconds",
-            RETRY.as_secs()
+            retry.as_secs()
         ));
     }
     if failures == 2 {
@@ -155,7 +169,7 @@ fn receive(socket: &UdpSocket, sender: &mpsc::UnboundedSender<Heard>) {
     let notes = Notes::default();
     while !sender.is_closed() {
         match socket.recv_from(&mut buffer) {
-            Ok((length, from)) => commands(&buffer[..length], from.ip())
+            Ok((length, from)) => heard(|| commands(&buffer[..length], from.ip()))
                 .into_iter()
                 .filter(|heard| notes.allow(heard, Instant::now()))
                 .for_each(|heard| tell(sender, heard)),
@@ -224,4 +238,11 @@ fn pauses(error: &io::Error) -> bool {
         error.kind(),
         io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock | io::ErrorKind::ConnectionRefused
     )
+}
+
+/// Returns what `work` hears of one datagram, or nothing where it panics, so
+/// that the datagram costs itself and the listener goes on, since anyone on
+/// the network can send one
+fn heard(work: impl FnOnce() -> Vec<Heard>) -> Vec<Heard> {
+    survive::survived("OSC listener", work).unwrap_or_default()
 }

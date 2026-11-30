@@ -14,7 +14,7 @@ use crate::{
     back::{
         Workspace,
         audio::tests::silence,
-        load::{Watch, watch},
+        load::{Watch, watch, watch::following},
     },
     waiting,
 };
@@ -90,4 +90,21 @@ fn reading_a_file_anew_gives_the_next_watch_another_identity() {
     let before = watched(&workspace);
     fs::remove_file(directory.path().join("good.wav")).expect("the file can be removed");
     assert_ne!(watched(&looked_at(workspace)), before);
+}
+
+#[test]
+fn look_that_panics_costs_one_interval_and_not_the_watch() {
+    let directory = directory();
+    let workspace = read(&directory, &["good.wav"]);
+    let every = Duration::from_millis(10);
+    let looks = std::cell::Cell::new(0);
+    let mut woken = following(watched(&workspace), every, move |_| {
+        looks.set(looks.get() + 1);
+        assert!(looks.get() > 1, "the look failed");
+        true
+    })
+    .boxed();
+    waiting::until("the watch waking after a look that panicked", || {
+        woken.next().now_or_never().flatten()
+    });
 }

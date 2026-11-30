@@ -175,8 +175,9 @@ pub enum Message {
         press: Press,
         repeat: bool,
     },
-    /// What loading the files of cues found, for the show of an identity
-    Loaded(u64, Vec<Command>),
+    /// What loading the files of cues found, for the show of an identity,
+    /// for one file at a time, and none once every file is done
+    Loaded(u64, Option<Vec<Command>>),
     /// Time to read again the files that have changed, gone, or come back
     Recheck,
     /// Time to look for news of the network output
@@ -194,8 +195,9 @@ pub enum Message {
     /// The address of `osc_listen` that could not be listened on is now
     OscListening,
     /// What loading again the files that could not be played found, for
-    /// the show of an identity
-    Rechecked(u64, Vec<Command>),
+    /// the show of an identity, for one file at a time, and none once every
+    /// file is done
+    Rechecked(u64, Option<Vec<Command>>),
     /// Configuration as its file holds it, read once the watch on the file
     /// is in place and again after each change to it
     Reconfigured(Box<Config>),

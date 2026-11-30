@@ -74,7 +74,8 @@ impl Lights {
     pub fn sync(&mut self, workspace: &Workspace) {
         let universes = workspace.universes();
         if universes != self.sent {
-            // Thread has gone only after a panic there
+            // Thread has gone only after a panic outside its rounds, which
+            // survive theirs
             let _ = self.sender.send(universes.clone());
             self.sent = universes;
         }

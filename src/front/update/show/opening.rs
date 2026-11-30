@@ -86,6 +86,10 @@ impl App {
             problems: self.problems.without_files(),
             // Labels stand for the places of the show that goes
             hints: None,
+            // Reading for the show that goes may never end, and holds back
+            // the files of this one while it is out
+            loading: false,
+            rechecking: false,
             ..self
         };
         // Selection and message once the kept changes are back, since

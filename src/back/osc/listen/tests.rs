@@ -11,7 +11,7 @@ use std::{
 use iced::futures::{FutureExt, Stream, StreamExt};
 
 use super::{
-    Heard, MESSAGES, Remote, commands, listen,
+    Heard, MESSAGES, Remote, commands, listen, listen_paced,
     notes::{NOTE, Notes},
     pauses, reason,
 };
@@ -50,7 +50,6 @@ fn heard_from(
     })
 }
 
-/// Sends `datagram` to `address` until the stream gives something
 fn heard_after(stream: impl Stream<Item = Heard>, address: SocketAddr, datagram: &[u8]) -> Heard {
     let sender = UdpSocket::bind((LOOPBACK, 0)).unwrap();
     heard_from(&mut Box::pin(stream), &sender, address, datagram)
@@ -155,7 +154,8 @@ fn bind_failure_without_a_plain_kind_gives_the_text_of_the_system() {
 fn port_that_comes_free_later_is_bound_and_the_stream_says_so() {
     let taken = UdpSocket::bind((LOOPBACK, 0)).unwrap();
     let address = taken.local_addr().unwrap();
-    let mut stream = Box::pin(listen(address));
+    let wait = Duration::from_millis(20);
+    let mut stream = Box::pin(listen_paced(address, wait, wait));
     let mut next = || waiting::until("the stream giving something", || ready(&mut stream));
     assert!(matches!(next(), Heard::Failed(_)));
     drop(taken);
@@ -243,4 +243,10 @@ fn flood_of_junk_gives_the_stream_one_note_and_still_the_command_after_it() {
         .filter(|one| matches!(one, Heard::Ignored(_)))
         .count();
     assert!(notes <= 1, "{notes} notes of fifty datagrams");
+}
+
+#[test]
+fn datagram_that_panics_is_heard_as_nothing_and_the_next_is_heard() {
+    assert!(super::heard(|| panic!("odd datagram")).is_empty());
+    assert_eq!(super::heard(|| vec![Heard::Listening]).len(), 1);
 }

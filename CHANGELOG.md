@@ -21,6 +21,17 @@ Major changes and improvements in each release of cinq, newest first.
   are much faster.  They found the target and the group of each cue by looking
   through every cue, so that their time grew with the square of the number of
   cues.
+- A panic while a worker thread handles one item no longer ends the thread for
+  the rest of the session.  It affected the sound preloader, a network cue, a
+  round of light output, the keeper of unsaved changes, and the watch over
+  the files of cues.  The item fails as an error does, with the reason in its
+  problem where it has one, and cinq writes the panic on standard error.
+- Each cue becomes playable as soon as its own file is read.  Before, every
+  cue of a show read "loading" until the slowest file was done, so that one
+  file on a drive that was slow or had gone held back every cue, and a read
+  that never ended kept the files of every show opened afterwards from
+  loading.  Now a slow file holds back only the cues that name it, and
+  opening another show starts loading its files at once.
 
 ## v0.1.8
 

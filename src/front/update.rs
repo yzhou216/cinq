@@ -40,4 +40,4 @@ pub(super) use rows::{History, Measured, Measures, Rows};
 pub(super) use search::{Search, Searched};
 pub(super) use show::{Keeper, Read, Reader, Saved, Show};
 pub(super) use stage::Stage;
-use threads::on_own_thread;
+use threads::{on_own_thread, streamed_from_own_thread};

@@ -41,7 +41,7 @@ use std::{
 };
 
 use super::osc::{self, Destination, Outgoing};
-use crate::{lock::lock, warn};
+use crate::{lock::lock, survive, warn};
 use address::{ipv4_address, udp_socket};
 use patience::Patience;
 
@@ -93,8 +93,9 @@ impl Network {
                 .into_iter()
                 .map(|message| (handed, message))
                 .collect();
-            // Fails only once the thread has gone, which a panic there causes,
-            // and then no worker will take the count back
+            // Fails only once the thread has gone, which only a panic outside
+            // the handling of a message causes, and then no worker will take
+            // the count back
             if let Err(gone) = self.sender.send(stamped) {
                 self.shared
                     .pending
@@ -192,20 +193,33 @@ fn dispatch(
             Err(RecvTimeoutError::Disconnected) => return,
         };
         for (handed, outgoing) in batch {
-            let destination = outgoing.destination.to_string();
-            let queue = workers.remove(&destination).map_or_else(
-                || started(&destination, shared, patience),
-                |(_, queue)| queue,
-            );
-            hand(&queue, (handed, outgoing), shared);
-            workers.insert(destination, (Instant::now(), queue));
+            // Starting a worker can panic, as it fails where the system has
+            // no thread to give, and then nothing takes the count back
+            let prepared = survive::survived("network output", || {
+                let destination = outgoing.destination.to_string();
+                let queue = workers.remove(&destination).map_or_else(
+                    || started(&destination, shared, patience),
+                    |(_, queue)| queue,
+                );
+                (destination, queue)
+            });
+            match prepared {
+                Ok((destination, queue)) => {
+                    hand(&queue, (handed, outgoing), shared);
+                    workers.insert(destination, (Instant::now(), queue));
+                }
+                Err(_) => {
+                    shared.pending.fetch_sub(1, Ordering::Relaxed);
+                }
+            }
         }
         workers.retain(|_, (used, _)| used.elapsed() <= patience.quiet);
     }
 }
 
 /// Gives the worker its message, or takes the count of it back where the
-/// worker has gone, which a panic there causes, since nothing else would
+/// worker has gone, which only a panic outside a delivery causes, since
+/// nothing else would
 fn hand(queue: &Queue, message: (Instant, Outgoing), shared: &Shared) {
     if queue.send(message).is_err() {
         shared.pending.fetch_sub(1, Ordering::Relaxed);
@@ -216,22 +230,29 @@ fn started(destination: &str, shared: &Arc<Shared>, patience: Patience) -> Queue
     let (queue, messages) = mpsc::channel();
     let destination = destination.to_owned();
     let shared = Arc::clone(shared);
-    thread::spawn(move || work(&destination, &messages, &shared, patience));
+    thread::spawn(move || work(&destination, &messages, &shared, patience, ipv4_address));
     queue
 }
 
 /// Delivers the messages to `destination` in order until its queue ends,
-/// which closes the connection
+/// which closes the connection, with `resolve` finding the address of a UDP
+/// host.  A message whose delivery panics fails like one that cannot be
+/// sent, and the worker goes on to the next.
 fn work(
     destination: &str,
     messages: &mpsc::Receiver<(Instant, Outgoing)>,
     shared: &Shared,
     patience: Patience,
+    resolve: fn(&str) -> io::Result<SocketAddr>,
 ) {
     messages.iter().fold(None, |kept, (handed, outgoing)| {
         // Burst ends after a quiet second, whenever the dispatcher notices
         let fresh = kept.filter(|(used, _): &Kept| used.elapsed() <= patience.quiet);
-        let kept = match deliver(fresh, outgoing, handed, patience, ipv4_address) {
+        let delivered = survive::survived("network output", || {
+            deliver(fresh, outgoing, handed, patience, resolve)
+        })
+        .unwrap_or_else(|reason| Err(io::Error::other(format!("internal error: {reason}"))));
+        let kept = match delivered {
             Ok(kept) => {
                 drop(lock(&shared.problems).remove(destination));
                 kept

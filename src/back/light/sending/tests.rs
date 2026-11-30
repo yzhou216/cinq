@@ -17,7 +17,7 @@ use ::sacn::packet::{AcnRootLayerProtocol, E131RootLayerData};
 use iced::futures::channel::mpsc::{self as reporting, UnboundedReceiver};
 
 use super::run;
-use crate::back::light::{Interface, Universe, Universes};
+use crate::back::light::{Interface, Universe, Universes, binding};
 
 /// Time that a test gives the thread before it fails instead of hanging
 const LIMIT: Duration = Duration::from_secs(10);
@@ -136,7 +136,16 @@ impl Running {
         Self {
             levels,
             reports,
-            thread: thread::spawn(move || run(&received, &reporter, list, refresh)),
+            thread: thread::spawn(move || {
+                run(
+                    &received,
+                    &reporter,
+                    binding::open,
+                    list,
+                    binding::RETRY,
+                    refresh,
+                )
+            }),
         }
     }
 

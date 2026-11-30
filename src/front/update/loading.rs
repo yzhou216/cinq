@@ -7,19 +7,21 @@
 //! that has come back
 //!
 //! Reading a file can block for a long time when its drive is slow or has
-//! gone, so the files are read on a thread of their own.  One load and one
-//! recheck run at a time, so that a read that hangs piles up no reads
-//! behind it, and a recheck that hangs never holds back a file just named.
-//! A recheck reads only the files whose stamps have changed, as
-//! [`load_files`] tells, and the subscription wakes it only when
-//! [`watch`](crate::back::watch) finds a file that differs from what
-//! its cue read.
+//! gone, so the files are read on threads of their own, and what each file
+//! holds comes back as soon as it is read, so that a slow file holds back
+//! only its own cues.  One load and one recheck run at a time, so that a
+//! read that hangs piles up no reads behind it, and a recheck that hangs
+//! never holds back a file just named.  Opening another show ends both,
+//! as what they read is for the show that went.  A recheck reads only the
+//! files whose stamps have changed, as [`load_each`] tells, and the
+//! subscription wakes it only when [`watch`](crate::back::watch) finds a
+//! file that differs from what its cue read.
 
 use iced::Task;
 
-use super::on_own_thread;
+use super::streamed_from_own_thread;
 use crate::{
-    back::{Command, Load, load_files},
+    back::{Command, Load, load_each},
     front::{App, Message},
 };
 
@@ -36,10 +38,14 @@ impl App {
         .with_task(|app| read(loads, app.show.id(), Message::Loaded))
     }
 
-    pub(super) fn loaded(self, show: u64, found: Vec<Command>) -> Self {
-        Self {
-            loading: false,
-            ..self.with_found(show, found)
+    pub(super) fn loaded(self, show: u64, found: Option<Vec<Command>>) -> Self {
+        match found {
+            Some(found) => self.with_found(show, found),
+            None if show == self.show.id() => Self {
+                loading: false,
+                ..self
+            },
+            None => self,
         }
     }
 
@@ -55,10 +61,14 @@ impl App {
         .with_task(|app| read(loads, app.show.id(), Message::Rechecked))
     }
 
-    pub(super) fn rechecked(self, show: u64, found: Vec<Command>) -> Self {
-        Self {
-            rechecking: false,
-            ..self.with_found(show, found)
+    pub(super) fn rechecked(self, show: u64, found: Option<Vec<Command>>) -> Self {
+        match found {
+            Some(found) => self.with_found(show, found),
+            None if show == self.show.id() => Self {
+                rechecking: false,
+                ..self
+            },
+            None => self,
         }
     }
 
@@ -73,6 +83,14 @@ impl App {
     }
 }
 
-fn read(loads: Vec<Load>, show: u64, done: fn(u64, Vec<Command>) -> Message) -> Task<Message> {
-    on_own_thread(move || load_files(loads)).map(move |found| done(show, found))
+/// Returns the task that reads the files of `loads` and tells what it finds
+/// for each file, then, with no commands, that every file is done
+fn read(
+    loads: Vec<Load>,
+    show: u64,
+    done: fn(u64, Option<Vec<Command>>) -> Message,
+) -> Task<Message> {
+    streamed_from_own_thread(move |sender| load_each(loads, sender))
+        .map(move |found| done(show, Some(found.into_iter().flatten().collect())))
+        .chain(Task::done(done(show, None)))
 }

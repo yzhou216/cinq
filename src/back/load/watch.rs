@@ -16,7 +16,10 @@ use std::{path::PathBuf, thread, time::Duration};
 use iced::futures::{Stream, channel::mpsc};
 use itertools::Itertools;
 
-use crate::back::{Cue, Stamp, Workspace};
+use crate::{
+    back::{Cue, Stamp, Workspace},
+    survive,
+};
 
 /// File that a cue has read, as the cue saw it
 ///
@@ -61,10 +64,22 @@ impl Watch {
 /// that the cue read again ends the difference, since its next watch holds
 /// the new stamp.
 pub fn watch(files: Vec<Watch>, every: Duration) -> impl Stream<Item = ()> {
+    following(files, every, Watch::changed)
+}
+
+/// Runs [`watch`] with `changed` looking at each file.  A look that panics
+/// counts as no change and the thread looks again at the next interval,
+/// since a thread that had gone would never wake the interface again.
+pub(super) fn following(
+    files: Vec<Watch>,
+    every: Duration,
+    changed: impl Fn(&Watch) -> bool + Send + 'static,
+) -> impl Stream<Item = ()> {
     let (sender, receiver) = mpsc::unbounded();
     thread::spawn(move || {
         while !sender.is_closed() {
-            if files.iter().any(Watch::changed) && sender.unbounded_send(()).is_err() {
+            let differs = survive::survived("file watch", || files.iter().any(&changed));
+            if differs.unwrap_or(false) && sender.unbounded_send(()).is_err() {
                 return;
             }
             thread::sleep(every);

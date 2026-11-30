@@ -7,7 +7,7 @@ use std::{path::Path, sync::mpsc};
 use super::{ask, collecting, made, saved, silence, silent_file, whole};
 use crate::back::{
     CueId,
-    audio::sound::preload::{Ask, Preloader, serve},
+    audio::sound::preload::{Ask, Preloader, preloaded, serve, served},
 };
 
 #[test]
@@ -75,4 +75,32 @@ fn sound_that_fails_to_decode_while_it_waits_is_let_go() {
     preloader.want(vec![ask(&wanted)]);
     let failed = collecting(&mut preloader, |preloader| preloader.failed(CueId(1)));
     assert!(failed.is_some(), "the sound is let go once it fails");
+}
+
+#[test]
+fn decoder_that_panics_fails_that_sound_and_the_thread_makes_the_next() {
+    let (_directory, wanted) = silent_file();
+    let broken = whole(Path::new("/nowhere/broken.wav"));
+    let (asks, waiting) = mpsc::channel();
+    // One round of two cues, which the thread makes in order
+    asks.send(Ask {
+        cue: CueId(2),
+        ..ask(&broken)
+    })
+    .expect("the receiver is held");
+    asks.send(ask(&wanted)).expect("the receiver is held");
+    drop(asks);
+    let (done, made) = mpsc::channel();
+    served(&waiting, &done, |sound, level| {
+        assert!(*sound != broken, "the decoder failed");
+        preloaded(sound, level)
+    });
+    let made: Vec<_> = made.try_iter().collect();
+    assert!(matches!(
+        made.as_slice(),
+        [
+            (CueId(2), _, Err(reason)),
+            (CueId(1), _, Ok(_))
+        ] if reason == "internal error: the decoder failed"
+    ));
 }

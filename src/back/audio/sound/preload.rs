@@ -24,7 +24,10 @@ use kira::sound::{
 };
 
 use super::voice;
-use crate::back::{Clip, CueId, items::taken};
+use crate::{
+    back::{Clip, CueId, items::taken},
+    survive,
+};
 
 /// Part of a file that a run of an audio or video cue may start.  Two asks
 /// are the same where they differ only in whether a devamp cue has let the
@@ -155,14 +158,14 @@ impl Preloader {
             .collect();
         missing.into_iter().for_each(|ask| {
             self.asked.insert(ask.cue, ask.wanted.clone());
-            // Fails only once the thread has panicked, after which GO opens
-            // every file itself
+            // Fails only once the thread has panicked outside the making of
+            // a sound, after which GO opens every file itself
             let _ = self.asks.send(ask);
         });
     }
 }
 
-fn preloaded(wanted: &Wanted, level: f32) -> Result<Preloaded, String> {
+pub(in crate::back::audio) fn preloaded(wanted: &Wanted, level: f32) -> Result<Preloaded, String> {
     let data = StreamingSoundData::from_file(&wanted.path).map_err(crate::back::audio::reason)?;
     let (sound, handle) = voice::clipped(data, wanted.clip, 0.0, level)
         .into_sound()
@@ -173,11 +176,25 @@ fn preloaded(wanted: &Wanted, level: f32) -> Result<Preloaded, String> {
 /// Makes ready the sounds that `waiting` brings and sends them to `done`,
 /// taking all that wait in a round and opening only the last ask of each cue
 pub(in crate::back::audio) fn serve(waiting: &mpsc::Receiver<Ask>, done: &mpsc::Sender<Made>) {
+    served(waiting, done, preloaded);
+}
+
+/// Runs [`serve`] with `make` opening each sound.  A decoder that panics on
+/// a damaged file costs that cue its sound, which fails with the reason, and
+/// not the thread, since a thread that has gone leaves every later GO to
+/// open its file on the interface thread.
+pub(in crate::back::audio) fn served(
+    waiting: &mpsc::Receiver<Ask>,
+    done: &mpsc::Sender<Made>,
+    make: impl Fn(&Wanted, f32) -> Result<Preloaded, String>,
+) {
     iter::from_fn(|| waiting.recv().ok()).for_each(|first| {
         let round: Vec<Ask> = iter::once(first).chain(waiting.try_iter()).collect();
         let latest: Vec<Ask> = round.into_iter().rev().unique_by(|ask| ask.cue).collect();
         latest.into_iter().rev().for_each(|ask| {
-            let sound = preloaded(&ask.wanted, ask.level);
+            let sound = survive::survived("sound preloader", || make(&ask.wanted, ask.level))
+                .map_err(|reason| format!("internal error: {reason}"))
+                .and_then(|made| made);
             let _ = done.send((ask.cue, ask.wanted, sound));
         });
     });

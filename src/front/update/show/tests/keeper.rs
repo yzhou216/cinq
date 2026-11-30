@@ -142,3 +142,18 @@ fn waiting_for_a_thread_that_a_slow_disk_holds_ends_at_the_limit() {
     drop(release);
     assert!(keeper.settled_within(Duration::from_secs(10)));
 }
+
+#[test]
+fn keeper_goes_on_keeping_after_a_job_panics() {
+    let (mut keeper, directory) = keeper();
+    keeper.after(|| panic!("the job failed"));
+    let kept = kept_file(directory.path(), Some(Path::new(STORM)));
+    let changed = renamed(storm(), "Cue");
+    assert_eq!(keeper.keep(&changed.show), None);
+    assert!(
+        keeper.settled_within(Duration::from_secs(10)),
+        "the thread is still there to settle"
+    );
+    let text = fs::read_to_string(&kept).ok();
+    assert_eq!(text.as_ref(), Some(&changed.show.text));
+}

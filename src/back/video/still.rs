@@ -10,6 +10,7 @@
 //! stage window shows it, since each picture there hides those under it.
 
 use std::{
+    convert,
     fs::File,
     io::BufReader,
     path::{Path, PathBuf},
@@ -20,7 +21,7 @@ use std::{
 use image::{DynamicImage, ImageDecoder, ImageError, ImageReader};
 
 use super::decoder::{Frame, Picture, Sent};
-use crate::back::failure::unreadable;
+use crate::{back::failure::unreadable, survive};
 
 pub(super) const NO_PICTURE: &str = "holds no PNG or JPEG picture";
 
@@ -44,8 +45,11 @@ pub(in crate::back) fn probe(path: &Path) -> Result<(), String> {
 pub(super) fn start(path: PathBuf) -> Receiver<Sent> {
     let (sender, picture) = mpsc::channel();
     thread::spawn(move || {
-        // Player that would take them may have gone since
-        let _ = match decoded(&path) {
+        // Player that would take them may have gone since, and the guard
+        // survives zune-jpeg, whose AVX2 inverse DCT can panic in debug builds
+        let _ = match survive::survived("picture decoder", || decoded(&path))
+            .and_then(convert::identity)
+        {
             Ok(picture) => sender
                 .send(Sent::Picture(Frame { at: 0.0, picture }))
                 .and_then(|()| sender.send(Sent::Ended)),

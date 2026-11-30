@@ -15,6 +15,8 @@ use std::{
 
 use itertools::{Either, Itertools};
 
+use crate::survive;
+
 use super::{
     Show,
     file::{kept_file, remove, write},
@@ -217,12 +219,16 @@ impl Change {
 
     /// A failure names the show by its kept file, which goes by the name of
     /// the show's file.  A write does not wait for the disk, since a kept
-    /// file only has to outlast a crash of the program.
+    /// file only has to outlast a crash of the program.  A panic fails the
+    /// change like an error, since the thread must go on to the next.
     fn made(&self) -> Result<(), String> {
-        match self {
-            Change::Write(file, text) => write(file, text, false),
-            Change::Remove(file) => remove(file),
-        }
+        survive::survived("keeper of unsaved changes", || match self {
+            Change::Write(file, text) => {
+                write(file, text, false).map_err(|error| error.to_string())
+            }
+            Change::Remove(file) => remove(file).map_err(|error| error.to_string()),
+        })
+        .unwrap_or_else(|reason| Err(format!("internal error: {reason}")))
         .map_err(|error| {
             let name = named(self.file());
             format!("Cannot keep the unsaved changes to {name}: {error}")
@@ -253,6 +259,10 @@ fn work(jobs: &mpsc::Receiver<Job>, failed: &mpsc::Sender<String>) {
             .for_each(|failure| {
                 let _ = failed.send(failure);
             });
-        afters.into_iter().for_each(|then| then());
+        // A job that panics leaves the later ones to run, and whoever waits
+        // on its answer finds the way to it closed
+        afters.into_iter().for_each(|then| {
+            let _ = survive::survived("keeper of unsaved changes", then);
+        });
     });
 }
