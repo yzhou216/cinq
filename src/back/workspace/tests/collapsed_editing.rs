@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of adding, pasting, moving, and indenting cues next to collapsed
-//! groups, which count as one row, as the cue list shows them
-
 mod adding;
 mod moving;
 

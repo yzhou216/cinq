@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the levels that light cues fade to and of the DMX they make
-
 use super::*;
 use crate::back::PatchEdit;
 

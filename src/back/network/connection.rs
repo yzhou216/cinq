@@ -6,7 +6,7 @@
 //!
 //! A connection belongs to the worker of its destination and lasts only
 //! while messages to that destination follow each other within
-//! [`PATIENCE`].  The first message after a quiet second makes a new
+//! [`Patience::quiet`].  The first message after a quiet second makes a new
 //! connection, whose handshake shows that the destination is there at that
 //! moment.  A connection kept open longer could have lost its cable
 //! without a word, and TCP would hold a message written into it and deliver
@@ -19,14 +19,14 @@ use std::{
     time::Instant,
 };
 
-use super::{PATIENCE, ipv4_address, time_left};
+use super::{Patience, ipv4_address};
 
-fn connected(address: &str, handed: Instant) -> io::Result<TcpStream> {
+fn connected(address: &str, handed: Instant, patience: Patience) -> io::Result<TcpStream> {
     let to = ipv4_address(address)?;
-    let stream = TcpStream::connect_timeout(&to, time_left(handed)?)?;
+    let stream = TcpStream::connect_timeout(&to, patience.left(handed)?)?;
     // Messages are small, and a cue must not wait for more to join them
     stream.set_nodelay(true)?;
-    stream.set_write_timeout(Some(PATIENCE))?;
+    stream.set_write_timeout(Some(patience.late))?;
     Ok(stream)
 }
 
@@ -55,11 +55,12 @@ pub(super) fn written(
     address: &str,
     frame: &[u8],
     handed: Instant,
+    patience: Patience,
 ) -> io::Result<TcpStream> {
     kept.filter(still_open)
-        .map_or_else(|| connected(address, handed), Ok)
+        .map_or_else(|| connected(address, handed, patience), Ok)
         .and_then(|stream| {
-            time_left(handed)?;
+            patience.left(handed)?;
             (&stream)
                 .write_all(frame)
                 .map(|()| stream)

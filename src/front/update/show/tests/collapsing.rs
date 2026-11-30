@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the collapsed groups of a saved show, which opening keeps
-//! collapsed and a cancelled search leaves as they were
-
 use super::*;
 use crate::{
     back::{Cue, fresh},

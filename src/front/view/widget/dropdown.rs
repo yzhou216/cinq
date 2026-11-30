@@ -37,6 +37,8 @@
 mod menu;
 mod shorten;
 mod state;
+#[cfg(test)]
+mod testing;
 mod widget;
 
 use iced::{Color, Element, Padding, widget::button};

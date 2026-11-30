@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the logo
-
 use kurbo::Point;
 
 use super::*;

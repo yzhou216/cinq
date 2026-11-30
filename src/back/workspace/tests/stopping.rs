@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of which cues of a chain a stop and a restart cancel
-
 use super::*;
 
 #[test]

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of adding cues in a row as one change
-
 use super::*;
 
 #[test]

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of going back and forward between the places that jumps have left
-
 use super::{after, show, typing};
 use crate::{
     back::{CueId, Place},

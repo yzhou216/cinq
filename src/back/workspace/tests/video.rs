@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of video cues: their pictures fade to black with the fades that
-//! stop them, fade cues act on them, and show files hold them as they hold
-//! audio cues
-
 use super::*;
 
 #[test]

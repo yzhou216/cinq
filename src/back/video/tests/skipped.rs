@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests that a video file whose tags or tracks other than its picture
-//! cannot be read plays, and that one whose picture cannot be read does not
-
 use super::{
     boxes::{ilst_udta, narrow, position_of, reworked, split},
     damaged::{DAMAGED_INDEX, bytes},

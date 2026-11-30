@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of where a picture fits in its region, of which pictures draw,
-//! and of the state that the shader reads
-
 use iced::{
     Element, Point, Rectangle, Size,
     advanced::widget::{Tree, tree},

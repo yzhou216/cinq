@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of what a devamp cue needs to play, and of where it sits among other
-//! cues
-
 use super::*;
 
 #[test]

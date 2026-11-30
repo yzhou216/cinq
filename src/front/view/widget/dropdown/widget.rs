@@ -174,3 +174,6 @@ impl Widget<Message, Theme, Renderer> for Dropdown<'_> {
         Some(overlay::Element::new(Box::new(menu)))
     }
 }
+
+#[cfg(test)]
+mod tests;

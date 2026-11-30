@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of moving cues up and down in a list with groups
-
 use super::*;
 use crate::back::Change;
 

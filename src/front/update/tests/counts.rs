@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the actions that follow the count typed before their keys: undo
-//! and redo by several changes, and the inspector tab by number or by steps
-
 use super::show;
 use crate::{
     back::{CueId, Turn},

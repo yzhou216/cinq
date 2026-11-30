@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of devamp cues, which let a cue that loops leave its loop at the
-//! end of a pass and play on to its end
-
 use super::*;
 use crate::back::{Shown, cue::Seconds};
 

@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the groups that the preview of a search expands, which close
-//! again when the match moves elsewhere or the search is cancelled
-
 use super::{
     collapsed::{closed, collapsed, folded, selected},
     search::{opening, searched, typed},

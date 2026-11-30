@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of adding cues, one or as many as a count types
-
 use super::{operators::rows, *};
 use crate::front::app::{Held, Keyboard};
 

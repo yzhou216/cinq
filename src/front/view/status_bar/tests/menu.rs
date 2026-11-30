@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the hints that an open menu adds, and of how they give way
-
 use super::{
     super::{fit::fitted, hints::hints as hinted, order::YIELDING},
     opened, opened_with, owned,

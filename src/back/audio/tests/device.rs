@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of opening audio devices by their IDs, which need no audio
-//! device, since no host of cpal is named cinq
-
 use super::settle;
 use crate::back::{
     Audio, Channels, Command, Device, Fault, OutputEdit, OutputId, READY_AHEAD, Workspace,
@@ -18,6 +15,8 @@ fn problems(audio: &mut Audio, workspace: Workspace) -> Vec<(OutputId, Fault)> {
     audio.problems()
 }
 
+/// Returns the fault of a device that is not there.  These tests need no audio
+/// device, since no host of cpal is named cinq.
 fn missing(name: &str) -> [(OutputId, Fault); 1] {
     let reason = format!("there is no audio device {name}");
     [(MAIN, Fault::Missing(reason))]

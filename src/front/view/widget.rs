@@ -18,6 +18,8 @@ mod keep_keys;
 mod line_keys;
 mod marked_row;
 mod pictures;
+#[cfg(test)]
+pub(in crate::front::view) mod probe;
 mod radio;
 mod wrap;
 

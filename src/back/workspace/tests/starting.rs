@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of start cues, which fire their target with its chain or resume it
-//! where it is paused
-
 use super::*;
 use crate::back::Change;
 

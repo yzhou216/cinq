@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the notices that count the cues which send to no output once
-//! outputs are cut, deleted, or brought back
-
 use super::{
     after, noticed, on_clipboard,
     output_editing::{on, typed},

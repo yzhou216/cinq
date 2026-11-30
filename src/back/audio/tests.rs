@@ -7,6 +7,7 @@ mod cutting;
 mod devamping;
 mod device;
 mod fakes;
+mod faults;
 mod leaving;
 mod opener;
 mod opening;
@@ -21,8 +22,6 @@ mod wording;
 use std::{
     fs,
     path::{Path, PathBuf},
-    thread,
-    time::Duration,
 };
 
 use kira::{
@@ -36,7 +35,10 @@ use super::{
     sound::preload::{Ask, Preloaded, Preloader, Wanted},
     upcoming,
 };
-use crate::back::{Clip, CueId, Workspace};
+use crate::{
+    back::{Clip, CueId, Workspace},
+    waiting,
+};
 
 /// Returns the manager of kira on its mock backend, which plays one buffer of
 /// `frames` frames at `rate` frames a second each time a test lets it
@@ -128,45 +130,35 @@ fn silent_file() -> (TempDir, Wanted) {
     (directory, whole(&file))
 }
 
-/// Calls `poll` every five milliseconds until it returns something, five
-/// seconds at most, since a thread of the test is to answer
-fn waiting<T>(mut poll: impl FnMut() -> Option<T>) -> Option<T> {
-    (0..1000).find_map(|_| {
-        poll().or_else(|| {
-            thread::sleep(Duration::from_millis(5));
-            None
-        })
-    })
-}
-
-/// Waits until `done` holds of `preloader`, taking in what its thread made
+/// Waits until `done` holds of `preloader`, taking in what its thread made,
+/// and returns none once the limit of the tests has passed
 fn collecting(preloader: &mut Preloader, done: impl Fn(&Preloader) -> bool) -> Option<()> {
-    waiting(|| {
+    waiting::within(waiting::LIMIT, || {
         preloader.collect();
         done(preloader).then_some(())
     })
 }
 
-/// Returns what `preloader` made for `cue`, once its thread has made it
+/// Returns what `preloader` made for `cue`, once its thread has made it, or
+/// none once the limit of the tests has passed
 fn made(
     preloader: &mut Preloader,
     cue: CueId,
     wanted: &Wanted,
 ) -> Option<Result<Preloaded, String>> {
-    waiting(|| {
+    waiting::within(waiting::LIMIT, || {
         preloader.collect();
         preloader.take(cue, wanted)
     })
 }
 
 /// Waits until `done` holds, taking in the answers of the threads of the
-/// devices as a sync does, and fails the test after five seconds
+/// devices as a sync does
 fn until(audio: &mut Audio, done: impl Fn(&Audio) -> bool) {
-    waiting(|| {
+    waiting::until("an answer of the threads of the devices", || {
         audio.arrived();
         done(audio).then_some(())
-    })
-    .expect("the threads of the devices answered within five seconds");
+    });
 }
 
 /// Waits until the threads of the devices have answered every job

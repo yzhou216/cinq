@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the State column for a network cue whose destination failed
-
 use std::collections::BTreeSet;
 
 use super::{

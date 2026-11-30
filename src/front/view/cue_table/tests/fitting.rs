@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the columns that fit and of the room that they leave a name
-
 use strum::VariantArray;
 
 use super::super::{CELL_SPACE, Column, NAME_LEAST, NAME_MOST, fitting, layout::Layout};

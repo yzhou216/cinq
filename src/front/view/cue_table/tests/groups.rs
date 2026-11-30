@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the columns of a group and of the cues that it holds
-
 use super::{
     super::{Column, columns::states::state},
     texts,

@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys that move cues into groups and out of them, and of
-//! copying and cutting a group
-
 use super::{operators::rows, *};
 use crate::back::{Cue, group};
 

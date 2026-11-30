@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of opening shows, which brings back the changes kept for them,
-//! and of reading them from their files
-
 use super::*;
 use crate::front::Message;
 

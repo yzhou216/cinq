@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of pasting cues that lie in groups
-
 use super::*;
 
 /// Returns the cues of `ids` with the cues that they hold, as a copy takes them

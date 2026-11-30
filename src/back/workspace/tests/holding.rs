@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of pause cues, which hold their target and the cues that it would
-//! start
-
 use super::*;
 
 /// Returns a show whose cue 1 plays under a fade, with cue 2 waiting for

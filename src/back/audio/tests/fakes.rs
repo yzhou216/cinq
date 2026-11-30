@@ -92,7 +92,8 @@ impl Gate {
 
 /// Devices that fail to open once `gate` lets them, and that offer `offers`
 /// channels, and the counts of the opens and of the looks that they were
-/// asked for
+/// asked for.  The failures show where a device was opened again, and that a
+/// sync never waits on one.
 #[derive(Clone, Default)]
 pub(super) struct Fake {
     pub(super) gate: Gate,

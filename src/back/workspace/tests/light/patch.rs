@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the patch, its undo, and the addresses and levels of its fields
-
 use super::*;
 use crate::back::{PatchEdit, parse_address, parse_percent};
 

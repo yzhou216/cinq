@@ -4,17 +4,13 @@
 
 //! Tests of the events that the subscription turns into messages
 
-use std::{
-    thread,
-    time::{Duration, Instant},
-};
-
 use iced::{Event, event::Status, mouse, window};
 
 use super::{clicked, in_window, side_pressed};
 use crate::{
     back::{Audio, Fault, Lights, Network, Video},
     front::{App, Cinq, Message, update::Keeper},
+    waiting,
 };
 
 #[test]
@@ -77,15 +73,17 @@ fn subscription_asks_for_a_look_while_an_audio_device_has_failed() {
         keeper: Keeper::new(None),
     };
     let idle = cinq.subscription().units();
-    let deadline = Instant::now() + Duration::from_secs(4);
-    while !matches!(
-        cinq.app.problems.audio.first(),
-        Some((_, Fault::Missing(_)))
-    ) {
-        assert!(Instant::now() < deadline, "the device has not answered");
-        let _ = cinq.update(Message::NetworkChecked);
-        thread::sleep(Duration::from_millis(10));
-    }
+    waiting::until("the device answering", || {
+        if matches!(
+            cinq.app.problems.audio.first(),
+            Some((_, Fault::Missing(_)))
+        ) {
+            Some(())
+        } else {
+            let _ = cinq.update(Message::NetworkChecked);
+            None
+        }
+    });
     assert_eq!(
         cinq.subscription().units(),
         idle + 1,

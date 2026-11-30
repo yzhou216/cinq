@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the settings of outputs typed into fields
-
 use std::time::Instant;
 
 use super::super::{after, output_editing::names, show, typed_setting};

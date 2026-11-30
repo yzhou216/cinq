@@ -2,11 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of which devices open again as the outputs change, on mixers
-//! without devices: the devices that the threads of the devices open are
-//! replaced with some that fail, which shows where a device was opened
-//! again, and that a sync never waits on one
-
 use std::{
     sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},

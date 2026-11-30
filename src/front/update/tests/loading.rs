@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of loading the files of a show, and of the window drawn before a
-//! show has opened
-
 use super::show;
 use crate::{
     back::{Load, load_files},

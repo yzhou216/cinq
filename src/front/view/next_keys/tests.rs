@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of what the box of the keys that can follow lists
-
 use iced::keyboard::{Key, Modifiers};
 
 use super::listed;

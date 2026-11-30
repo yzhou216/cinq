@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of searching the outputs by name
-
 use super::{super::after, at, cue_list_kept, outputs};
 use crate::front::{App, Message, update::search::Searched};
 

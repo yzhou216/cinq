@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of which fields the inspector shows for a cue, which it tells the
-//! cue ignores, and which time it says reads as no time
-
 use super::{Field, unread};
 use crate::back::{Advance, Cue, CueId, Kind};
 

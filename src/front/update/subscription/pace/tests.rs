@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the ticks that wait for the windows to draw
-
 use std::time::{Duration, Instant};
 
 use iced::window;

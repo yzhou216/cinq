@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of what a menu tells the interface when it opens and closes
-
 use super::*;
 
 /// Opens a menu of [`OPTIONS`] that tells where its highlight rests, lets

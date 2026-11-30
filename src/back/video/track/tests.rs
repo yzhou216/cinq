@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the times at which the samples of a track show, B-frames among
-//! them, and of where decoding a part of the picture starts, in open groups
-//! of pictures as well
-
 use super::{
     Sample, Track,
     timing::{span, timeline},

@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the mouse in an open menu: the click beside it, the row under
-//! the pointer, and the highlight that follows the selected option
-
 use iced::{
     Event, Point, Size,
     advanced::layout::{Layout, Node},

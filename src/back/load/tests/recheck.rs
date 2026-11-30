@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of looking again at the files that cues have read, which reads only
-//! those whose size or modification time has changed, or that have gone
-
 use std::fs;
 
 use tempfile::TempDir;

@@ -21,6 +21,8 @@ mod next_keys;
 mod outputs;
 pub(super) use outputs::searchable as output_texts;
 mod sidebar;
+#[cfg(test)]
+mod smoke;
 pub(super) mod stage;
 mod status_bar;
 pub(super) mod theme;

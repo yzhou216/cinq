@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of where outputs play and of the gains that the sends of a cue
-//! make on each device
-
 use crate::back::{
     Channels, Device, Output, OutputId, Sends,
     audio::patch::{Key, Need, Patch},

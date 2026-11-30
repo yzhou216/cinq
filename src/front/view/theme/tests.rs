@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the borders that show where the keyboard is, and of the contrast
-//! of text on the selected row
-
 use iced::{Color, widget::text_input::Status};
 
 use super::{

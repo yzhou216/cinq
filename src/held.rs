@@ -46,7 +46,7 @@ use writer::Writer;
 /// Longest wait for the thread of standard error to write what is queued,
 /// since a standard error that never unblocks would otherwise keep the
 /// program from ending
-const PATIENCE: Duration = Duration::from_secs(2);
+pub const PATIENCE: Duration = Duration::from_secs(2);
 
 /// Writer of standard error, or nothing where its thread could not start
 static WRITER: OnceLock<Option<Writer>> = OnceLock::new();

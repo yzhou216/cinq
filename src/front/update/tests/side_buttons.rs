@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the back and forward buttons of the mouse
-
 use iced::{mouse, window};
 
 use super::{

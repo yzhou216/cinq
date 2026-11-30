@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys while the stage window has the keyboard: the fields that
-//! take no keys, the key of fullscreen, and the keys of the help page, search,
-//! and hint mode
-
 use iced::keyboard::{Key, key::Named};
 
 use super::{focusing, opened};

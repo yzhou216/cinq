@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the key that cancels: the keys typed so far, the search line,
-//! and the field with the keyboard, never playback
-
 use super::{
     chord, helping, playing, press,
     search::{opened, typed},

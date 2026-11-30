@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the progress of a cue that loops, which follows where its sound is
-//! in its clip
-
 use super::*;
 
 /// Returns the progress of cue 1 in percent at each of the clock times `at`,

@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the playback clock: ticks that come out of order, and the clock
-//! once the output stops the last running cue
-
 use std::time::{Duration, Instant};
 
 use super::{playing, show};

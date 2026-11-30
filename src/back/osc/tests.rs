@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of how OSC reads and what goes out
-
 use super::{Destination, framed, packet};
 
 pub(super) fn bundle(elements: &[&[u8]]) -> Vec<u8> {

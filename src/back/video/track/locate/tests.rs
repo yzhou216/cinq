@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of where the samples of a track lie, in chunks of the sizes that
-//! its tables give, and of the tables that cannot be right
-
 use mp4_atom::{Co64, Stbl, Stco, Stsc, StscEntry, Stsz, StszSamples};
 
 use super::{Place, places};

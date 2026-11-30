@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the buffer of held output and of what comes out of it
-
 use super::buffer::{Buffer, CAP};
 
 fn written(buffer: Buffer) -> String {

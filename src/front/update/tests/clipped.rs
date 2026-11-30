@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of what a copy or cut tells in the status bar
-
 use iced::keyboard::Key;
 
 use super::*;

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the hints about the stage window
-
 use strum::VariantArray;
 
 use super::{

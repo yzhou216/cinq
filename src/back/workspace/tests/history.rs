@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of undo and redo, which take back and make again the changes to
-//! the show and leave playback alone
-
 use super::{outputs::rename_output, *};
 use crate::back::{Change, Turn};
 

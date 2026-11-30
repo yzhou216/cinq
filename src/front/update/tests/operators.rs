@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the operators that act on the rows a motion reaches, and of the
-//! keys that type them
-
 use super::*;
 use crate::front::keymap::Action::{self, Copy, Cut, Delete, First, Last, Next, Previous};
 

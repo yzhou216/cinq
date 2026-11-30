@@ -2,12 +2,9 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of listening for OSC commands, on sockets of the loopback address
-
 use std::{
-    io,
+    io, iter,
     net::{Ipv4Addr, SocketAddr, UdpSocket},
-    thread,
     time::{Duration, Instant},
 };
 
@@ -18,7 +15,10 @@ use super::{
     notes::{NOTE, Notes},
     pauses, reason,
 };
-use crate::back::osc::{self, tests::bundle};
+use crate::{
+    back::osc::{self, tests::bundle},
+    waiting,
+};
 
 const LOOPBACK: Ipv4Addr = Ipv4Addr::LOCALHOST;
 
@@ -30,18 +30,30 @@ fn free() -> SocketAddr {
         .unwrap()
 }
 
-/// Sends `datagram` to `address` until the stream gives something, since
-/// the thread may not have bound the socket yet
+/// Returns what `stream` holds now, without waiting for more
+fn ready(stream: &mut (impl Stream<Item = Heard> + Unpin)) -> Option<Heard> {
+    stream.next().now_or_never().flatten()
+}
+
+/// Sends `datagram` from `sender` to `address`, again every fifty
+/// milliseconds, until `stream` gives something, since the thread may not
+/// have bound the socket yet
+fn heard_from(
+    stream: &mut (impl Stream<Item = Heard> + Unpin),
+    sender: &UdpSocket,
+    address: SocketAddr,
+    datagram: &[u8],
+) -> Heard {
+    waiting::until("the stream giving something", || {
+        sender.send_to(datagram, address).unwrap();
+        waiting::within(Duration::from_millis(50), || ready(stream))
+    })
+}
+
+/// Sends `datagram` to `address` until the stream gives something
 fn heard_after(stream: impl Stream<Item = Heard>, address: SocketAddr, datagram: &[u8]) -> Heard {
     let sender = UdpSocket::bind((LOOPBACK, 0)).unwrap();
-    let mut stream = Box::pin(stream);
-    (0..100)
-        .find_map(|_| {
-            sender.send_to(datagram, address).unwrap();
-            thread::sleep(Duration::from_millis(50));
-            stream.next().now_or_never().flatten()
-        })
-        .expect("a command within five seconds")
+    heard_from(&mut Box::pin(stream), &sender, address, datagram)
 }
 
 #[test]
@@ -73,11 +85,7 @@ fn port_comes_free_once_the_stream_has_gone() {
     let go = osc::packet("/go").unwrap();
     let stream = listen(address);
     heard_after(stream, address, &go);
-    let rebound = (0..40).any(|_| {
-        thread::sleep(Duration::from_millis(50));
-        UdpSocket::bind(address).is_ok()
-    });
-    assert!(rebound);
+    waiting::until("the port coming free", || UdpSocket::bind(address).ok());
 }
 
 #[test]
@@ -148,14 +156,7 @@ fn port_that_comes_free_later_is_bound_and_the_stream_says_so() {
     let taken = UdpSocket::bind((LOOPBACK, 0)).unwrap();
     let address = taken.local_addr().unwrap();
     let mut stream = Box::pin(listen(address));
-    let mut next = || {
-        (0..300)
-            .find_map(|_| {
-                thread::sleep(Duration::from_millis(50));
-                stream.next().now_or_never().flatten()
-            })
-            .expect("something within fifteen seconds")
-    };
+    let mut next = || waiting::until("the stream giving something", || ready(&mut stream));
     assert!(matches!(next(), Heard::Failed(_)));
     drop(taken);
     assert_eq!(next(), Heard::Listening);
@@ -222,30 +223,21 @@ fn flood_of_junk_gives_the_stream_one_note_and_still_the_command_after_it() {
     let mut stream = Box::pin(listen(address));
     let sender = UdpSocket::bind((LOOPBACK, 0)).unwrap();
     // Junk until the thread has bound the socket and the first note comes
-    let first = (0..100)
-        .find_map(|_| {
-            sender.send_to(b"junk", address).unwrap();
-            thread::sleep(Duration::from_millis(50));
-            stream.next().now_or_never().flatten()
-        })
-        .expect("a note within five seconds");
+    let first = heard_from(&mut stream, &sender, address, b"junk");
     assert!(matches!(first, Heard::Ignored(_)));
     (0..50).for_each(|_| {
         sender.send_to(b"junk", address).unwrap();
     });
     sender.send_to(&go, address).unwrap();
-    let heard = (0..100)
-        .scan(false, |done, _| {
-            thread::sleep(Duration::from_millis(50));
-            let batch =
-                std::iter::from_fn(|| stream.next().now_or_never().flatten()).collect::<Vec<_>>();
-            let before = *done;
-            *done = batch.iter().any(|one| matches!(one, Heard::Command(..)));
-            (!before).then_some(batch)
-        })
-        .flatten()
-        .collect::<Vec<_>>();
-    assert!(heard.iter().any(|one| matches!(one, Heard::Command(..))));
+    // Everything that comes up to and with the command
+    let mut heard = Vec::new();
+    waiting::until("the command", || {
+        heard.extend(iter::from_fn(|| ready(&mut stream)));
+        heard
+            .iter()
+            .any(|one| matches!(one, Heard::Command(..)))
+            .then_some(())
+    });
     let notes = heard
         .iter()
         .filter(|one| matches!(one, Heard::Ignored(_)))

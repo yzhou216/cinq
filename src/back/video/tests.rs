@@ -14,28 +14,21 @@ mod runs;
 mod skipped;
 mod still;
 
-use std::{
-    iter,
-    ops::{ControlFlow, RangeInclusive},
-    path::Path,
-    sync::Arc,
-    thread,
-    time::{Duration, Instant},
-};
+use std::{cell::Cell, iter, ops::RangeInclusive, path::Path, sync::Arc};
 
 use super::{
     decoder::{self, Sent},
     probe,
 };
-use crate::back::{
-    Clip, Cue, CueId, Kind, Load, Loop, Picture, Video, Workspace, load_files,
-    workspace::tests::{GO, fresh},
+use crate::{
+    back::{
+        Clip, Cue, CueId, Kind, Load, Loop, Picture, Video, Workspace, load_files,
+        workspace::tests::{GO, fresh},
+    },
+    waiting,
 };
 use boxes::reworked;
 use movie::{RATE, picture_number};
-
-/// Longest that a test waits for a thread to decode a picture
-const PATIENCE: Duration = Duration::from_secs(10);
 
 fn showing(path: &Path, kind: Kind) -> Workspace {
     let file = path.file_name().and_then(|name| name.to_str());
@@ -50,26 +43,20 @@ fn showing_cues(path: &Path, cues: Vec<Cue>) -> Workspace {
     loads.into_iter().fold(workspace, Workspace::apply)
 }
 
-/// Calls `step` on `state` until it reports that it is done or the patience
-/// of the tests runs out, a moment apart, and returns the state.  The steps
-/// of these tests wait for a thread to decode, which takes seconds on a busy
-/// machine, so recursing would leave a stack frame for every poll and
-/// overflow the stack of the test thread, which aborts the whole run instead
-/// of failing the one test.
+/// Calls `step` on `state` until it reports that it is done or the limit of
+/// the tests runs out, and returns the state.  The steps of these tests wait
+/// for a thread to decode, which takes seconds on a busy machine, so
+/// recursing would leave a stack frame for every poll and overflow the stack
+/// of the test thread, which aborts the whole run instead of failing the one
+/// test.
 fn patiently<S>(state: S, mut step: impl FnMut(S) -> (S, bool)) -> S {
-    let started = Instant::now();
-    iter::repeat(())
-        .try_fold(state, |state, ()| {
-            let (state, done) = step(state);
-            if done || started.elapsed() > PATIENCE {
-                ControlFlow::Break(state)
-            } else {
-                thread::sleep(Duration::from_millis(5));
-                ControlFlow::Continue(state)
-            }
-        })
-        .break_value()
-        .expect("an endless iterator ends only by breaking")
+    let state = Cell::new(Some(state));
+    let _ = waiting::within(waiting::LIMIT, || {
+        let (next, done) = step(state.take().expect("each step puts the state back"));
+        state.set(Some(next));
+        done.then_some(())
+    });
+    state.into_inner().expect("each step puts the state back")
 }
 
 /// Syncs `video` with `workspace` until a picture comes due or the

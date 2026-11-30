@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys of the next and previous match: the direction of the
-//! search that they follow, wrapping, and counts of any size
-
 use super::{
     search::{opened, opened_backward, opening, searched, show, typed},
     typing,

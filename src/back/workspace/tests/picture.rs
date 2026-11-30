@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of picture cues: they show until something stops them, so that
-//! no cue follows them, fades and panics fade them out as they fade the
-//! pictures of video cues, and show files hold them with their file alone
-
 use super::*;
 
 #[test]

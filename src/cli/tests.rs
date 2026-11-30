@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the command line, of the desktop entry that runs it, and of
-//! what the build lays out
-
 use std::path::{Path, PathBuf};
 
 use clap::{CommandFactory, Parser};

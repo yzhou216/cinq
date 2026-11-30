@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of how typed seconds read
-
 use super::Seconds;
 
 fn seconds(text: &str) -> Seconds {

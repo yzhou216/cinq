@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of how the header of the inspector shares its line between the
-//! title and the sentences of trouble
-
 use iced::widget::text;
 use unicode_width::UnicodeWidthStr;
 

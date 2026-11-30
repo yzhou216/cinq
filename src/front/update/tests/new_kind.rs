@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of picking the kind of the cues to add, after which the keyboard goes
-//! back to the cue list so that the key of adding acts at once
-
 use crate::{
     back::Kind,
     front::{App, Message},

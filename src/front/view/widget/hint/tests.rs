@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of which places the walk finds in sight, and of where their labels lie
-
 use iced::{
     Point, Rectangle, Size, Vector,
     advanced::widget::{Operation, operation::Outcome},

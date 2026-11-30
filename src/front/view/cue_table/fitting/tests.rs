@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the widths that the cue list hands out in a narrow room
-
 use super::{CELL_SPACE, fitting};
 use crate::{
     back::{Cue, CueId, Kind, fresh},

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of when the light patch shows its help on addresses
-
 use iced::advanced::widget::{Tree, tree};
 
 use super::{NAME_ROOM, levels::levels_now_fits, now_fits, page, shows_help};

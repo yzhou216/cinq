@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of pasting copies of cues, which take new identities and keep
-//! their settings, and of what a copy keeps of its file and its target
-
 use super::*;
 use std::path::{Path, PathBuf};
 

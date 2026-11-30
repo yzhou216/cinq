@@ -8,7 +8,7 @@ use super::*;
 fn tcp_messages_of_a_burst_go_out_framed_over_one_connection() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let destination = tcp_to(&listener);
-    let network = Network::open();
+    let network = network();
     network.send(message(destination.clone(), 1));
     network.send(message(destination, 2));
     let stream = accepted(&listener);
@@ -17,18 +17,22 @@ fn tcp_messages_of_a_burst_go_out_framed_over_one_connection() {
 }
 
 #[test]
-fn tcp_message_after_a_quiet_second_goes_over_a_new_connection_while_others_go_out() {
+fn tcp_message_after_a_quiet_spell_goes_over_a_new_connection_while_others_go_out() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let destination = tcp_to(&listener);
     let elsewhere = UdpSocket::bind("127.0.0.1:0").unwrap();
     let other = udp_to(&elsewhere);
-    let network = Network::open();
+    // A short quiet spell, with time to spare for the first message
+    let network = Network::with_patience(Patience {
+        quiet: Duration::from_millis(100),
+        ..PATIENT
+    });
     network.send(message(destination.clone(), 1));
     let mut first = accepted(&listener);
     assert_eq!(next(&first), framed(&[1; 4]));
-    // Five pauses of 300 ms outlast the quiet second
+    // Five pauses of 60 ms outlast the quiet spell
     (0..5).for_each(|_| {
-        thread::sleep(Duration::from_millis(300));
+        thread::sleep(Duration::from_millis(60));
         network.send(message(other.clone(), 2));
     });
     network.send(message(destination, 3));
@@ -40,7 +44,7 @@ fn tcp_message_after_a_quiet_second_goes_over_a_new_connection_while_others_go_o
 fn tcp_message_after_the_destination_closed_goes_over_a_new_connection() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let destination = tcp_to(&listener);
-    let network = Network::open();
+    let network = network();
     network.send(message(destination.clone(), 1));
     assert_eq!(frame(&listener), framed(&[1; 4]));
     // Time for the close to arrive, well within a burst
@@ -82,7 +86,7 @@ fn tcp_destination_that_does_not_answer_does_not_delay_messages_to_others() {
     let (silent, _filled) = unresponsive();
     let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
     socket
-        .set_read_timeout(Some(Duration::from_millis(500)))
+        .set_read_timeout(Some(Duration::from_millis(1500)))
         .unwrap();
     let batch = [
         Destination::Tcp(
@@ -98,7 +102,13 @@ fn tcp_destination_that_does_not_answer_does_not_delay_messages_to_others() {
     .into_iter()
     .flat_map(|to| message(to, 8))
     .collect();
-    let network = Network::open();
+    // The connection to the silent destination hangs for the whole of the
+    // time a message may wait, so that time stays short enough for the end
+    // of the test to wait it out, and above what a datagram needs
+    let network = Network::with_patience(Patience {
+        late: Duration::from_secs(2),
+        ..PATIENT
+    });
     network.send(message(udp_to(&socket), 9));
     assert!(
         socket.recv(&mut [0; 16]).is_ok(),
@@ -120,8 +130,14 @@ fn write_that_times_out_is_told_as_timed_out() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap().to_string();
     // The peer accepts and never reads, so the buffers fill and the write waits
-    let error =
-        connection::written(None, &address, &vec![0; 64 << 20], Instant::now()).unwrap_err();
+    let error = connection::written(
+        None,
+        &address,
+        &vec![0; 64 << 20],
+        Instant::now(),
+        Patience::STANDARD,
+    )
+    .unwrap_err();
     assert_eq!(error.kind(), ErrorKind::TimedOut);
     drop(listener);
 }
@@ -147,7 +163,8 @@ fn check_of_a_connection_reads_a_bounded_amount_of_what_the_peer_sent() {
     iter::repeat_with(sent)
         .take_while(|&sent| sent > 0)
         .for_each(drop);
-    let stream = connection::written(Some(kept), &address, &[1; 4], Instant::now()).unwrap();
+    let stream =
+        connection::written(Some(kept), &address, &[1; 4], Instant::now(), PATIENT).unwrap();
     stream
         .set_read_timeout(Some(Duration::from_millis(200)))
         .unwrap();

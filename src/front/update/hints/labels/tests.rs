@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the labels that hint mode gives out
-
 use std::collections::HashSet;
 
 use super::{LETTERS, labels};

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of scrolling a row at a time, in the cue list and on the help page
-
 use super::super::{
     helping,
     paging::{shaped, typed},

@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the outputs view in the places that going back and forward walk
-//! along
-
 use super::{
     after,
     history::{cue, place},

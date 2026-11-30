@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the help page: the keys that close it, scroll it, and act over
-//! it, and how it comes and goes
-
 use super::*;
 
 fn stays_open(key: Key) -> bool {

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the commands that addresses give
-
 use std::thread;
 
 use super::{Reading, Remote};

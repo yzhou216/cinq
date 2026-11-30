@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the depth that an added cue takes in a list with groups
-
 use super::*;
 
 fn grouped() -> Workspace {

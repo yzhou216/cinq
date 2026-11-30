@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of deleting, cutting, and copying groups, which take the cues that a
-//! group holds
-
 use super::*;
 use crate::back::Change;
 

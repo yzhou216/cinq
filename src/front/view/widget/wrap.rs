@@ -7,6 +7,9 @@
 //! draws under the content, tells operations about it, and can take it out
 //! of sight and reach while it stays in the widget tree
 
+#[cfg(test)]
+mod tests;
+
 use iced::{
     Element, Event, Length, Rectangle, Renderer, Size, Theme, Vector,
     advanced::{

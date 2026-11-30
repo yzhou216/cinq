@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys and counts that move through the rows of a list with a
-//! collapsed group, which count the rows that the table shows, and of the
-//! selection, which a collapsed group never hides
-
 use super::{operators::rows, *};
 use crate::{
     back::{Cue, Kind},

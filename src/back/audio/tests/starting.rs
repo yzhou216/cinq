@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of making ready the sounds that start cues fire
-
 use super::upcoming_cues;
 use crate::back::workspace::tests::{GO, audio, pre_waiting, start_cue, workspace};
 

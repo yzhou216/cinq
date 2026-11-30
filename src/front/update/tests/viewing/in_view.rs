@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of selecting the rows in view and of reaching a row in view
-
 use super::{
     super::{paging::shaped, show},
     pressed,

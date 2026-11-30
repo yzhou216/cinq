@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of where the tutorial is looked for, and of what is said when it
-//! is not there
-
 use super::*;
 
 /// Data directories that `XDG_DATA_HOME` and `XDG_DATA_DIRS` give, with

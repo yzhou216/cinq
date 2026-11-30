@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the notice of a move of an output, which names the output that
-//! moved and not a neighbor that it passed
-
 use super::{after, output_editing::on, told};
 use crate::front::Message;
 

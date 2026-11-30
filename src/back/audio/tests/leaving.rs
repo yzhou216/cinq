@@ -18,16 +18,18 @@ use super::{
     devamping::{RATE, vamp},
     mock_manager, saved, silence_at, upcoming,
     voice::target,
-    waiting as waiting_for,
 };
-use crate::back::{
-    Command, CueId, READY_AHEAD, Workspace,
-    audio::sound::{
-        mixer::Mixer,
-        preload::{Ask, Preloader},
-        voice::Voice,
+use crate::{
+    back::{
+        Command, CueId, READY_AHEAD, Workspace,
+        audio::sound::{
+            mixer::Mixer,
+            preload::{Ask, Preloader},
+            voice::Voice,
+        },
+        workspace::tests::GO,
     },
-    workspace::tests::GO,
+    waiting,
 };
 
 /// Starts the sound of the cue that [`vamp`] fires, which loops from 1 to 2
@@ -36,7 +38,7 @@ use crate::back::{
 /// with the seconds of sound that it still has after `rendered` seconds.
 /// Kira's decoder thread may run behind the mixer on a busy machine, and a
 /// sound without decoded frames waits instead of moving on, so a sound that
-/// `ends` is rendered on until it has stopped, for five seconds at most.
+/// `ends` is rendered on until it has stopped, for as long as the tests wait.
 fn opened_at(played: f64, rendered: f64, ends: bool) -> (bool, bool) {
     let (directory, workspace) = vamp(8000, 4.0, (1.0, 2.0), 0.0);
     let workspace = workspace
@@ -56,7 +58,7 @@ fn opened_at(played: f64, rendered: f64, ends: bool) -> (bool, bool) {
     });
     let heard = || voice.heard(active, |_| true).is_some();
     if ends {
-        waiting_for(|| {
+        waiting::until("the sound stopping", || {
             render();
             (!heard()).then_some(())
         });

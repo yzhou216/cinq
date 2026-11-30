@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys that move the highlight a page or to either end of the
-//! menu
-
 use super::*;
 
 /// Types `keys` into the menu of a list of thirty options, shown `fit` at a

@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys of a page in the cue list and on the help page: what they
-//! start, what a landing does, and the rows of a half page that a count sets
-
 use iced::{
     Size,
     keyboard::{Key, key::Named},

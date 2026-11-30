@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of turning the stage window fullscreen and back with the key
-
 use iced::window::{self, Mode};
 
 use super::{super::lifecycle::toggled, App, Kind, Message, closing, opened, show};

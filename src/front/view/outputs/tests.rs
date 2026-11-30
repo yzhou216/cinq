@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the columns of the outputs view, which give way to the device
-
 use super::{Column, DEVICE_ROOM, device_room, fitting};
 use crate::{
     back::{Command, Device, Fault, OutputEdit, OutputId, fresh},

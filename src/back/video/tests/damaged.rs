@@ -2,18 +2,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of video files whose boxes or tables are damaged, which fail to
-//! load with a reason and never hang or end cinq
-
 use std::{fs, path::Path, sync::mpsc, thread};
 
 use super::{
-    PATIENCE,
     boxes::{position_of, reworked, shifted},
     movie::{movie_bytes, saved},
     tabled,
 };
-use crate::back::video::track::Track;
+use crate::{back::video::track::Track, waiting};
 
 /// What probing finds in a video whose H.264 track cannot be read
 pub(super) const DAMAGED_INDEX: &str = "holds a damaged index";
@@ -24,7 +20,7 @@ pub(super) fn bytes() -> Vec<u8> {
 }
 
 /// Returns whether playing the video at `path`, which opens it and reads
-/// each of its samples, ends within the patience of the tests without a
+/// each of its samples, ends within the limit of the tests without a
 /// panic
 fn ends(path: &Path) -> bool {
     let (sender, found) = mpsc::channel();
@@ -35,7 +31,7 @@ fn ends(path: &Path) -> bool {
         });
         let _ = sender.send(());
     });
-    found.recv_timeout(PATIENCE).is_ok()
+    found.recv_timeout(waiting::LIMIT).is_ok()
 }
 
 #[test]

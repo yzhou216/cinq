@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of stepping through the outputs, and of the landings and jumps there
-
 use super::{
     super::{after, typing},
     at, cue_list_kept, outputs,

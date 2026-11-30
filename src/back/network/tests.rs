@@ -17,11 +17,22 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Network, address::unfound, connection, deliver, ipv4_address, udp_socket};
+use super::{Network, Patience, address::unfound, connection, deliver, ipv4_address, udp_socket};
 use crate::back::osc::{Destination, Outgoing, framed};
 
 /// Longest that a test waits, which only a broken test reaches
 const PATIENCE: Duration = Duration::from_secs(10);
+
+/// Limits that a loaded machine cannot reach, so that no test races the
+/// clock of the sender
+const PATIENT: Patience = Patience {
+    late: PATIENCE,
+    quiet: PATIENCE,
+};
+
+fn network() -> Network {
+    Network::with_patience(PATIENT)
+}
 
 fn tcp_to(listener: &TcpListener) -> Destination {
     Destination::Tcp(listener.local_addr().unwrap().to_string())

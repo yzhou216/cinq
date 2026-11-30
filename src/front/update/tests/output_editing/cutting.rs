@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys that add and cut outputs while they show
-
 use iced::keyboard::{Key, Modifiers, key::Named};
 
 use super::{ALL, locked, names, on, on_clipboard, typed, without};

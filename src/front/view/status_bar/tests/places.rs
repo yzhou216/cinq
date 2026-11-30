@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of how the hints of back and forward name the place they go to
-
 use unicode_width::UnicodeWidthStr;
 
 use super::{super::hints::keyboard::place, memo, opened};

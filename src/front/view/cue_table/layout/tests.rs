@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the rows that the cue list shows
-
 use super::Layout;
 use crate::back::{Cue, CueId, CueList, Kind, memo};
 

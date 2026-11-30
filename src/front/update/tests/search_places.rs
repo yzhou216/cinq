@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of what happens to the search line and the selection when something
-//! other than typing comes: clicks, going back and forward, moving between
-//! fields, opening a show, and the jumps that searches make
-
 use iced::{
     keyboard::{Key, key::Named},
     mouse,

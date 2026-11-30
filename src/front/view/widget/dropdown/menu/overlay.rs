@@ -219,3 +219,6 @@ impl Operation for Reveal {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

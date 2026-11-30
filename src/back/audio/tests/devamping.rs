@@ -17,6 +17,8 @@ use crate::back::{
     workspace::tests::{GO, devamp_cue, fresh, loaded, sound},
 };
 
+/// Frames a second of the mock backend of kira, which plays one tick of sound
+/// each time a test lets it
 pub(super) const RATE: u32 = 48_000;
 
 /// Seconds that the workspace moves on in each step of a test
@@ -26,7 +28,8 @@ const TICK: f64 = 0.025;
 const FRAMES: usize = 1200;
 
 /// Time that the thread of a sound gets to decode in each step, far more
-/// than it needs
+/// than it needs.  Kira's streaming decoder runs ahead of the sound, which
+/// the voice of a run has to allow for
 const DECODING: Duration = Duration::from_millis(3);
 
 /// Returns a directory with a file of `seconds` of silence at `rate`, and

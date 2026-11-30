@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of a level edit of a cue that plays, which moves the run by the
-//! change and leaves the fades of other cues going, and of the level of a
-//! fade cue, which its fades take
-
 use super::*;
 use crate::back::LOUDEST;
 

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the words that tell why a sound file cannot be played
-
 use std::fs;
 
 use tempfile::TempDir;

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the hint of the key that cancels what is typed
-
 use super::{
     super::order::yielding, YIELDING, fitted, has_hint, hinted, holding, opened, opened_with,
     taken, texts,

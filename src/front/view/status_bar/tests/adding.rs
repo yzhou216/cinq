@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the hint that follows a cue just added
-
 use unicode_width::UnicodeWidthStr;
 
 use super::{YIELDING, add, added, fitted, opened, opened_with, owned, texts};

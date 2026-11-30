@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the width of an open menu in a window narrower than its names
-
 use super::super::overlay::{columns, width};
 use crate::front::view::{char_width, widget::dropdown::PADDING};
 

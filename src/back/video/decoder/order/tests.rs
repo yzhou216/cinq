@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the order in which the pictures of B-frames go out, and of the
-//! times they take when a picture fails to decode
-
 use super::Order;
 
 /// Times of two closed groups of I, P, and two B-frames, which decode in

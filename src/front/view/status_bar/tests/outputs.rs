@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the hints that the outputs view shows
-
 use super::{
     super::{hints::notices::notice, order::yielding},
     cancel::COLUMNS,

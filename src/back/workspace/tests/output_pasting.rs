@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of adding, deleting, and pasting several outputs as one change, and
-//! of a cut output taking back its identity
-
 use super::{
     outputs::{delete_outputs, edit_output, names, rename_output, send_on, sends, sends_of_cue},
     *,

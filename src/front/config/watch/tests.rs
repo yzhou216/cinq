@@ -2,8 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of watching the configuration file as it comes, as an editor saves
-//! it, and as it goes, whatever becomes of the problems written out
+mod faults;
 
 use std::{
     fs,
@@ -12,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
     sync::mpsc,
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use futures::executor;
@@ -21,16 +20,17 @@ use notify_debouncer_full::notify;
 use tempfile::TempDir;
 
 use super::{Errors, watch, watch_nearest};
-use crate::front::config::{Config, Source};
+use crate::{
+    front::config::{Config, Source},
+    waiting,
+};
 
 /// Text of a file that chooses a keymap of its own, which the defaults lack
 const BOOTH: &str = "keymap = \"booth\"\n[keymaps.booth]\nfrom = \"vi\"\n";
 
-/// Time that the watcher has to see a change before the test fails
-const PATIENCE: Duration = Duration::from_secs(10);
-
 fn until(configs: &mpsc::Receiver<Config>, wanted: impl Fn(&Config) -> bool) {
-    let found = iter::from_fn(|| configs.recv_timeout(PATIENCE).ok()).any(|config| wanted(&config));
+    let found =
+        iter::from_fn(|| configs.recv_timeout(waiting::LIMIT).ok()).any(|config| wanted(&config));
     assert!(found, "the watcher sent no such configuration");
 }
 
@@ -95,13 +95,18 @@ fn reading_the_file_does_not_make_the_watcher_read_it_again() -> io::Result<()> 
     let home = TempDir::new()?;
     let file = home.path().join("config.toml");
     fs::write(&file, BOOTH)?;
+    let start = Instant::now();
     let configs = watched(file, Errors::Log(Box::new(io::sink())));
     until(&configs, from_file("booth"));
+    // The first reading shows how long the watcher takes to send what it
+    // has seen, which a slow machine makes longer, so that the quiet after it
+    // lasts a multiple of that, and at least as long as it always did
+    let quiet = (start.elapsed() * 8).max(Duration::from_secs(2));
     // Reading opens the file, which the watcher sees as well, so a watcher
     // that took the opening for a change would read the file over and over.
     // FSEvents on Darwin may still report the write made just before the
     // watch began, which reads the file once more, and no more.
-    let again = iter::from_fn(|| configs.recv_timeout(Duration::from_secs(2)).ok())
+    let again = iter::from_fn(|| configs.recv_timeout(quiet).ok())
         .take(2)
         .count();
     assert!(again <= 1, "the watcher kept reading the file unasked");
@@ -111,7 +116,7 @@ fn reading_the_file_does_not_make_the_watcher_read_it_again() -> io::Result<()> 
 #[cfg(unix)]
 #[test]
 fn changes_by_the_real_path_of_a_linked_directory_touch_the_file() -> io::Result<()> {
-    use std::{os::unix::fs::symlink, time::Instant};
+    use std::os::unix::fs::symlink;
 
     use notify_debouncer_full::{
         DebouncedEvent,

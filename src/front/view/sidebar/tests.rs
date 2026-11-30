@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the sidebar: the name of a list, the entry of a running cue, its
-//! width, and the warnings that it lists
-
 use unicode_width::UnicodeWidthStr;
 
 use super::{

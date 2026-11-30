@@ -12,23 +12,24 @@
 //! Messages to different destinations therefore do not wait for each other,
 //! and the host name of a destination is resolved on its own worker.
 //!
-//! A message that cannot go out within [`PATIENCE`] of being handed over,
-//! as one behind a console that does not answer, is dropped rather than
-//! sent late, since a console cue that fires late does more harm than one
-//! that does not fire.  Dropping the network waits for the messages on their
-//! way, so that a cue fired as the window closes still goes out.  Why a
-//! message to a destination last failed stays for the interface to show until
-//! a message gets there or no cue names the destination any more, and warns
-//! once on standard error.
+//! A message that cannot go out within [`Patience::late`] of being handed
+//! over, as one behind a console that does not answer, is dropped rather
+//! than sent late, since a console cue that fires late does more harm than
+//! one that does not fire.  Dropping the network waits for the messages on
+//! their way, so that a cue fired as the window closes still goes out.  Why
+//! a message to a destination last failed stays for the interface to show
+//! until a message gets there or no cue names the destination any more, and
+//! warns once on standard error.
 
 mod address;
 mod connection;
+mod patience;
 #[cfg(test)]
 mod tests;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    io::{self, ErrorKind},
+    io,
     net::{SocketAddr, TcpStream},
     sync::{
         Arc, Mutex,
@@ -42,10 +43,7 @@ use std::{
 use super::osc::{self, Destination, Outgoing};
 use crate::{lock::lock, warn};
 use address::{ipv4_address, udp_socket};
-
-/// Longest that a message may wait to go out, and longest quiet that a TCP
-/// connection or the resolved address of a UDP host outlasts
-const PATIENCE: Duration = Duration::from_secs(1);
+use patience::Patience;
 
 const CHECK: Duration = Duration::from_millis(100);
 
@@ -60,15 +58,25 @@ struct Shared {
 pub struct Network {
     sender: mpsc::Sender<Vec<(Instant, Outgoing)>>,
     shared: Arc<Shared>,
+    patience: Patience,
 }
 
 impl Network {
     pub fn open() -> Self {
+        Self::with_patience(Patience::STANDARD)
+    }
+
+    /// Opens a network with limits of its own, which tests widen
+    fn with_patience(patience: Patience) -> Self {
         let (sender, messages) = mpsc::channel();
         let shared = Arc::<Shared>::default();
         let sending = Arc::clone(&shared);
-        thread::spawn(move || dispatch(&messages, &sending));
-        Self { sender, shared }
+        thread::spawn(move || dispatch(&messages, &sending, patience));
+        Self {
+            sender,
+            shared,
+            patience,
+        }
     }
 
     pub fn send(&self, messages: Vec<Outgoing>) {
@@ -132,11 +140,11 @@ impl Network {
 }
 
 impl Drop for Network {
-    /// Waits for the messages that are on their way, for [`PATIENCE`] at
+    /// Waits for the messages that are on their way, for [`Patience::late`] at
     /// most, which is as long as any of them may take, so that a network cue
     /// fired just before the window closes still goes out
     fn drop(&mut self) {
-        let end = Instant::now() + PATIENCE;
+        let end = Instant::now() + self.patience.late;
         while self.shared.pending.load(Ordering::Relaxed) > 0 && Instant::now() < end {
             thread::sleep(Duration::from_millis(5));
         }
@@ -162,9 +170,13 @@ enum Link {
 /// Hands each message to the worker of its destination, which it starts at
 /// the first message, so that a destination that does not answer cannot
 /// delay the others.  A worker whose destination has been quiet for
-/// [`PATIENCE`] is let go: it delivers what is queued, ends, and closes its
-/// connection.
-fn dispatch(messages: &mpsc::Receiver<Vec<(Instant, Outgoing)>>, shared: &Arc<Shared>) {
+/// [`Patience::quiet`] is let go: it delivers what is queued, ends, and
+/// closes its connection.
+fn dispatch(
+    messages: &mpsc::Receiver<Vec<(Instant, Outgoing)>>,
+    shared: &Arc<Shared>,
+    patience: Patience,
+) {
     // Each worker's queue by destination, with when it last took a message
     let mut workers = BTreeMap::<String, (Instant, Queue)>::new();
     loop {
@@ -172,7 +184,7 @@ fn dispatch(messages: &mpsc::Receiver<Vec<(Instant, Outgoing)>>, shared: &Arc<Sh
         let received = if workers.is_empty() {
             messages.recv().map_err(|_| RecvTimeoutError::Disconnected)
         } else {
-            messages.recv_timeout(PATIENCE)
+            messages.recv_timeout(patience.quiet)
         };
         let batch = match received {
             Ok(batch) => batch,
@@ -181,13 +193,14 @@ fn dispatch(messages: &mpsc::Receiver<Vec<(Instant, Outgoing)>>, shared: &Arc<Sh
         };
         for (handed, outgoing) in batch {
             let destination = outgoing.destination.to_string();
-            let queue = workers
-                .remove(&destination)
-                .map_or_else(|| started(&destination, shared), |(_, queue)| queue);
+            let queue = workers.remove(&destination).map_or_else(
+                || started(&destination, shared, patience),
+                |(_, queue)| queue,
+            );
             hand(&queue, (handed, outgoing), shared);
             workers.insert(destination, (Instant::now(), queue));
         }
-        workers.retain(|_, (used, _)| used.elapsed() <= PATIENCE);
+        workers.retain(|_, (used, _)| used.elapsed() <= patience.quiet);
     }
 }
 
@@ -199,21 +212,26 @@ fn hand(queue: &Queue, message: (Instant, Outgoing), shared: &Shared) {
     }
 }
 
-fn started(destination: &str, shared: &Arc<Shared>) -> Queue {
+fn started(destination: &str, shared: &Arc<Shared>, patience: Patience) -> Queue {
     let (queue, messages) = mpsc::channel();
     let destination = destination.to_owned();
     let shared = Arc::clone(shared);
-    thread::spawn(move || work(&destination, &messages, &shared));
+    thread::spawn(move || work(&destination, &messages, &shared, patience));
     queue
 }
 
 /// Delivers the messages to `destination` in order until its queue ends,
 /// which closes the connection
-fn work(destination: &str, messages: &mpsc::Receiver<(Instant, Outgoing)>, shared: &Shared) {
+fn work(
+    destination: &str,
+    messages: &mpsc::Receiver<(Instant, Outgoing)>,
+    shared: &Shared,
+    patience: Patience,
+) {
     messages.iter().fold(None, |kept, (handed, outgoing)| {
         // Burst ends after a quiet second, whenever the dispatcher notices
-        let fresh = kept.filter(|(used, _): &Kept| used.elapsed() <= PATIENCE);
-        let kept = match deliver(fresh, outgoing, handed, ipv4_address) {
+        let fresh = kept.filter(|(used, _): &Kept| used.elapsed() <= patience.quiet);
+        let kept = match deliver(fresh, outgoing, handed, patience, ipv4_address) {
             Ok(kept) => {
                 drop(lock(&shared.problems).remove(destination));
                 kept
@@ -239,18 +257,19 @@ fn deliver(
         packet,
     }: Outgoing,
     handed: Instant,
+    patience: Patience,
     resolve: impl FnOnce(&str) -> io::Result<SocketAddr>,
 ) -> io::Result<Option<Kept>> {
     let link = kept.map(|(_, link)| link);
     match destination {
         Destination::Udp(address) => {
-            time_left(handed)?;
+            patience.left(handed)?;
             let to = match link {
                 Some(Link::Udp(to)) => to,
                 _ => resolve(&address)?,
             };
             // Finding the host may have taken the rest of the time
-            time_left(handed)?;
+            patience.left(handed)?;
             udp_socket()?.send_to(&packet, to)?;
             Ok(Some((Instant::now(), Link::Udp(to))))
         }
@@ -259,15 +278,8 @@ fn deliver(
                 Link::Tcp(stream) => Some(stream),
                 Link::Udp(_) => None,
             });
-            connection::written(stream, &address, &osc::framed(&packet), handed)
+            connection::written(stream, &address, &osc::framed(&packet), handed, patience)
                 .map(|stream| Some((Instant::now(), Link::Tcp(stream))))
         }
     }
-}
-
-fn time_left(handed: Instant) -> io::Result<Duration> {
-    PATIENCE
-        .checked_sub(handed.elapsed())
-        .filter(|left| !left.is_zero())
-        .ok_or_else(|| io::Error::new(ErrorKind::TimedOut, "more than a second late"))
 }

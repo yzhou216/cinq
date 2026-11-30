@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of switching to a list whose standby cue a collapsed group hides,
-//! which selects the row of the group and leaves it collapsed
-
 use super::{
     collapsed::{closed, collapsed, selected},
     *,

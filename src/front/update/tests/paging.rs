@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of moving by half a page or a whole page, in the cue list and on
-//! the help page
-
 mod kept;
 mod keys;
 

@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the manual pages
-
 use strum::VariantArray;
 
 use super::*;

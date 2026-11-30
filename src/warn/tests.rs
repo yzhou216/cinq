@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of when a warning comes out
-
 use std::io;
 
 use super::{LIMIT, Warnings, words};

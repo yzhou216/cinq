@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of paging, scrolling, and selecting by the rows of the outputs in view
-
 use super::{
     super::{after, paging::typed},
     at, cue_list_kept, outputs,

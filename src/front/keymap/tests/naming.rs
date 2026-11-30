@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys that enter the name of the selected cue
-
 use super::*;
 
 #[test]

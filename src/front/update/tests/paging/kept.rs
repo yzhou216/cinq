@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the measures that the app keeps of the cue list and of the help
-//! page, so that page keys pressed in a row each move a full step
-
 use iced::{Size, window};
 
 use super::{

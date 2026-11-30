@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the packets that go out
-
 use std::{
     cell::Cell,
     collections::BTreeMap,
@@ -17,6 +15,9 @@ use ::sacn::packet::{AcnRootLayerProtocol, E131RootLayerData};
 use uuid::Uuid;
 
 use super::{Universes, artnet, leaving::Leaving, listing::Listing, sacn, sending, status::Round};
+
+/// Quiet time of the idle sender that the test waits ten times
+const REFRESH: Duration = Duration::from_millis(20);
 
 // Port-Address follows the 8-byte ID, opcode, protocol version, sequence,
 // and physical port of an ArtDmx packet
@@ -195,12 +196,13 @@ fn a_problem_is_told_when_it_starts_and_when_it_ends_but_not_in_between() {
 fn sender_with_nothing_to_send_sleeps_until_the_patch_changes() {
     let (sender, levels) = mpsc::channel();
     let change = thread::spawn(move || {
-        // Longer than a refresh, which an idle sender must not wake for
-        thread::sleep(Duration::from_millis(1500));
+        // Ten refreshes, which an idle sender must not wake for
+        thread::sleep(10 * REFRESH);
         sender.send(Universes::from([(1, [0; 512])]))
     });
-    let (latest, leaving) = sending::receive(&levels, Universes::new(), Leaving::default())
-        .expect("the sender is still there");
+    let (latest, leaving) =
+        sending::receive(&levels, Universes::new(), Leaving::default(), REFRESH)
+            .expect("the sender is still there");
     assert_eq!((latest.len(), leaving.is_empty()), (1, true));
     change.join().expect("the thread ends").expect("it sends");
 }

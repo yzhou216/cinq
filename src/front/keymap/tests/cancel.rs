@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the key that cancels what is typed, as Control+c does in Vim
-
 use super::*;
 
 #[test]

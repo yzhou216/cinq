@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of which actions the help page lists
-
 use super::{bound, counts, first_steps, names_fit};
 use crate::front::{
     fixtures::{in_one_run, wide},

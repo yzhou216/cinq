@@ -5,6 +5,9 @@
 //! Loop of the light output thread, one round for each universe change, each
 //! frame of a leaving universe, and each quiet second
 
+#[cfg(test)]
+mod tests;
+
 use std::{
     io,
     net::UdpSocket,
@@ -100,6 +103,18 @@ impl Frame<'_> {
 /// workspace.  Each change in whether any light gets out goes to `reports`,
 /// and once to standard error.
 pub(super) fn send(levels: &mpsc::Receiver<Universes>, reports: &Reporter) {
+    run(levels, reports, super::interfaces, REFRESH);
+}
+
+/// Runs the loop of [`send`] with the list of interfaces and the quiet time
+/// that tests replace, so that they hear it on sockets of their own at their
+/// own pace
+fn run(
+    levels: &mpsc::Receiver<Universes>,
+    reports: &Reporter,
+    list: impl Fn() -> Vec<Interface>,
+    refresh: Duration,
+) {
     let Some((socket, first)) = bound(levels, reports, binding::open, binding::RETRY) else {
         return;
     };
@@ -113,14 +128,14 @@ pub(super) fn send(levels: &mpsc::Receiver<Universes>, reports: &Reporter) {
     // One count for each round, since sACN numbers the packets of each
     // universe in order
     for sequence in (0..=u8::MAX).cycle() {
-        let Some(received) = receive(levels, latest, leaving) else {
+        let Some(received) = receive(levels, latest, leaving, refresh) else {
             return;
         };
         (latest, leaving) = received;
         let due = !latest.is_empty() || !leaving.is_empty();
         // An idle round sends nothing, so it reads no list from the system
         if due {
-            listing = listing.at(Instant::now(), super::interfaces);
+            listing = listing.at(Instant::now(), &list);
         }
         let interfaces = listing.items();
         let frame = Frame {
@@ -140,14 +155,16 @@ pub(super) fn send(levels: &mpsc::Receiver<Universes>, reports: &Reporter) {
 }
 
 /// Waits for the next change of the patch, or for the pace of the round to
-/// pass, and returns the universes and the leaving ones that the round
-/// starts with, or none once the sender is dropped
+/// pass, which is `refresh`, or a tick while universes leave, and returns
+/// the universes and the leaving ones that the round starts with, or none
+/// once the sender is dropped
 pub(super) fn receive(
     levels: &mpsc::Receiver<Universes>,
     latest: Universes,
     leaving: Leaving,
+    refresh: Duration,
 ) -> Option<(Universes, Leaving)> {
-    let wait = if leaving.is_empty() { REFRESH } else { TICK };
+    let wait = if leaving.is_empty() { refresh } else { TICK };
     // With nothing to send or to end, only a change needs a wake
     let received = if latest.is_empty() && leaving.is_empty() {
         levels.recv().map_err(|_| RecvTimeoutError::Disconnected)

@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys of Vim's command line in the search line: recalling the
-//! searches accepted earlier
-
 use iced::keyboard::{Key, Modifiers, key::Named};
 
 use super::{

@@ -2,10 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys that move through rows acting on the outputs while they
-//! show, by the code that the cue list uses, and never on the cue list out of
-//! sight
-
 mod in_view;
 mod search;
 mod stepping;

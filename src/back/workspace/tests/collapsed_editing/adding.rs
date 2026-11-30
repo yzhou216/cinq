@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of adding cues next to collapsed groups
-
 use super::*;
 
 #[test]

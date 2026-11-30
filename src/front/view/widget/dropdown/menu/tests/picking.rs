@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys that pick the highlighted option or close the menu
-//! without picking one
-
 use super::*;
 use crate::front::view::widget::dropdown::state::State;
 

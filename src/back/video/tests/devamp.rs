@@ -2,10 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the passes through a clip that loops part of its file, and of
-//! the pictures that follow once a devamp cue lets the clip go on
-
-use std::path::Path;
+use std::{path::Path, time::Instant};
 
 use super::{
     assert_pictures, decoded, from_at,
@@ -77,19 +74,21 @@ fn release_that_lands_on_the_pass_under_way_replaces_the_pass_after_it() {
     // The pass under way is the first, which the release makes the one
     // before the last, so that the loop pass decoding ahead is not the one
     // to show after it
+    let started = Instant::now();
     let (player, seen) = shown(player.released(Shown::Clip(sectioned(Some(0.5)))), 0.8, 23);
     assert_rising_to_the_last(&seen);
     // Last pass is the end of the player, which holds no picture after it
-    assert_eq!(pictures_after_the_end(player), 0);
+    assert_eq!(pictures_after_the_end(player, started.elapsed()), 0);
 }
 
 #[test]
 fn player_of_a_clip_that_does_not_loop_ends_after_its_only_pass() {
     let (_directory, path) = movie(15, 5);
     let player = Player::start(path, Shown::Clip(super::clip(0.0, 0.5, false)));
+    let started = Instant::now();
     let (player, seen) = shown(player, 1.0, 14);
     assert_eq!(seen.last(), Some(&14));
-    assert_eq!(pictures_after_the_end(player), 0);
+    assert_eq!(pictures_after_the_end(player, started.elapsed()), 0);
 }
 
 #[test]

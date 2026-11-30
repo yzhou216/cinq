@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the State column of the cue list and the columns that fit
-
 mod collapsed;
 mod fitting;
 mod groups;

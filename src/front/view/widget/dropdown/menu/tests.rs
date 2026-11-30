@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys that move through an open menu, of how far they move
-//! its highlight, and of what keys and clicks leave to the widgets under it
-
 mod announcing;
 mod mouse;
 mod narrow;

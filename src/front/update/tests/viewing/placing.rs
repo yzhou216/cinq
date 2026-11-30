@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of putting the selected row at the top, middle, or bottom of the view
-
 use super::{
     super::{paging::shaped, show},
     pressed,

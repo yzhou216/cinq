@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the events that Control+w and Control+u are rewritten into
-
 use super::*;
 
 fn control(letter: &str, modifiers: Modifiers) -> Event {

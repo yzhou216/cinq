@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the highlight that the sidebar lights while a menu is open
-
 use super::super::{after, show};
 use crate::front::{App, Message, app::Keyboard};
 

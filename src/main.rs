@@ -38,6 +38,9 @@ mod bundle;
 mod logo;
 #[cfg(test)]
 mod man;
+// Polling of the tests for what another thread does
+#[cfg(test)]
+mod waiting;
 
 use std::{
     io::{self, Write},

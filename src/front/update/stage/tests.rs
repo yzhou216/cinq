@@ -2,11 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the stage window: when it opens, what closing it and closing
-//! the main window do, whether iced draws it once minimized, the pictures
-//! it keeps, going fullscreen as GO fires a picture or video cue, and the
-//! keys while it has the keyboard
-
 mod editing;
 mod fullscreen;
 mod keys;

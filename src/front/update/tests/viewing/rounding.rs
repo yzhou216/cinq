@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the row that the selection takes however the offset rounds
-
 use crate::front::{
     message::Height,
     update::rows::{

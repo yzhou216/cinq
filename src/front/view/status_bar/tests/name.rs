@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the name of the show, which gives way to the hints
-
 use unicode_width::UnicodeWidthStr;
 
 use super::{super::name::shown, cancel::COLUMNS};

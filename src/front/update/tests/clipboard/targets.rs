@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the targets of fade and stop cues that are pasted
-
 use super::*;
 
 /// Returns the state of a show of audio cue 1, fade cue 2 that targets it,

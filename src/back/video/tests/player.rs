@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the pictures that a player hands on as the clock of its run
-//! moves, through the passes of a clip that loops as well
-
-use std::{thread, time::Duration};
+use std::{
+    iter,
+    ops::ControlFlow,
+    thread,
+    time::{Duration, Instant},
+};
 
 use super::{
     clip,
@@ -30,17 +32,25 @@ pub(super) fn shown(player: Player, played: f64, expected: usize) -> (Player, Ve
     })
 }
 
-/// Moves `player` on to the end of its clip in the time that a decoding
-/// thread would need to hand on another picture, and returns how many
-/// pictures it handed on, which are none once its last pass has ended
-pub(super) fn pictures_after_the_end(player: Player) -> usize {
-    (0..40)
-        .fold((player, 0), |(player, pictures), _| {
+/// Moves `player` on to the end of its clip for as long as a decoding thread
+/// has taken to hand on the pictures of a control that did get them, which
+/// is `control`, and at least a fifth of a second, and returns how many
+/// pictures it handed on, which are none once its last pass has ended.  A
+/// thread that is merely slow would hand on none in a window of any fixed
+/// length, so that the window follows the time that the control took.
+pub(super) fn pictures_after_the_end(player: Player, control: Duration) -> usize {
+    let deadline = Instant::now() + control.max(Duration::from_millis(200));
+    iter::repeat(())
+        .try_fold((player, 0), |(player, pictures), ()| {
+            if Instant::now() >= deadline {
+                return ControlFlow::Break(pictures);
+            }
             thread::sleep(Duration::from_millis(5));
             let (player, picture) = player.advanced(100.0).expect("the pictures decode");
-            (player, pictures + usize::from(picture.is_some()))
+            ControlFlow::Continue((player, pictures + usize::from(picture.is_some())))
         })
-        .1
+        .break_value()
+        .expect("an endless iterator ends only by breaking")
 }
 
 #[test]

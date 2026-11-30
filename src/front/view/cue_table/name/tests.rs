@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the marks of the groups in the cue list
-
 use super::{flip, mark};
 use crate::{
     back::{Cue, CueId, Kind, memo},

@@ -2,9 +2,6 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tests of the keys and places that expand a collapsed group, which a
-//! selection, standby, or a jump that reaches a hidden cue opens
-
 use super::{
     collapsed::{closed, collapsed, folded, selected},
     operators::rows,
