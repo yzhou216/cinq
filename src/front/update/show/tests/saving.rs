@@ -86,16 +86,27 @@ fn save_that_ends_after_another_show_opens_leaves_that_show_alone() {
 }
 
 #[test]
-fn chosen_file_gets_the_ending_of_a_show_unless_it_is_toml() {
-    assert_eq!(with_extension(Path::new("/shows/storm")), Path::new(STORM));
-    assert_eq!(
-        with_extension(Path::new("/shows/storm.toml")),
-        Path::new("/shows/storm.toml")
-    );
-    assert_eq!(
-        with_extension(Path::new("/shows/storm.v2")),
-        Path::new("/shows/storm.v2.cinq.toml")
-    );
+fn chosen_file_gets_the_ending_of_a_show_whatever_toml_ending_it_has() {
+    [
+        ("storm", STORM),
+        ("storm.toml", STORM),
+        ("storm.cinq.toml", STORM),
+        // Darwin may add a toml to the ending that the operator typed
+        ("storm.toml.toml", STORM),
+        ("storm.cinq.toml.toml", STORM),
+        ("storm.v2", "/shows/storm.v2.cinq.toml"),
+        ("storm.v2.cinq.toml", "/shows/storm.v2.cinq.toml"),
+        ("storm.cinq", "/shows/storm.cinq.cinq.toml"),
+        (".toml", "/shows/.toml.cinq.toml"),
+    ]
+    .into_iter()
+    .for_each(|(chosen, saved)| {
+        assert_eq!(
+            with_extension(&Path::new("/shows").join(chosen)),
+            Path::new(saved),
+            "{chosen}"
+        );
+    });
 }
 
 #[cfg(unix)]

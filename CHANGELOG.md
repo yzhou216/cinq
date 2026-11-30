@@ -95,6 +95,9 @@ Major changes and improvements in each release of cinq, newest first.
   cue no longer wait on a rebuild of every row.  Before, each of them took
   about 125 ms at 1,000 cues and 600 ms at 5,000.  The list looks and scrolls as
   it did.
+- Save As saves `NAME.cinq.toml` whether the typed name is `NAME`,
+  `NAME.toml`, or `NAME.cinq.toml`.  Before, a typed `NAME.toml` saved
+  `NAME.toml`.
 
 ## v0.1.8
 
