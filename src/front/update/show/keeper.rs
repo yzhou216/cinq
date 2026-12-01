@@ -8,13 +8,13 @@
 mod change;
 mod drafts;
 mod reader;
+mod settling;
 mod work;
 
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, mpsc},
     thread,
-    time::Duration,
 };
 
 use itertools::Itertools;
@@ -25,9 +25,6 @@ use change::{Change, Job};
 use drafts::{Slot, Waiting, locked};
 pub use reader::Reader;
 use work::work;
-
-/// Longest that closing the window waits for the thread of the keeper
-const CLOSING: Duration = Duration::from_secs(5);
 
 /// The keeper decides at once what to write and what to remove, and leaves
 /// the writing to a thread of its own, so that a slow disk never holds up
@@ -170,46 +167,9 @@ impl Keeper {
         let _ = self.jobs.send(Job::Change(change));
     }
 
-    /// Has the thread run `then` once it has made every change sent before
-    pub(super) fn after(&self, then: impl FnOnce() + Send + 'static) {
-        let _ = self.jobs.send(Job::After(Box::new(then)));
-    }
-
     /// Returns how many drafts wait for the thread, which only the tests need
     #[cfg(test)]
     pub(super) fn drafts_waiting(&self) -> usize {
         locked(&self.waiting).len()
-    }
-
-    /// Waits for the thread to make every change sent to it so far, which only
-    /// the tests need, since closing the window must not wait without end
-    #[cfg(test)]
-    pub(super) fn settled(&self) {
-        let _ = self.settling().recv();
-    }
-
-    /// Waits for the thread to make every change sent to it so far, for
-    /// `limit` at most, and returns whether it did
-    pub(super) fn settled_within(&self, limit: Duration) -> bool {
-        self.settling().recv_timeout(limit).is_ok()
-    }
-
-    /// Returns the receiver that hears once the thread has made every change
-    /// sent so far
-    fn settling(&self) -> mpsc::Receiver<()> {
-        let (done, settled) = mpsc::channel();
-        self.after(move || {
-            let _ = done.send(());
-        });
-        settled
-    }
-}
-
-impl Drop for Keeper {
-    /// Waits for the thread to make every change sent to it, so that
-    /// closing the window loses none, for [`CLOSING`] at most, since a disk
-    /// that hangs must not keep the process alive after its window has gone
-    fn drop(&mut self) {
-        self.settled_within(CLOSING);
     }
 }

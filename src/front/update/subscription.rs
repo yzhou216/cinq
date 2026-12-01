@@ -7,13 +7,14 @@
 //! On Windows, the ticks of the clock wait for every window to draw, as
 //! [`pace`] tells.
 
+mod events;
 mod pace;
 #[cfg(test)]
 mod tests;
 
 use std::time::Duration;
 
-use iced::{Event, Size, Subscription, Task, event, keyboard, mouse, time, window};
+use iced::{Size, Subscription, Task, event, keyboard, time, window};
 use itertools::chain;
 
 use super::keys;
@@ -21,6 +22,9 @@ use crate::{
     back::{Heard, TICK, Watch, osc_listen, watch},
     front::{App, Message, config},
 };
+#[cfg(test)]
+use events::in_window;
+use events::{clicked, drawn, focused, in_main, side_pressed, wheeled};
 
 /// Interval at which the files of the show are looked at, for a change
 const RECHECK: Duration = Duration::from_secs(2);
@@ -179,65 +183,5 @@ impl App {
             .chain(minimized.then_some(window))
             .collect();
         Self { minimized, ..self }
-    }
-}
-
-/// Reports a press of any mouse button, captured by a widget or not, so
-/// that a click drops a command typed halfway, and tells that the list may
-/// scroll with the bar that it presses
-fn clicked(
-    event: Event,
-    _status: event::Status,
-    window: window::Id,
-) -> Option<(window::Id, Message)> {
-    matches!(event, Event::Mouse(mouse::Event::ButtonPressed(_)))
-        .then_some((window, Message::Clicked))
-}
-
-/// Reports a turn of the wheel, after which the cue list may have scrolled and
-/// the labels of hint mode no longer lie on their places
-fn wheeled(
-    event: Event,
-    _status: event::Status,
-    window: window::Id,
-) -> Option<(window::Id, Message)> {
-    matches!(event, Event::Mouse(mouse::Event::WheelScrolled { .. }))
-        .then_some((window, Message::Wheeled))
-}
-
-/// Returns what `listen` reports for the main window only
-fn in_main(
-    main: Option<window::Id>,
-    listen: fn(Event, event::Status, window::Id) -> Option<(window::Id, Message)>,
-) -> Subscription<Message> {
-    event::listen_with(listen)
-        .with(main)
-        .filter_map(|(main, (window, message))| in_window(main, window, message))
-}
-
-/// Keeps `message` only for an event in the main window, since a click or a
-/// turn of the wheel in the stage window touches neither the search line, nor
-/// hint mode, nor the rows
-fn in_window(main: Option<window::Id>, window: window::Id, message: Message) -> Option<Message> {
-    (main == Some(window)).then_some(message)
-}
-
-// iced 0.14 never delivers `Drawn` from here, since its `listen_with` drops
-// RedrawRequested, so the first page key measures the rows itself
-fn drawn(event: Event, _status: event::Status, window: window::Id) -> Option<Message> {
-    matches!(event, Event::Window(window::Event::RedrawRequested(_)))
-        .then_some(Message::Drawn(window))
-}
-
-fn focused(event: Event, _status: event::Status, id: window::Id) -> Option<Message> {
-    matches!(event, Event::Window(window::Event::Focused)).then_some(Message::WindowFocused(id))
-}
-
-fn side_pressed(event: Event, _status: event::Status, window: window::Id) -> Option<Message> {
-    match event {
-        Event::Mouse(mouse::Event::ButtonPressed(
-            button @ (mouse::Button::Back | mouse::Button::Forward),
-        )) => Some(Message::SidePressed(window, button)),
-        _ => None,
     }
 }

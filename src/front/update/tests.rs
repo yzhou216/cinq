@@ -13,6 +13,7 @@ mod collapsed_search;
 mod collapsed_standby;
 mod counts;
 mod devices;
+mod entering;
 mod field_runs;
 mod grouping;
 mod help_page;
@@ -63,6 +64,9 @@ use crate::{
         keymap::{Press, sequence},
     },
 };
+
+use entering::{after, typed_into, typed_setting, typing_task};
+pub(super) use entering::{field_keys, typing};
 
 /// Returns the state of the interface with `selected` selected in a show of
 /// two lists of audio cues, numbered as they are identified: twelve in
@@ -160,68 +164,4 @@ fn with_sound(app: App) -> App {
 
 fn playing() -> App {
     after(with_sound(show(Some(CueId(1)))), [Message::Go])
-}
-
-/// Returns the state after the messages, which a test sends one at a time
-fn after(app: App, messages: impl IntoIterator<Item = Message>) -> App {
-    messages
-        .into_iter()
-        .fold(app, |app, message| app.next(message).0)
-}
-
-/// Types the keys one after another, as the window delivers them, and returns
-/// the state with the task that the last key started.  The keys are written as
-/// the configuration file writes a sequence, apart by spaces, as in `3 o` or
-/// `Control+r`.
-fn typing_task(app: App, keys: &str) -> (App, Task<Message>) {
-    sequence(keys)
-        .expect("keys in the tests are valid")
-        .into_iter()
-        .fold((app, Task::none()), |(app, _), press| {
-            app.typed(press, false)
-        })
-}
-
-/// Returns the state after `text` goes into a field a key at a time, as the
-/// widget reports it: each prefix of it as `message` makes it, with the
-/// keyboard still in the field
-fn typed_into(app: App, text: &str, message: impl Fn(String) -> Message) -> App {
-    text.char_indices().fold(app, |app, (at, key)| {
-        let prefix = text[..at + key.len_utf8()].to_owned();
-        after(
-            app,
-            [
-                message(prefix),
-                Message::Held(Held {
-                    any: true,
-                    ..Held::default()
-                }),
-            ],
-        )
-    })
-}
-
-fn typed_setting(app: App, setting: Setting, text: &str) -> App {
-    after(app, [Message::SettingTyped(setting, text.to_owned())])
-}
-
-pub(super) fn typing(app: App, keys: &str) -> App {
-    typing_task(app, keys).0
-}
-
-/// Returns the keys that act in text fields, apart from those of GO and
-/// Panic: those that open and save shows, go back and forward, and move
-/// between fields
-pub(super) fn field_keys() -> [Press; 7] {
-    let tab = || Key::Named(Named::Tab);
-    let control = |key: &str| chord(Key::Character(key.into()), Modifiers::CTRL);
-    [
-        control("l"),
-        control("s"),
-        control("S"),
-        control("o"),
-        control("i"),
-        press(tab()),
-        chord(tab(), Modifiers::SHIFT),
-    ]
 }
