@@ -48,14 +48,14 @@ shot playing
 
 # Trimmed sound on the Time & Loops tab, and a fade on the Levels tab
 keys jjjj
-keys gt
+change gt
 sleep 1
 shot time
 keys k
-keys gt
+change gt
 sleep 1
 shot levels
-keys 1gt
+change 1gt
 
 # Sequence of the fade cue on standby, five seconds after its GO
 keys gg
@@ -121,8 +121,8 @@ output Right 2
 sleep 1
 shot outputs
 keys h
-keys gt
-keys gt
+change gt
+change gt
 # Tab goes first to the fields of the inspector, which on this tab are the
 # level, the send to Main, and the send to Left
 for _ in 1 2 3; do keys -k Tab; done
@@ -142,14 +142,14 @@ sleep 1
 keys -k space
 sleep 4
 keys k
-keys gt
-keys gt
+change gt
+change gt
 sleep 1
 shot light
-keys gt
+change gt
 sleep 1
 shot patch
-keys 1gt
+change 1gt
 keys jjjj
 sleep 1
 shot network

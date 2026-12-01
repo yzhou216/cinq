@@ -23,11 +23,39 @@ launch() {
   done
   sleep 4
   main "${1:-untitled}"
+  # Settle first, so that the redraw of an earlier batch is not a change
   sleep 1
 }
 quit() {
   kill "$pid"
   wait "$pid" 2> /dev/null || true
   pid=''
+  # Settle first, so that the redraw of an earlier batch is not a change
   sleep 1
+}
+# Sends a batch that must change the inspector, which fills the lower part
+# of the window and holds no timer, since sway or wtype sometimes drops a
+# whole batch.  The image is first given time to settle after earlier keys.
+# The batch goes again once if the region has not changed within five
+# seconds, and the build fails if it still has not.
+region="0,690 1280x200"
+look() { grim -t ppm -g "$region" - | cksum; }
+change() {
+  before=$(look)
+  for _ in $(seq 20); do
+    sleep 0.25
+    now=$(look)
+    [ "$now" = "$before" ] && break
+    before=$now
+  done
+  for _ in 1 2; do
+    keys "$@"
+    for _ in $(seq 20); do
+      sleep 0.25
+      [ "$(look)" != "$before" ] && return 0
+    done
+    echo "shots.sh: keys $* changed nothing, sending again" >&2
+  done
+  echo "shots.sh: keys $* changed nothing twice" >&2
+  exit 1
 }
