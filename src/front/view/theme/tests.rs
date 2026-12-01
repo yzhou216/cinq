@@ -5,8 +5,11 @@
 use iced::{Color, widget::text_input::Status};
 
 use super::{
-    BG_DIM, BG_MAIN, BLUE, BLUE_COOLER, FG_DIM, FG_MAIN, FOCUS_WIDTH, GREEN, HINT_BACKGROUND,
-    HINT_TEXT, RED, RED_COOLER, SELECTION, YELLOW_WARMER, danger, field, modus_vivendi,
+    FOCUS_WIDTH, danger, field,
+    palette::{
+        BG_DIM, BG_MAIN, BLUE, BLUE_COOLER, FG_DIM, FG_MAIN, GREEN, HINT_BACKGROUND, HINT_TEXT,
+        RED, RED_COOLER, SELECTION, YELLOW_WARMER, modus_vivendi,
+    },
 };
 
 #[test]

@@ -5,7 +5,17 @@
 mod keys;
 mod pointer;
 
-use iced::{Point, advanced::clipboard, keyboard::Key};
+use iced::{
+    Point, Vector,
+    advanced::{
+        clipboard,
+        widget::{
+            Id,
+            operation::{self, Operation},
+        },
+    },
+    keyboard::Key,
+};
 
 use super::*;
 use crate::front::{

@@ -2,7 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{bound, counts, first_steps, names_fit};
+use super::{
+    table::{bound, names_fit},
+    texts::{counts, first_steps},
+};
 use crate::front::{
     fixtures::{in_one_run, wide},
     keymap::{Action, Keymap, declared, desk},

@@ -13,6 +13,9 @@ mod light;
 mod locked;
 mod output;
 mod sends;
+#[cfg(test)]
+mod tests;
+mod time_tab;
 
 use iced::{
     Element, Size,
@@ -20,14 +23,12 @@ use iced::{
 };
 use strum::VariantArray;
 
-use super::{INSPECTOR, SPACING, char_width, check, cue_table::RADIO, keep_keys, radio};
-use crate::{
-    back::{Cue, Edit, Kind},
-    front::{App, Message, Tab},
-};
+use super::{INSPECTOR, SPACING, char_width, cue_table::RADIO, keep_keys, radio};
+use crate::front::{App, Message, Tab};
 use field::Field;
 use forms::forms;
 use header::inspected;
+use time_tab::{TIME, time};
 
 /// Characters that the level field holds, as many as `-60.0` takes, with
 /// one to spare
@@ -51,13 +52,6 @@ const BASICS: [&[Field]; 2] = [
 /// holds the name and the file, which are long, and the second numbers and a
 /// drop-down list, which need less
 const BASICS_SHARES: [u16; 2] = [3, 2];
-
-/// Fields of the Time & Loops tab: the clip with its length, and the loop
-/// within the clip
-const TIME: [&[Field]; 2] = [
-    &[Field::Start, Field::End, Field::Duration],
-    &[Field::LoopStart, Field::LoopEnd],
-];
 
 /// Returns the height of the inspector in a window `window` high, which is
 /// [`LEAST_HEIGHT`] or a quarter of the window, whichever is more, so that a
@@ -145,62 +139,5 @@ fn lock(app: &App) -> &'static str {
         ""
     } else {
         " (read-only in show mode)"
-    }
-}
-
-/// Returns what the Time & Loops tab says of a cue that plays no file, with
-/// the place of the fade time of a light cue
-fn no_file(kind: Kind) -> String {
-    match kind {
-        kind @ (Kind::Light | Kind::Fade) => {
-            format!("{kind} cues play no file; the Duration on the Basics tab is the fade time")
-        }
-        Kind::Wait => {
-            "Wait cues play no file; the Duration on the Basics tab is how long they wait"
-                .to_owned()
-        }
-        kind => format!("{kind} cues play no file"),
-    }
-}
-
-fn time<'a>(app: &'a App, cue: &'a Cue) -> Element<'a, Message> {
-    match cue.kind {
-        Kind::Picture => {
-            return text("Picture cues show their file until something stops them").into();
-        }
-        kind if !kind.plays_file() => return text(no_file(kind)).into(),
-        _ => {}
-    }
-    let id = cue.id;
-    let looping = move || {
-        Some(check(
-            "Loop until stopped or devamped",
-            cue.looping,
-            app.editable()
-                .then_some(move |looping| Message::Edit(id, Edit::Loop(looping))),
-            &app.config.keymap,
-        ))
-    };
-    forms(app, cue, TIME, [1, 1], looping)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{LEAST_HEIGHT, height, no_file};
-    use crate::back::Kind;
-
-    #[test]
-    fn a_cue_with_a_duration_tells_on_the_time_tab_where_it_is() {
-        assert!(no_file(Kind::Light).contains("Duration on the Basics tab"));
-        assert!(no_file(Kind::Fade).contains("fade time"));
-        assert!(no_file(Kind::Wait).contains("how long they wait"));
-        assert_eq!(no_file(Kind::Memo), "Memo cues play no file");
-    }
-
-    #[test]
-    fn the_inspector_keeps_its_least_height_until_a_quarter_of_the_window_is_more() {
-        assert_eq!(height(768.0), LEAST_HEIGHT);
-        assert_eq!(height(960.0), LEAST_HEIGHT);
-        assert_eq!(height(1440.0), 360.0);
     }
 }

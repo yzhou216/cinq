@@ -4,31 +4,32 @@
 
 //! Menu as an iced overlay
 
+mod reveal;
+#[cfg(test)]
+mod tests;
+
 use iced::{
-    Element, Event, Point, Rectangle, Renderer, Size, Theme, Vector,
+    Element, Event, Point, Rectangle, Renderer, Size, Theme,
     advanced::{
         Clipboard, Overlay, Shell,
         layout::{self, Layout},
         mouse, renderer,
-        widget::{
-            Id, Tree,
-            operation::{self, Operation},
-        },
+        widget::Tree,
     },
     overlay,
-    widget::{container, operation::AbsoluteOffset, scrollable},
+    widget::{container, scrollable},
 };
 
 use super::{Choice, rows::rows};
 use crate::front::{
     Message,
     keymap::KeyPress,
-    stepping::reveal,
     view::{
         char_width, line_height,
         widget::{dropdown::PADDING, key_pressed, pressed},
     },
 };
+use reveal::Reveal;
 
 pub(in crate::front::view::widget::dropdown) struct Menu<'b> {
     choice: Choice<'b>,
@@ -190,35 +191,3 @@ impl Overlay<Message, Theme, Renderer> for Menu<'_> {
         )
     }
 }
-
-/// Operation that scrolls the menu as little as it takes to show the span
-/// from `top` to `bottom`, in pixels below the top of the first option
-struct Reveal {
-    top: f32,
-    bottom: f32,
-}
-
-impl Operation for Reveal {
-    fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation)) {
-        operate(self);
-    }
-
-    fn scrollable(
-        &mut self,
-        _id: Option<&Id>,
-        bounds: Rectangle,
-        _content_bounds: Rectangle,
-        translation: Vector,
-        state: &mut dyn operation::Scrollable,
-    ) {
-        if let Some(offset) = reveal(self.top, self.bottom, translation.y, bounds.height) {
-            state.scroll_to(AbsoluteOffset {
-                x: None,
-                y: Some(offset),
-            });
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests;

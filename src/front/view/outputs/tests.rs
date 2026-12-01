@@ -2,7 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{Column, DEVICE_ROOM, device_room, fitting};
+use super::{
+    Column,
+    fitting::{DEVICE_ROOM, device_room, fitting},
+};
 use crate::{
     back::{Command, Device, Fault, OutputEdit, OutputId, fresh},
     front::{

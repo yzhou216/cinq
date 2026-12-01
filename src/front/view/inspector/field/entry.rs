@@ -9,7 +9,12 @@ use iced::{
     widget::{row, text_input},
 };
 
-use super::{Field, locked, shown, target_menu, typed_file};
+use super::{
+    super::locked::locked,
+    Field,
+    input::{shown, typed_file},
+    target::target_menu,
+};
 use crate::{
     back::{Cue, Edit, Kind},
     front::{
