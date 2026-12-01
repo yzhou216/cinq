@@ -13,13 +13,14 @@
 
 mod geometry;
 mod layer;
+mod lettering;
+mod scenery;
 #[cfg(test)]
 mod tests;
 
-use kurbo::{Affine, BezPath, Circle, Ellipse, ParamCurve, PathEl, QuadBez, Shape};
-
-use geometry::{arch, around, at, curve_to, line_to, move_to, scallop};
 use layer::Layer;
+use lettering::{five, name};
+use scenery::{beam, cord, curtain, folds, pool, stage, stage_front, valance};
 
 const SIZE: f64 = 128.0;
 
@@ -64,149 +65,4 @@ pub fn svg() -> String {
     format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 {SIZE} {SIZE}\">\n{layers}</svg>\n"
     )
-}
-
-/// Stage behind the curtains, under the arch of the valance
-fn stage() -> Layer {
-    let stage = top_arch().path_elements(TOLERANCE).chain([
-        line_to((116.0, 110.0)),
-        line_to((12.0, 110.0)),
-        PathEl::ClosePath,
-    ]);
-    Layer::fill(stage.collect(), PLUM)
-}
-
-fn beam() -> Layer {
-    let beam = [
-        move_to((57.0, 28.0)),
-        line_to((71.0, 28.0)),
-        line_to((92.0, 104.0)),
-        line_to((36.0, 104.0)),
-        PathEl::ClosePath,
-    ];
-    Layer::fill(beam.into_iter().collect(), GOLD).opacity(0.14)
-}
-
-fn pool() -> Layer {
-    let pool = Ellipse::new((64.0, 101.0), (26.0, 5.0), 0.0);
-    Layer::fill(pool.to_path(TOLERANCE), GOLD).opacity(0.3)
-}
-
-/// Digit 5, center stage: a top bar, a stem, and a round bowl, drawn as one
-/// stroke
-fn five() -> Layer {
-    let bowl = Circle::new((63.5, 76.0), 14.0);
-    let five = [
-        move_to((76.5, 46.0)),
-        line_to((51.5, 46.0)),
-        line_to(at(bowl, -160.0)),
-    ]
-    .into_iter()
-    .chain(around(bowl, -160.0, 145.0).append_iter(TOLERANCE));
-    Layer::stroke(five.collect(), CREAM, 9.0)
-}
-
-/// Left curtain, drawn back by its cord and flaring toward the floor,
-/// which the right one mirrors
-fn curtain() -> Layer {
-    let curtain = [
-        move_to((14.0, 38.0)),
-        line_to((40.0, 38.0)),
-        // Inner edge, sweeping in to the cord, then falling to the floor
-        curve_to((36.0, 58.0), (28.0, 72.0), (22.0, 82.0)),
-        curve_to((26.0, 92.0), (30.0, 102.0), (33.0, 110.0)),
-        line_to((5.0, 110.0)),
-        // Outer edge
-        curve_to((9.0, 86.0), (12.0, 60.0), (14.0, 38.0)),
-        PathEl::ClosePath,
-    ];
-    Layer::fill(curtain.into_iter().collect(), RED)
-}
-
-/// Folds of the left curtain, which gather at its cord
-fn folds() -> Layer {
-    let folds = [
-        move_to((31.0, 42.0)),
-        curve_to((28.0, 58.0), (22.0, 71.0), (16.0, 81.0)),
-        move_to((16.0, 85.0)),
-        curve_to((19.0, 94.0), (21.0, 102.0), (23.0, 109.0)),
-    ];
-    Layer::stroke(folds.into_iter().collect(), DARK_RED, 2.5)
-}
-
-/// Cord that ties the left curtain back
-fn cord() -> Layer {
-    let cord = QuadBez::new((9.5, 80.0), (16.0, 86.5), (23.0, 82.0));
-    Layer::stroke(cord.to_path(TOLERANCE), GOLD, 3.4)
-}
-
-/// Valance across the top of the stage: a band that follows the arch, with
-/// its lower edge scalloped
-fn valance() -> Layer {
-    let top = top_arch();
-    let lower = Affine::translate((0.0, 14.0)) * top;
-    // Five scallops, from the right of the lower edge to its left
-    let end = |step: u8| lower.eval(f64::from(step) / 5.0);
-    let scallops = (0..5)
-        .rev()
-        .flat_map(|step| scallop(end(step + 1), end(step), 6.0).append_iter(TOLERANCE));
-    let valance = top
-        .path_elements(TOLERANCE)
-        .chain([line_to(lower.p2)])
-        .chain(scallops)
-        .chain([PathEl::ClosePath]);
-    Layer::fill(valance.collect(), GOLD)
-}
-
-/// Front of the stage, curving toward the audience
-fn stage_front() -> Layer {
-    let top = arch((3.0, 104.0), 108.0, (125.0, 104.0));
-    let bottom = arch((123.0, 114.0), 127.0, (5.0, 114.0));
-    let front = top.path_elements(TOLERANCE).chain([
-        line_to(bottom.p0),
-        PathEl::QuadTo(bottom.p1, bottom.p2),
-        PathEl::ClosePath,
-    ]);
-    Layer::fill(front.collect(), GOLD)
-}
-
-/// Name on the front of the stage, lettered in strokes like the 5: c, i,
-/// n, and q, each 10 units high and spaced by [`GAPS`], then set at
-/// [`NAME_SCALE`] of that size in the middle of the stage
-fn name() -> [Layer; 2] {
-    let half = PEN / 2.0;
-    let c = Circle::new((5.0, 5.0), 5.0);
-    let i = at(c, 40.0).x + half + GAPS[0] + half;
-    let n = i + half + GAPS[1] + half;
-    let q = Circle::new((n + 9.0 + half + GAPS[2] + half + 5.0, 5.0), 5.0);
-    let tail = q.center.x + 5.0;
-    let letters: BezPath = around(c, 40.0, 320.0)
-        .path_elements(TOLERANCE)
-        .chain([
-            move_to((i, 0.0)),
-            line_to((i, 10.0)),
-            move_to((n, 10.0)),
-            line_to((n, 0.0)),
-            move_to((n, 4.5)),
-            curve_to((n, 1.6), (n + 2.0, 0.0), (n + 4.5, 0.0)),
-            curve_to((n + 7.0, 0.0), (n + 9.0, 1.6), (n + 9.0, 4.5)),
-            line_to((n + 9.0, 10.0)),
-        ])
-        .chain(q.path_elements(TOLERANCE))
-        .chain([move_to((tail, 0.0)), line_to((tail, 13.0))])
-        .collect();
-    let dot = Circle::new((i, -4.4), 1.7);
-    // Ink runs from half a pen left of the c to half a pen right of the
-    // tail of the q, so its middle is halfway to the tail
-    let place = Affine::translate((SIZE / 2.0 - NAME_SCALE * tail / 2.0, 114.0))
-        * Affine::scale(NAME_SCALE);
-    [
-        Layer::stroke(place * letters, PLUM, PEN * NAME_SCALE),
-        Layer::fill(place * dot.to_path(TOLERANCE), PLUM),
-    ]
-}
-
-/// Arch that the valance and the stage under it follow
-fn top_arch() -> QuadBez {
-    arch((14.0, 30.0), 12.0, (114.0, 30.0))
 }

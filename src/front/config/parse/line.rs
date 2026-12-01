@@ -12,7 +12,11 @@ use toml::{
     de::{DeString, DeTable, DeValue},
 };
 
-use super::{Problem, below_a_table, bind, spanned};
+use super::{
+    Problem,
+    bind::{below_a_table, bind},
+    spanned,
+};
 use crate::front::keymap::{Keymap, vi};
 
 /// Keys that a keymap starts from, or the problem that leaves it none

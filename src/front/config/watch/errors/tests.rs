@@ -7,7 +7,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use super::{CLEAR, ENTER, LEAVE, drawn_on, restored_on, switched, written};
+use super::screen::{CLEAR, ENTER, LEAVE, drawn_on, restored_on, switched, written};
 use crate::front::config::{Config, Problem};
 
 fn broken() -> Config {
