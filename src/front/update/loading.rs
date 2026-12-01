@@ -22,7 +22,7 @@ use iced::Task;
 use super::streamed_from_own_thread;
 use crate::{
     back::{Command, Load, load_each},
-    front::{App, Message},
+    front::{App, Message, Report},
 };
 
 impl App {
@@ -35,7 +35,11 @@ impl App {
             loading: true,
             ..self
         }
-        .with_task(|app| read(loads, app.show.id(), Message::Loaded))
+        .with_task(|app| {
+            read(loads, app.show.id(), |show, found| {
+                Message::Report(Report::Loaded(show, found))
+            })
+        })
     }
 
     pub(super) fn loaded(self, show: u64, found: Option<Vec<Command>>) -> Self {
@@ -58,7 +62,11 @@ impl App {
             rechecking: true,
             ..self
         }
-        .with_task(|app| read(loads, app.show.id(), Message::Rechecked))
+        .with_task(|app| {
+            read(loads, app.show.id(), |show, found| {
+                Message::Report(Report::Rechecked(show, found))
+            })
+        })
     }
 
     pub(super) fn rechecked(self, show: u64, found: Option<Vec<Command>>) -> Self {

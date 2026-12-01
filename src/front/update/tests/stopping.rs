@@ -5,7 +5,7 @@
 use super::{after, on_clipboard, playing, show, typed_into, typed_setting};
 use crate::{
     back::CueId,
-    front::{App, Message, Setting, app::Held},
+    front::{App, Message, Report, Setting, app::Held},
 };
 
 const CUE: CueId = CueId(1);
@@ -51,7 +51,13 @@ fn a_path_typed_into_the_file_of_a_cue_that_plays_leaves_it_playing_until_the_fi
     assert_eq!(typing.workspace.cue(CUE).unwrap().file, "sound.ogg");
     assert!(typing.notices.stopped.is_empty());
     // The widget reports that it lost the keyboard after the click that left it
-    let left = after(typing, [Message::Clicked, Message::Held(Held::default())]);
+    let left = after(
+        typing,
+        [
+            Message::Clicked,
+            Message::Report(Report::Held(Held::default())),
+        ],
+    );
     assert!(left.workspace.active_of(CUE).is_none());
     assert_eq!(left.workspace.cue(CUE).unwrap().file, "bell.ogg");
     assert_eq!(left.notices.stopped, [CUE]);
@@ -61,11 +67,17 @@ fn a_path_typed_into_the_file_of_a_cue_that_plays_leaves_it_playing_until_the_fi
 fn the_file_of_a_cue_that_stopped_tells_that_it_did_only_for_the_change_that_stopped_it() {
     let left = after(
         typed_file(playing(), "bell.ogg"),
-        [Message::Held(Held::default()), Message::Clicked],
+        [
+            Message::Report(Report::Held(Held::default())),
+            Message::Clicked,
+        ],
     );
     let again = after(
         typed_file(left, "chime.ogg"),
-        [Message::Held(Held::default()), Message::Clicked],
+        [
+            Message::Report(Report::Held(Held::default())),
+            Message::Clicked,
+        ],
     );
     assert_eq!(again.workspace.cue(CUE).unwrap().file, "chime.ogg");
     assert!(again.notices.stopped.is_empty());
@@ -75,7 +87,13 @@ fn the_file_of_a_cue_that_stopped_tells_that_it_did_only_for_the_change_that_sto
 fn leaving_the_file_of_a_cue_unchanged_makes_no_change() {
     let typing = typed_file(playing(), "bell.ogg");
     let back = typed_setting(typing, Setting::File(CUE), "sound.ogg");
-    let left = after(back, [Message::Held(Held::default()), Message::Clicked]);
+    let left = after(
+        back,
+        [
+            Message::Report(Report::Held(Held::default())),
+            Message::Clicked,
+        ],
+    );
     assert!(left.workspace.active_of(CUE).is_some());
     assert!(left.notices.stopped.is_empty());
 }

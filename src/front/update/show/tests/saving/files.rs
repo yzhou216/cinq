@@ -90,7 +90,7 @@ fn saving_writes_the_text_that_the_file_holds_and_marks_the_show_saved() {
     let file = directory.path().join("storm.cinq.toml");
     let changed = renamed(storm(), "Cue");
     let messages = run(changed.save_to(file.clone()));
-    let [Message::Saved(saved)] = messages.as_slice() else {
+    let [Message::Report(Report::Saved(saved))] = messages.as_slice() else {
         panic!("saving gives one answer");
     };
     assert_eq!(saved.result, Ok(()));

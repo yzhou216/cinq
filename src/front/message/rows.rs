@@ -4,7 +4,7 @@
 
 //! Messages that act on the rows of the list in the main window
 
-use super::Message;
+use super::{Message, Report};
 
 impl Message {
     /// Returns whether the message moves the selection through the rows of
@@ -16,10 +16,10 @@ impl Message {
             Message::Step(_)
                 | Message::Row(_)
                 | Message::Page(..)
-                | Message::Landed { .. }
+                | Message::Report(Report::Landed { .. })
                 | Message::Scroll(_)
                 | Message::InView(..)
-                | Message::Reached { .. }
+                | Message::Report(Report::Reached { .. })
                 | Message::Place(..)
                 | Message::Search { .. }
                 | Message::Searching(_)

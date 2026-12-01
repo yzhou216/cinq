@@ -18,6 +18,7 @@ use super::{file::kept_file, *};
 use crate::{
     atomic::write,
     back::{Command, Cue, CueId, Edit, Kind, Place, fresh},
+    front::Report,
 };
 
 /// Show file of one list of one memo cue

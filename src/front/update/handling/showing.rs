@@ -6,13 +6,13 @@
 
 use iced::Task;
 
-use super::{App, Message};
+use super::{App, Message, Report};
 
 impl App {
     pub(super) fn shown_by(self, message: Message) -> (Self, Task<Message>) {
         match message {
             Message::Hint => self.hinting(),
-            Message::Hinted(places) => (self.hinted(places), Task::none()),
+            Message::Report(Report::Hinted(places)) => (self.hinted(places), Task::none()),
             Message::ShowOutputs => self.jumping(Self::showing_outputs).revealed(),
             Message::InspectOutput(output) => self
                 .jumping(|app| {

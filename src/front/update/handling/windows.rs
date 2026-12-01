@@ -6,12 +6,12 @@
 
 use iced::Task;
 
-use super::{App, Message};
+use super::{App, Message, Report};
 
 impl App {
     pub(super) fn windowed_by(self, message: Message) -> (Self, Task<Message>) {
         match message {
-            Message::Resized(window, size) => self.resized(window, size),
+            Message::Report(Report::Resized(window, size)) => self.resized(window, size),
             Message::ToggleFullscreen => self.toggled_fullscreen(),
             Message::Closed(window) => self.closed(window),
             message => (self.settled_by(message), Task::none()),

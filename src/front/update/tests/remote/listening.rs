@@ -18,17 +18,22 @@ fn listening_at(address: &str) -> App {
 }
 
 fn reconfigured(address: &str) -> Message {
-    Message::Reconfigured(Box::new(listening(address)))
+    Message::Report(Report::Reconfigured(Box::new(listening(address))))
 }
 
 #[test]
 fn failure_to_listen_shows_until_the_address_changes_or_listening_starts() {
     let failed = || {
         let app = listening_at("127.0.0.1:53000");
-        after(app, [Message::OscFailed("OSC: cannot listen".to_owned())])
+        after(
+            app,
+            [Message::Report(Report::OscFailed(
+                "OSC: cannot listen".to_owned(),
+            ))],
+        )
     };
     assert!(failed().problems.osc.is_some());
-    let listening = after(failed(), [Message::OscListening]);
+    let listening = after(failed(), [Message::Report(Report::OscListening)]);
     assert!(listening.problems.osc.is_none());
     let same = after(failed(), [reconfigured("127.0.0.1:53000")]);
     assert!(same.problems.osc.is_some());
@@ -51,7 +56,9 @@ fn command_that_did_nothing_shows_as_one_line_until_a_command_acts() {
     );
     let heard = after(
         second,
-        [Message::OscIgnored("OSC: not an OSC packet".into())],
+        [Message::Report(Report::OscIgnored(
+            "OSC: not an OSC packet".into(),
+        ))],
     );
     assert_eq!(
         heard.problems.osc_ignored.as_deref(),
@@ -64,7 +71,9 @@ fn command_that_did_nothing_shows_as_one_line_until_a_command_acts() {
 fn line_of_a_command_that_did_nothing_goes_with_the_address() {
     let told = after(
         listening_at("127.0.0.1:53000"),
-        [Message::OscIgnored("OSC: not an OSC packet".into())],
+        [Message::Report(Report::OscIgnored(
+            "OSC: not an OSC packet".into(),
+        ))],
     );
     let moved = after(told, [reconfigured("127.0.0.1:53001")]);
     assert!(moved.problems.osc_ignored.is_none());

@@ -12,7 +12,7 @@
 use iced::Task;
 
 use super::paging::{Landing, viewport::Shape};
-use crate::front::{App, Message, message::Height};
+use crate::front::{App, Message, Report, message::Height};
 
 impl App {
     /// Scrolls the rows by `by`, downwards when positive, and keeps
@@ -21,7 +21,7 @@ impl App {
     pub(in crate::front::update) fn scrolled(self, by: isize) -> (Self, Task<Message>) {
         let (rows, current, from) = (self.row_count(), self.row(), self.spot());
         self.landing(
-            move |row| Message::Landed { from, row },
+            move |row| Message::Report(Report::Landed { from, row }),
             move |shape| scroll(by, shape, rows, current),
         )
     }
@@ -61,7 +61,7 @@ impl App {
     ) -> (Self, Task<Message>) {
         let (rows, from) = (self.row_count(), self.spot());
         self.landing(
-            move |row| Message::Reached { from, row },
+            move |row| Message::Report(Report::Reached { from, row }),
             move |shape| in_view(height, count, shape, rows),
         )
     }
@@ -106,7 +106,7 @@ impl App {
         };
         let (rows, current, from) = (app.row_count(), app.row(), app.spot());
         app.landing(
-            move |row| Message::Landed { from, row },
+            move |row| Message::Report(Report::Landed { from, row }),
             move |shape| place(height, shape, rows, current?),
         )
     }

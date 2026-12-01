@@ -58,7 +58,7 @@ fn search_with_no_match_leaves_the_selection_where_it_began_and_tells_so() {
     let missed = typed(typing, "wz");
     assert_eq!(missed.navigation.selected(), Some(CueId(2)));
     assert!(warned(&missed));
-    let (settled, _) = missed.handled(Message::SearchSettled);
+    let (settled, _) = missed.handled(Message::Report(Report::SearchSettled));
     assert!(!warned(&settled));
     assert!(settled.typing.search().is_some());
     // Enter keeps the line open to tell so again

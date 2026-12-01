@@ -18,7 +18,7 @@ use iced::Task;
 
 use super::on_own_thread;
 use crate::{
-    front::{App, Message, config},
+    front::{App, Message, Report, config},
     warn,
 };
 
@@ -33,7 +33,7 @@ impl App {
         self,
         open: impl FnOnce() -> Result<(), String> + Send + 'static,
     ) -> (Self, Task<Message>) {
-        let task = on_own_thread(open).map(Message::LinkOpened);
+        let task = on_own_thread(open).map(|opened| Message::Report(Report::LinkOpened(opened)));
         let app = Self {
             problems: self.problems.with_link(None),
             ..self

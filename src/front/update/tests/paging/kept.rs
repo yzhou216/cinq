@@ -11,7 +11,7 @@ use super::{
 use crate::{
     back::{CueId, Place},
     front::{
-        App, MAIN_SIZE, Message,
+        App, MAIN_SIZE, Message, Report,
         layout::line_height,
         message::Page,
         update::{
@@ -31,12 +31,12 @@ fn measured_list(app: App) -> App {
         scrolled: 0.0,
     };
     let serial = app.measures.serial();
-    app.handled(Message::Measured(Measured::Rows {
+    app.handled(Message::Report(Report::Measured(Measured::Rows {
         serial,
         rows,
         count,
         shape,
-    }))
+    })))
     .0
 }
 
@@ -97,7 +97,10 @@ fn help_page_scrolls_by_its_height_in_view_and_by_the_height_of_the_window_befor
     let measured = window.with_help_measure(300.0);
     assert_eq!(measured.help_heights(), (Some(300.0), None));
     // Change of size takes the measure away and keeps the height
-    let (resized, _) = measured.handled(Message::Resized(main, Size::new(800.0, 600.0)));
+    let (resized, _) = measured.handled(Message::Report(Report::Resized(
+        main,
+        Size::new(800.0, 600.0),
+    )));
     assert_eq!(resized.help_heights(), (None, Some(600.0)));
 }
 
@@ -105,10 +108,10 @@ fn help_page_scrolls_by_its_height_in_view_and_by_the_height_of_the_window_befor
 fn resizing_the_main_window_measures_the_list_so_that_page_keys_find_a_measure() {
     let size = Size::new(800.0, 600.0);
     let (app, _) = windowed(show(Some(CueId(1))));
-    let (other, task) = app.handled(Message::Resized(window::Id::unique(), size));
+    let (other, task) = app.handled(Message::Report(Report::Resized(window::Id::unique(), size)));
     assert_eq!((other.unmeasured(), task.units()), (true, 0));
     let (app, main) = windowed(show(Some(CueId(1))));
-    let (resized, task) = app.handled(Message::Resized(main, size));
+    let (resized, task) = app.handled(Message::Report(Report::Resized(main, size)));
     assert_eq!(task.units(), 2);
     assert!(resized.unmeasured());
     // Kept measure stays until something makes it out of date
@@ -118,7 +121,11 @@ fn resizing_the_main_window_measures_the_list_so_that_page_keys_find_a_measure()
 
 #[test]
 fn a_drawing_of_the_main_window_measures_the_list_while_no_measure_is_kept() {
-    let drawn = |app: App, window| app.handled(Message::Drawn(window)).1.units();
+    let drawn = |app: App, window| {
+        app.handled(Message::Report(Report::Drawn(window)))
+            .1
+            .units()
+    };
     let (app, main) = windowed(show(Some(CueId(1))));
     assert_eq!(drawn(app, main), 1);
     let (app, _) = windowed(show(Some(CueId(1))));
@@ -130,7 +137,10 @@ fn a_drawing_of_the_main_window_measures_the_list_while_no_measure_is_kept() {
 #[test]
 fn three_pages_pressed_in_a_row_after_a_resize_each_move_a_full_step() {
     let (app, main) = windowed(show(Some(CueId(1))));
-    let (resized, _) = app.handled(Message::Resized(main, Size::new(800.0, 600.0)));
+    let (resized, _) = app.handled(Message::Report(Report::Resized(
+        main,
+        Size::new(800.0, 600.0),
+    )));
     let (_, seen) = presses(measured_list(resized), "f", 3);
     assert_eq!(seen, [(cue(4), 2), (cue(7), 2), (cue(12), 2)]);
 }

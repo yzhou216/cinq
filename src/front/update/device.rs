@@ -14,13 +14,14 @@ use iced::Task;
 use super::on_own_thread;
 use crate::{
     back::audio_devices,
-    front::{App, Message, config},
+    front::{App, Message, Report, config},
 };
 
 /// Lists the audio devices on a thread of its own, since a sound server
 /// can keep the listing waiting
 pub(super) fn listing(serial: u64) -> Task<Message> {
-    on_own_thread(audio_devices).map(move |listed| Message::AudioDevicesListed(serial, listed))
+    on_own_thread(audio_devices)
+        .map(move |listed| Message::Report(Report::AudioDevicesListed(serial, listed)))
 }
 
 impl App {
@@ -51,7 +52,7 @@ impl App {
         let keeping = self.config.source.file().map(|file| {
             let (file, device) = (file.to_owned(), device.clone());
             on_own_thread(move || config::keep_audio_device(&file, device.as_deref()))
-                .map(Message::AudioDeviceKept)
+                .map(|kept| Message::Report(Report::AudioDeviceKept(kept)))
         });
         let app = Self {
             config: self.config.with_audio_device(device),

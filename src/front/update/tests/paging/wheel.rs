@@ -6,7 +6,7 @@ use super::super::{screen::Screen, show};
 use crate::{
     back::CueId,
     front::{
-        Message,
+        Message, Report,
         update::{Measured, rows::paging::viewport::Shape},
     },
 };
@@ -71,7 +71,7 @@ fn an_answer_to_a_measure_asked_before_the_wheel_turned_does_not_replace_the_mea
         list.app.measures.serial(),
     );
     let mut late = list.wheeled(4.0);
-    late.deliver(Message::Measured(Measured::Rows {
+    late.deliver(Message::Report(Report::Measured(Measured::Rows {
         serial,
         rows,
         count,
@@ -80,7 +80,7 @@ fn an_answer_to_a_measure_asked_before_the_wheel_turned_does_not_replace_the_mea
             content: 240.0,
             scrolled: 0.0,
         },
-    }));
+    })));
     let on_time = Screen::of(show(Some(CueId(1))))
         .measured()
         .wheeled(4.0)

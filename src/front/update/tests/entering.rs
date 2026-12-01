@@ -41,10 +41,10 @@ pub(in crate::front::update) fn typed_into(
             app,
             [
                 message(prefix),
-                Message::Held(Held {
+                Message::Report(Report::Held(Held {
                     any: true,
                     ..Held::default()
-                }),
+                })),
             ],
         )
     })

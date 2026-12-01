@@ -10,7 +10,7 @@ mod paneled;
 mod reported;
 mod sent;
 
-use super::{App, Measured, Message};
+use super::{App, Measured, Message, Report};
 
 impl App {
     /// Applies a message that only changes state
@@ -22,24 +22,24 @@ impl App {
     /// mouse button that it moves by, falls through to that last family.
     pub(super) fn settled_by(self, message: Message) -> Self {
         match message {
-            Message::Landed { from, row } if self.spot() == from => {
+            Message::Report(Report::Landed { from, row }) if self.spot() == from => {
                 self.at_row(row.saturating_add(1))
             }
-            Message::Measured(Measured::Rows {
+            Message::Report(Report::Measured(Measured::Rows {
                 serial,
                 rows,
                 count,
                 shape,
-            }) => self.with_measure(serial, rows, count, shape),
-            Message::Measured(Measured::Help(view)) => self.with_help_measure(view),
-            Message::Reached { from, row } if self.spot() == from => {
+            })) => self.with_measure(serial, rows, count, shape),
+            Message::Report(Report::Measured(Measured::Help(view))) => self.with_help_measure(view),
+            Message::Report(Report::Reached { from, row }) if self.spot() == from => {
                 self.jumping(|app| app.at_row(row.saturating_add(1)))
             }
-            Message::Tick(now) => self.ticked(now),
-            Message::SearchSettled => self.search_settled(),
-            Message::Loaded(show, found) => self.loaded(show, found),
-            Message::Rechecked(show, found) => self.rechecked(show, found),
-            Message::Saved(saved) => self.saved(saved),
+            Message::Report(Report::Tick(now)) => self.ticked(now),
+            Message::Report(Report::SearchSettled) => self.search_settled(),
+            Message::Report(Report::Loaded(show, found)) => self.loaded(show, found),
+            Message::Report(Report::Rechecked(show, found)) => self.rechecked(show, found),
+            Message::Report(Report::Saved(saved)) => self.saved(saved),
             Message::FileChosen(show, ..) if show != self.show.id() => self,
             Message::FileChosen(_, id, path) => {
                 let file = self.workspace.file_name_of(&path);

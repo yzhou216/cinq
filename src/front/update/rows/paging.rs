@@ -18,7 +18,7 @@ pub(in crate::front::update) mod viewport;
 
 use iced::{Task, advanced::widget::operate, widget::operation};
 
-use crate::front::{App, MAIN_SIZE, Message, layout, message::Page};
+use crate::front::{App, MAIN_SIZE, Message, Report, layout, message::Page};
 pub(in crate::front::update) use geometry::{Landing, help_offset, landing};
 #[cfg(test)]
 pub(in crate::front::update) use geometry::{rows, rows_fitting};
@@ -43,7 +43,7 @@ impl App {
             ..self
         }
         .landing(
-            move |row| Message::Landed { from, row },
+            move |row| Message::Report(Report::Landed { from, row }),
             move |shape| landing(page, count, scroll, shape, rows, current),
         )
     }
@@ -73,7 +73,7 @@ impl App {
         };
         // The answer keeps the height in view
         let measure = operate(Viewport::of(layout::HELP))
-            .map(|shape| Message::Measured(Measured::Help(shape.view)));
+            .map(|shape| Message::Report(Report::Measured(Measured::Help(shape.view))));
         (
             Self {
                 navigation: self.navigation.with_scroll(scroll),

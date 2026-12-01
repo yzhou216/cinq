@@ -11,7 +11,7 @@ use iced::Task;
 use super::{editing::Stopping, focus::reveal_current_list};
 use crate::{
     back::Command,
-    front::{App, Message, Notices, app::Held},
+    front::{App, Message, Notices, Report, app::Held},
 };
 
 /// Returns whether `message` reports something that happened without the
@@ -19,33 +19,13 @@ use crate::{
 /// and moves no keyboard but for a window taking it, which drops the keys
 /// typed halfway
 pub(super) fn passive(message: &Message) -> bool {
-    matches!(
-        message,
-        Message::Tick(_)
-            | Message::Loaded(..)
-            | Message::Recheck
-            | Message::Rechecked(..)
-            | Message::NetworkChecked
-            | Message::LightTold(_)
-            | Message::OscFailed(_)
-            | Message::OscIgnored(_)
-            | Message::OscListening
-            | Message::LinkOpened(_)
-            | Message::AudioDevicesListed(..)
-            | Message::AudioDeviceKept(_)
-            | Message::Saved(_)
-            | Message::ChooserClosed
-            | Message::SearchSettled
-            | Message::Resized(..)
-            | Message::WindowFocused(_)
-            | Message::Held(_)
-            | Message::Landed { .. }
-            | Message::Measured(_)
-            | Message::Wheeled
-            | Message::Hinted(_)
-            | Message::Drawn(_)
-            | Message::Reached { .. }
-    )
+    match message {
+        // Keys typed halfway went by the bindings before, so a new
+        // configuration drops them, as an operator's message does
+        Message::Report(Report::Reconfigured(_)) => false,
+        Message::Report(_) | Message::ChooserClosed | Message::Wheeled => true,
+        _ => false,
+    }
 }
 
 impl App {
@@ -110,8 +90,10 @@ impl App {
         // text, so that each visit makes a change of its own to undo, as each
         // stay in insert mode does in Vim
         let ends = matches!(message, Message::Focus(_) | Message::Clicked)
-            || (matches!(message, Message::Held(Held { any: false, .. }))
-                && self.typing.keyboard().held.any);
+            || (matches!(
+                message,
+                Message::Report(Report::Held(Held { any: false, .. }))
+            ) && self.typing.keyboard().held.any);
         let this = if ends {
             self.send(Command::EndRun)
         } else {
@@ -127,7 +109,7 @@ impl App {
         };
         // A key sequence waits through nothing that moves the keyboard to
         // another window, as one that another program took and gave back
-        let waiting = typing && !matches!(message, Message::WindowFocused(_));
+        let waiting = typing && !matches!(message, Message::Report(Report::WindowFocused(_)));
         let app = Self {
             typing: app.typing.lingering(waiting, kept),
             notices: app.notices.while_typing(typing),

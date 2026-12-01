@@ -13,7 +13,7 @@ use iced::{Size, window};
 use super::Stage;
 use crate::{
     back::{Cue, CueId, Kind, Picture, fresh, loaded, silent},
-    front::{App, MAIN_SIZE, Message, STAGE_SIZE, view},
+    front::{App, MAIN_SIZE, Message, Report, STAGE_SIZE, view},
 };
 
 /// Returns the state of the interface with a show of `kind` cues, whose
@@ -56,8 +56,10 @@ fn picture() -> Picture {
 /// window
 fn focusing(app: App, stage: bool) -> App {
     let window = if stage { app.stage.window() } else { app.main };
-    app.handled(Message::WindowFocused(window.expect("a window opens")))
-        .0
+    app.handled(Message::Report(Report::WindowFocused(
+        window.expect("a window opens"),
+    )))
+    .0
 }
 
 #[test]
@@ -156,9 +158,9 @@ fn stage_window_changing_size_leaves_the_cue_list_as_it_is() {
     };
     let stage = stage_of(&open);
     let main = open.main.expect("the main window opens");
-    let (open, unmoved) = open.handled(Message::Resized(stage, STAGE_SIZE));
+    let (open, unmoved) = open.handled(Message::Report(Report::Resized(stage, STAGE_SIZE)));
     assert_eq!(unmoved.units(), 0);
-    let (_, revealing) = open.handled(Message::Resized(main, MAIN_SIZE));
+    let (_, revealing) = open.handled(Message::Report(Report::Resized(main, MAIN_SIZE)));
     assert_eq!(revealing.units(), 2);
 }
 
@@ -168,7 +170,7 @@ fn stage_window_minimized_and_then_closed_is_no_longer_drawn() {
     let stage = stage_of(&open);
     let main = open.main.expect("the main window opens");
     assert_eq!(open.drawn_windows(), [main, stage]);
-    let (minimized, _) = open.handled(Message::Resized(stage, Size::ZERO));
+    let (minimized, _) = open.handled(Message::Report(Report::Resized(stage, Size::ZERO)));
     assert_eq!(minimized.drawn_windows(), [main]);
     let (closed, _) = minimized.handled(Message::Closed(stage));
     assert!(closed.minimized.is_empty());

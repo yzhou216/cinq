@@ -7,7 +7,7 @@ mod lights;
 use super::{after, show, typed_setting, with_sound};
 use crate::{
     back::{Command, CueId, Edit, InstrumentId, Kind, OutputId, PatchEdit, Place},
-    front::{App, Focus, Message, Setting},
+    front::{App, Focus, Message, Report, Setting},
 };
 
 const CUE: CueId = CueId(1);
@@ -61,7 +61,7 @@ fn level_typed_is_applied_by_anything_that_leaves_the_field_but_a_tick() {
     });
     let ticked = after(
         typed_setting(playing(), level, "-25"),
-        [Message::Tick(std::time::Instant::now())],
+        [Message::Report(Report::Tick(std::time::Instant::now()))],
     );
     assert_eq!(
         run_level(&ticked),

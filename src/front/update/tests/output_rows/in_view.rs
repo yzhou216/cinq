@@ -7,7 +7,7 @@ use super::{
     at, cue_list_kept, outputs,
 };
 use crate::front::{
-    App, Message,
+    App, Message, Report,
     message::Height,
     update::{Measured, Rows, rows::paging::viewport::Shape},
 };
@@ -26,7 +26,7 @@ fn measure(rows: Rows, scrolled: f32) -> App {
             scrolled,
         },
     };
-    after(app, [Message::Measured(measured)])
+    after(app, [Message::Report(Report::Measured(measured))])
 }
 
 /// Returns the outputs measured as ten rows of twenty pixels in a view of

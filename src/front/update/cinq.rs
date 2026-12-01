@@ -13,7 +13,7 @@ use iced::{Element, Subscription, Task, window};
 use super::{Keeper, device, dispatch::passive, focus::held, hints::Above, show};
 use crate::{
     back::{Audio, LightReports, Lights, Network, Video},
-    front::{App, Cinq, MAIN_SIZE, Message, Problems, config, view, window_settings},
+    front::{App, Cinq, MAIN_SIZE, Message, Problems, Report, config, view, window_settings},
     survive,
 };
 
@@ -61,12 +61,12 @@ impl Cinq {
     pub(in crate::front) fn update(&mut self, message: Message) -> Task<Message> {
         let routed = matches!(
             message,
-            Message::Reconfigured(_) | Message::ChooseAudioDevice(_)
+            Message::Report(Report::Reconfigured(_)) | Message::ChooseAudioDevice(_)
         );
         // Whatever the operator does can move the keyboard between fields,
         // which only the widgets know
         let asking = !passive(&message);
-        if let Message::LightTold(problem) = &message {
+        if let Message::Report(Report::LightTold(problem)) = &message {
             self.lights.told(problem.clone());
         }
         let above = self
@@ -149,7 +149,7 @@ impl Cinq {
             self.app.subscription(),
             // Stays the same for as long as the output lasts, by the hash of the reports
             Subscription::run_with(self.light_reports.clone(), LightReports::stream)
-                .map(Message::LightTold),
+                .map(|told| Message::Report(Report::LightTold(told))),
         ])
     }
 }

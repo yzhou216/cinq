@@ -48,10 +48,10 @@ fn a_click_or_a_turn_of_the_wheel_leaves_the_mode() {
 #[test]
 fn a_resize_of_the_main_window_leaves_the_mode_and_that_of_another_does_not() {
     let size = Size::new(800.0, 600.0);
-    let (other, _) = labelled().next(Message::Resized(window::Id::unique(), size));
+    let (other, _) = labelled().next(Message::Report(Report::Resized(window::Id::unique(), size)));
     assert!(other.typing.hints().is_some());
     let (windowed, main) = windowed(labelled());
-    let (resized, _) = windowed.next(Message::Resized(main, size));
+    let (resized, _) = windowed.next(Message::Report(Report::Resized(main, size)));
     assert!(resized.typing.hints().is_none());
 }
 

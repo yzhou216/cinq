@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use super::{playing, show};
 use crate::{
     back::{Active, CueId, Media, Phase, Workspace, loaded, sound},
-    front::{App, Message},
+    front::{App, Message, Report},
 };
 
 #[test]
@@ -19,10 +19,10 @@ fn ticks_out_of_order_count_each_moment_once_and_never_turn_the_clock_back() {
         last_tick: Some(start),
         ..playing
     }
-    .next(Message::Tick(at(50)));
-    let (late, _) = ticked.next(Message::Tick(at(20)));
+    .next(Message::Report(Report::Tick(at(50))));
+    let (late, _) = ticked.next(Message::Report(Report::Tick(at(20))));
     assert_eq!(late.last_tick, Some(at(50)));
-    let (ticked, _) = late.next(Message::Tick(at(75)));
+    let (ticked, _) = late.next(Message::Report(Report::Tick(at(75))));
     assert_eq!(ticked.last_tick, Some(at(75)));
     let phase = ticked.workspace.active_of(CueId(1)).map(Active::phase);
     let Some(Phase::Running { remaining }) = phase else {

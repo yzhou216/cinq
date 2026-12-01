@@ -20,15 +20,15 @@ use iced::{
     },
 };
 
-use crate::front::{Message, app::Held, layout};
+use crate::front::{Message, Report, app::Held, layout};
 
 /// Asks the widgets which of them has the keyboard, and tells
-/// [`Message::Held`] the answer.  Chain it after a task that may move the
+/// [`Report::Held`] the answer.  Chain it after a task that may move the
 /// keyboard: a move by Tab takes two operations, so that a question asked
 /// beside it would be answered between them, for the field that had the
 /// keyboard before.
 pub(in crate::front::update) fn held() -> Task<Message> {
-    operate(Holding::default()).map(Message::Held)
+    operate(Holding::default()).map(|held| Message::Report(Report::Held(held)))
 }
 
 #[derive(Default)]

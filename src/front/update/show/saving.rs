@@ -15,7 +15,7 @@ use iced::Task;
 use super::{EXTENSION, Saved, Show, chooser, named, with_extension};
 use crate::{
     atomic::write_ordered,
-    front::{App, Message, Problems, update::on_own_thread},
+    front::{App, Message, Problems, Report, update::on_own_thread},
     survive::survived,
     warn,
 };
@@ -78,7 +78,7 @@ impl App {
             revision,
             serial,
         })
-        .map(Message::Saved)
+        .map(|saved| Message::Report(Report::Saved(saved)))
     }
 
     /// The show then goes by the file it went to, and any change made while

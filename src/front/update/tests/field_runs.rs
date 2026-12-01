@@ -5,7 +5,7 @@
 use super::{after, history::cue, output_editing::on, show, typed_into, typing};
 use crate::{
     back::{CueId, Edit},
-    front::{App, Caret, Focus, Message, Setting, app::Held},
+    front::{App, Caret, Focus, Message, Report, Setting, app::Held},
 };
 
 /// Types `text` into the name of the selected output, one key at a time, with
@@ -36,7 +36,7 @@ fn output_name(app: &App) -> &str {
 /// Messages that tell that the keyboard left the field, or came into it
 fn between() -> [Message; 4] {
     [
-        Message::Held(Held::default()),
+        Message::Report(Report::Held(Held::default())),
         Message::Focus(Focus::Name(Caret::End)),
         Message::Focus(Focus::Next),
         Message::Clicked,
@@ -58,7 +58,7 @@ fn two_visits_to_the_name_of_an_output_undo_as_two_steps() {
 fn two_visits_to_the_name_of_a_cue_undo_as_two_steps() {
     let first = into_cue(show(cue(3)), "Rain");
     let second = into_cue(
-        after(first, [Message::Held(Held::default())]),
+        after(first, [Message::Report(Report::Held(Held::default()))]),
         "Rain on the roof",
     );
     let once = after(second, [Message::Undo(1)]);

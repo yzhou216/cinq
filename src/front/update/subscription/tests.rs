@@ -10,7 +10,7 @@ use super::{clicked, in_window, side_pressed, wheeled};
 use crate::{
     back::{Audio, CueId, Fault, Lights, Network, Video},
     front::{
-        App, Cinq, Message,
+        App, Cinq, Message, Report,
         update::{
             Keeper,
             tests::{screen::Screen, show},
@@ -126,7 +126,7 @@ fn subscription_asks_for_a_look_while_an_audio_device_has_failed() {
         ) {
             Some(())
         } else {
-            let _ = cinq.update(Message::NetworkChecked);
+            let _ = cinq.update(Message::Report(Report::NetworkChecked));
             None
         }
     });

@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     back::{CueId, OutputId},
-    front::{Message, Spot},
+    front::{Message, Report, Spot},
 };
 
 #[test]
@@ -40,10 +40,16 @@ fn first_and_last_with_counts_select_an_output_as_a_jump_that_back_returns_from(
 #[test]
 fn a_landing_from_another_place_is_dropped() {
     let from = Spot::Output(OutputId(99));
-    let app = after(outputs(), [Message::Landed { from, row: 5 }]);
+    let app = after(
+        outputs(),
+        [Message::Report(Report::Landed { from, row: 5 })],
+    );
     assert_eq!(at(&app), 1);
     let from = Spot::Cue(CueId(3));
-    let app = after(outputs(), [Message::Reached { from, row: 5 }]);
+    let app = after(
+        outputs(),
+        [Message::Report(Report::Reached { from, row: 5 })],
+    );
     assert_eq!(at(&app), 1);
 }
 
@@ -52,14 +58,14 @@ fn page_keys_found_by_the_spot_of_the_outputs_land_there() {
     let app = outputs();
     let from = app.spot();
     assert_eq!(from, Spot::Output(OutputId(1)));
-    let landed = after(app, [Message::Landed { from, row: 5 }]);
+    let landed = after(app, [Message::Report(Report::Landed { from, row: 5 })]);
     assert_eq!(at(&landed), 6);
     let reached = after(
         landed,
-        [Message::Reached {
+        [Message::Report(Report::Reached {
             from: Spot::Output(OutputId(6)),
             row: 8,
-        }],
+        })],
     );
     assert_eq!(at(&reached), 9);
     assert_eq!(at(&after(reached, [Message::Back(1)])), 6);

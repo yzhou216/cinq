@@ -96,9 +96,15 @@ fn standby_may_stay_in_a_collapsed_group_with_no_selection_in_it() {
 #[test]
 fn a_page_or_a_scroll_lands_on_a_row_that_is_shown() {
     let from = collapsed(1).spot();
-    let landed = after(collapsed(1), [Message::Landed { from, row: 1 }]);
+    let landed = after(
+        collapsed(1),
+        [Message::Report(Report::Landed { from, row: 1 })],
+    );
     assert_eq!(selected(&landed), Some(2));
-    let reached = after(collapsed(1), [Message::Reached { from, row: 3 }]);
+    let reached = after(
+        collapsed(1),
+        [Message::Report(Report::Reached { from, row: 3 })],
+    );
     assert_eq!(selected(&reached), Some(8));
 }
 

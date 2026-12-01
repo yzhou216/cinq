@@ -7,7 +7,7 @@ mod closing;
 use super::one_list;
 use crate::{
     back::{Cue, CueId, Kind},
-    front::{App, Message},
+    front::{App, Message, Report},
 };
 
 pub(super) fn show(selected: Option<CueId>) -> App {

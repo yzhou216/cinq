@@ -108,7 +108,7 @@ const POLLS_TO_SETTLE: usize = 4;
 
 fn last(messages: &[Message]) -> Option<Held> {
     messages.iter().rev().find_map(|message| match message {
-        Message::Held(held) => Some(*held),
+        Message::Report(Report::Held(held)) => Some(*held),
         _ => None,
     })
 }

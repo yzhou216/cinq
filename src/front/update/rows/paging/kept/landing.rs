@@ -8,7 +8,7 @@ use iced::{Task, advanced::widget::operate};
 
 use super::{Kept, Measured, Measures, scroll};
 use crate::front::{
-    App, Message,
+    App, Message, Report,
     update::{
         Rows,
         rows::paging::{
@@ -60,12 +60,12 @@ impl App {
     pub(in crate::front::update) fn measure_rows(&self) -> Task<Message> {
         let (serial, rows, count) = (self.measures.serial, self.rows(), self.row_count());
         operate(Viewport::of(self.scrollable())).map(move |shape| {
-            Message::Measured(Measured::Rows {
+            Message::Report(Report::Measured(Measured::Rows {
                 serial,
                 rows,
                 count,
                 shape,
-            })
+            }))
         })
     }
 

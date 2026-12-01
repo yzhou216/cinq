@@ -38,7 +38,7 @@ use iced::{Size, window};
 
 use crate::back::{Audio, LightReports, Lights, Network, Video};
 use app::{App, Notices, Problems};
-use message::{Caret, Focus, Message, Setting, Spot, Tab};
+use message::{Caret, Focus, Message, Report, Setting, Spot, Tab};
 use update::{History, Keeper, Search};
 
 /// Opens the main window with the show in `show`, or a new show without

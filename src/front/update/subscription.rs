@@ -20,7 +20,7 @@ use itertools::chain;
 use super::keys;
 use crate::{
     back::{Heard, TICK, Watch, osc_listen, watch},
-    front::{App, Message, config},
+    front::{App, Message, Report, config},
 };
 #[cfg(test)]
 use events::in_window;
@@ -53,11 +53,11 @@ impl App {
             .typing
             .search()
             .is_some_and(|search| search.warned)
-            .then(|| time::every(NO_MATCH).map(|_| Message::SearchSettled));
+            .then(|| time::every(NO_MATCH).map(|_| Message::Report(Report::SearchSettled)));
         let network = self
             .devices
             .checks()
-            .map(|every| time::every(every).map(|_| Message::NetworkChecked));
+            .map(|every| time::every(every).map(|_| Message::Report(Report::NetworkChecked)));
         Subscription::batch(chain!(
             Self::always(self.main),
             drawing,
@@ -79,7 +79,8 @@ impl App {
             in_main(main, clicked),
             event::listen_with(side_pressed),
             event::listen_with(focused),
-            window::resize_events().map(|(window, size)| Message::Resized(window, size)),
+            window::resize_events()
+                .map(|(window, size)| Message::Report(Report::Resized(window, size))),
             window::close_events().map(Message::Closed),
         ]
     }
@@ -92,9 +93,10 @@ impl App {
             .due()
             .filter(|_| self.stage.window().is_some() && self.moving_pictures())
             .map(until);
-        chain!(tick, picture)
-            .min()
-            .map(|wait| pace::after(self.last_tick, wait, self.paced_windows()).map(Message::Tick))
+        chain!(tick, picture).min().map(|wait| {
+            pace::after(self.last_tick, wait, self.paced_windows())
+                .map(|at| Message::Report(Report::Tick(at)))
+        })
     }
 
     /// Returns the watch over the files that cues have read, if any
@@ -105,7 +107,7 @@ impl App {
             .filter(|files| !files.is_empty())
             .map(|files| {
                 Subscription::run_with(files, |files| watch(files.clone(), RECHECK))
-                    .map(|()| Message::Recheck)
+                    .map(|()| Message::Report(Report::Recheck))
             })
     }
 
@@ -115,7 +117,7 @@ impl App {
             Subscription::run_with(file.to_owned(), |file| {
                 config::watch(file.clone(), config::Errors::standard())
             })
-            .map(|config| Message::Reconfigured(Box::new(config)))
+            .map(|config| Message::Report(Report::Reconfigured(Box::new(config))))
         })
     }
 
@@ -127,9 +129,9 @@ impl App {
             Subscription::run_with(address, |address| osc_listen(*address)).map(|heard| match heard
             {
                 Heard::Command(from, remote) => Message::Remote(from, remote),
-                Heard::Ignored(line) => Message::OscIgnored(line),
-                Heard::Failed(problem) => Message::OscFailed(problem),
-                Heard::Listening => Message::OscListening,
+                Heard::Ignored(line) => Message::Report(Report::OscIgnored(line)),
+                Heard::Failed(problem) => Message::Report(Report::OscFailed(problem)),
+                Heard::Listening => Message::Report(Report::OscListening),
             })
         })
     }

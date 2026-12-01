@@ -9,13 +9,13 @@ use iced::Task;
 
 use super::{
     super::{edit_config, open_link, open_tutorial},
-    App, Message,
+    App, Message, Report,
 };
 
 impl App {
     pub(super) fn outside_by(self, message: Message) -> (Self, Task<Message>) {
         match message {
-            Message::Recheck => self.recheck(),
+            Message::Report(Report::Recheck) => self.recheck(),
             Message::Open => self.with_task(Self::choose_show),
             Message::Opened(read) => self.opened(*read).revealed(),
             Message::Save => self.with_task(Self::save),

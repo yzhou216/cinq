@@ -24,7 +24,7 @@ use iced::{Point, Task};
 use super::App;
 use crate::{
     back::CueId,
-    front::{Message, message::Site, view::hint, warnings::warnings},
+    front::{Message, Report, message::Site, view::hint, warnings::warnings},
 };
 use labels::labels;
 
@@ -101,7 +101,7 @@ impl App {
                 typing: self.typing.with_hints(Some(Hints::default())),
                 ..self
             },
-            hint::places().map(Message::Hinted),
+            hint::places().map(|places| Message::Report(Report::Hinted(places))),
         )
     }
 

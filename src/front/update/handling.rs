@@ -22,7 +22,7 @@ mod windows;
 
 use iced::Task;
 
-use super::{App, Message};
+use super::{App, Message, Report};
 use crate::back::Command;
 
 /// Part of the interface that a message acts on, which names the method
@@ -84,7 +84,7 @@ fn family(message: &Message) -> Family {
         | Message::Step(..)
         | Message::Row(..)
         | Message::Page(..)
-        | Message::Drawn(..)
+        | Message::Report(Report::Drawn(..))
         | Message::Wheeled
         | Message::Scroll(..)
         | Message::InView(..)
@@ -125,23 +125,21 @@ fn family(message: &Message) -> Family {
         | Message::EditConfig(..)
         | Message::OpenLink(..)
         | Message::OpenTutorial
-        | Message::Recheck => Family::Outside,
-        Message::Resized(..) | Message::Closed(..) | Message::ToggleFullscreen => Family::Windows,
-        Message::Go | Message::Panic | Message::Remote(..) => Family::Playing,
-        Message::Hint | Message::Hinted(..) | Message::ShowOutputs | Message::InspectOutput(..) => {
-            Family::Showing
+        | Message::Report(Report::Recheck) => Family::Outside,
+        Message::Report(Report::Resized(..)) | Message::Closed(..) | Message::ToggleFullscreen => {
+            Family::Windows
         }
+        Message::Go | Message::Panic | Message::Remote(..) => Family::Playing,
+        Message::Hint
+        | Message::Report(Report::Hinted(..))
+        | Message::ShowOutputs
+        | Message::InspectOutput(..) => Family::Showing,
         Message::PauseAll
         | Message::ResumeAll
         | Message::Stop(..)
-        | Message::Tick(..)
-        | Message::Landed { .. }
-        | Message::Measured(..)
-        | Message::Reached { .. }
         | Message::MenuOpen(..)
         | Message::DefaultHighlighted(..)
         | Message::StandbySelected
-        | Message::SearchSettled
         | Message::ShowMode(..)
         | Message::Tab(..)
         | Message::StepTab(..)
@@ -153,23 +151,10 @@ fn family(message: &Message) -> Family {
         | Message::Nothing
         | Message::ToggleHelp
         | Message::CloseHelp
-        | Message::Loaded(..)
-        | Message::NetworkChecked
-        | Message::LightTold(..)
-        | Message::OscIgnored(..)
-        | Message::OscFailed(..)
-        | Message::OscListening
-        | Message::Rechecked(..)
-        | Message::Reconfigured(..)
-        | Message::LinkOpened(..)
-        | Message::AudioDevicesListed(..)
-        | Message::AudioDeviceKept(..)
         | Message::SelectOutput(..)
         | Message::SettingTyped(..)
         | Message::OutputDevice(..)
-        | Message::Saved(..)
         | Message::Clicked
-        | Message::WindowFocused(..)
-        | Message::Held(..) => Family::Settled,
+        | Message::Report(..) => Family::Settled,
     }
 }

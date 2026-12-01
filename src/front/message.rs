@@ -9,25 +9,25 @@
 mod field;
 mod line;
 pub(super) mod reasons;
+mod report;
 mod rows;
 mod scrolling;
 mod site;
 mod spot;
 mod tab;
 
-use std::{ffi::OsString, net::IpAddr, path::PathBuf, time::Instant};
+use std::{ffi::OsString, net::IpAddr, path::PathBuf};
 
-use iced::{Size, mouse, window};
+use iced::{mouse, window};
 
 use super::{
-    app::Held,
-    config::Config,
     keymap::{Action, Press},
-    update::{Measured, Read, Saved},
+    update::Read,
 };
-use crate::back::{Command, CueId, Device, Edit, Kind, OutputId, PatchEdit, Place, Remote};
+use crate::back::{CueId, Device, Edit, Kind, OutputId, PatchEdit, Place, Remote};
 pub use field::{Caret, Focus, Setting};
 pub use line::LineKey;
+pub use report::Report;
 pub use scrolling::{Fold, Height, Page};
 pub use site::{Act, Site};
 pub use spot::Spot;
@@ -45,9 +45,6 @@ pub enum Message {
     PauseAll,
     ResumeAll,
     Stop(CueId),
-    /// Time of a tick of the playback clock, or of the moment that the
-    /// next picture of a video cue comes due
-    Tick(Instant),
     Select(CueId),
     /// Moves the selection by a number of cues, downwards when positive
     Step(isize),
@@ -57,33 +54,15 @@ pub enum Message {
     /// count typed before the keys sets the rows of a half page and counts
     /// the whole pages.
     Page(Page, Option<usize>),
-    /// Selects the row, counted from zero, where a page scrolled the list
-    /// to, unless the place that the key found has changed since, as a key
-    /// pressed in between would have changed it
-    Landed {
-        from: Spot,
-        row: usize,
-    },
-    Measured(Measured),
     /// The wheel of the mouse turned over the main window, which may have
     /// scrolled the rows
     Wheeled,
-    /// A window has drawn, which measures the rows when no measure of them
-    /// is kept, since the list is laid out only once the window has drawn
-    Drawn(window::Id),
     /// Scrolls the list a number of rows, down when positive, and keeps the
     /// selection in view
     Scroll(isize),
     /// Selects the row at a height in view as a jump, counted from the top
     /// or the bottom with the count typed before the keys
     InView(Height, Option<usize>),
-    /// Selects the row, counted from zero, that a measure of the list
-    /// found, as a jump, unless the place that the key found has changed
-    /// since
-    Reached {
-        from: Spot,
-        row: usize,
-    },
     /// Scrolls the list to put the selected row at a height in view, after
     /// selecting the row that the count typed before the keys names
     Place(Height, Option<usize>),
@@ -115,8 +94,6 @@ pub enum Message {
     /// Selects the row a number of matches of the last search further on in
     /// the direction that it went, or the other way when negative
     SearchStep(isize),
-    /// Time that the search line has told that no row matches has passed
-    SearchSettled,
     ShowMode(bool),
     Tab(Tab),
     StepTab(isize),
@@ -165,9 +142,6 @@ pub enum Message {
     /// Labels every place that a click acts on, or takes the labels away if
     /// they are there
     Hint,
-    /// Places that a click acts on and the operator can see, in the order
-    /// that they lie in the window, which the labels of hint mode go to
-    Hinted(Vec<Site>),
     /// Nothing, which the keys of a menu amount to outside one
     Nothing,
     ToggleHelp,
@@ -179,32 +153,9 @@ pub enum Message {
         press: Press,
         repeat: bool,
     },
-    /// What loading the files of cues found, for the show of an identity,
-    /// for one file at a time, and none once every file is done
-    Loaded(u64, Option<Vec<Command>>),
-    /// Time to read again the files that have changed, gone, or come back
-    Recheck,
-    /// Time to look for news of the network output
-    NetworkChecked,
-    /// Change in whether light gets out, which the light thread told: why
-    /// none does, or none for light that gets out
-    LightTold(Option<String>),
     /// Command that arrived over OSC from a host, which acts as a click
     /// that leaves hint mode
     Remote(IpAddr, Remote),
-    /// Packet or message that arrived over OSC and is no command
-    OscIgnored(String),
-    /// Why the address of `osc_listen` could not be listened on
-    OscFailed(String),
-    /// The address of `osc_listen` that could not be listened on is now
-    OscListening,
-    /// What loading again the files that could not be played found, for
-    /// the show of an identity, for one file at a time, and none once every
-    /// file is done
-    Rechecked(u64, Option<Vec<Command>>),
-    /// Configuration as its file holds it, read once the watch on the file
-    /// is in place and again after each change to it
-    Reconfigured(Box<Config>),
     /// Opens a web page or a file in the program that the desktop opens it
     /// with
     OpenLink(OsString),
@@ -214,17 +165,11 @@ pub enum Message {
     /// Opens the tutorial in the program that the desktop opens PDF files
     /// with
     OpenTutorial,
-    LinkOpened(Result<(), String>),
     /// Asks for the audio devices afresh, as their list opens
     ListAudioDevices,
-    /// ID and name of each audio device that sound can play on, or why they
-    /// could not be listed, for the asking of that number
-    AudioDevicesListed(u64, Result<Vec<(String, String)>, String>),
     /// Plays the sound on the audio device of an ID, or on the default
     /// device without one, and keeps the choice in the configuration file
     ChooseAudioDevice(Option<String>),
-    /// Whether the configuration file kept the audio device chosen last
-    AudioDeviceKept(Result<(), String>),
     /// Shows the outputs of the show in place of a cue list
     ShowOutputs,
     /// Shows the outputs and selects one of them, as a warning about it does
@@ -243,17 +188,12 @@ pub enum Message {
     Save,
     SaveAs,
     SaveTo(PathBuf),
-    Saved(Saved),
     /// Mouse button pressed anywhere in a window
     Clicked,
     /// Back or forward button of the mouse pressed in a window
     SidePressed(window::Id, mouse::Button),
-    /// Window changed size, to no size at all while it is minimized
-    Resized(window::Id, Size),
-    WindowFocused(window::Id),
-    /// Which widgets have the keyboard, as they told after the latest thing
-    /// that the operator did
-    Held(Held),
     ToggleFullscreen,
     Closed(window::Id),
+    /// Report of something that happened without the operator
+    Report(Report),
 }

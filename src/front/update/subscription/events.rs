@@ -6,7 +6,7 @@
 
 use iced::{Event, Subscription, event, mouse, window};
 
-use crate::front::Message;
+use crate::front::{Message, Report};
 
 /// Reports a press of any mouse button, captured by a widget or not, so
 /// that a click drops a command typed halfway, and tells that the list may
@@ -56,11 +56,12 @@ pub(super) fn in_window(
 // RedrawRequested, so the first page key measures the rows itself
 pub(super) fn drawn(event: Event, _status: event::Status, window: window::Id) -> Option<Message> {
     matches!(event, Event::Window(window::Event::RedrawRequested(_)))
-        .then_some(Message::Drawn(window))
+        .then_some(Message::Report(Report::Drawn(window)))
 }
 
 pub(super) fn focused(event: Event, _status: event::Status, id: window::Id) -> Option<Message> {
-    matches!(event, Event::Window(window::Event::Focused)).then_some(Message::WindowFocused(id))
+    matches!(event, Event::Window(window::Event::Focused))
+        .then_some(Message::Report(Report::WindowFocused(id)))
 }
 
 pub(super) fn side_pressed(

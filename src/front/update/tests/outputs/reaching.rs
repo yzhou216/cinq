@@ -13,7 +13,7 @@ use super::super::{
 use crate::{
     back::{CueId, OutputId, Place},
     front::{
-        App, Message,
+        App, Message, Report,
         keymap::Action,
         message::{Height, LineKey, Page, Spot},
     },
@@ -90,16 +90,16 @@ fn no_message_for_rows_reaches_the_cue_list_while_the_outputs_show() {
         Message::Step(1),
         Message::Row(2),
         Message::Page(Page::HalfDown, None),
-        Message::Landed {
+        Message::Report(Report::Landed {
             from: Spot::Cue(CueId(3)),
             row: 5,
-        },
+        }),
         Message::Scroll(2),
         Message::InView(Height::Top, None),
-        Message::Reached {
+        Message::Report(Report::Reached {
             from: Spot::Cue(CueId(3)),
             row: 5,
-        },
+        }),
         Message::Place(Height::Middle, None),
         Message::StandbySelected,
         Message::StepTab(1),

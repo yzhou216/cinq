@@ -9,7 +9,7 @@ use super::{
 use crate::{
     back::CueId,
     front::{
-        App, Message,
+        App, Message, Report,
         message::{Height, Spot},
         update::rows::{paging::viewport::Shape, viewing::in_view},
     },
@@ -59,7 +59,7 @@ fn a_list_shorter_than_its_view_has_its_middle_among_its_rows() {
 
 fn reaching(app: App, from: Option<CueId>, row: usize) -> App {
     let from = from.map_or(Spot::List(0), Spot::Cue);
-    app.next(Message::Reached { from, row }).0
+    app.next(Message::Report(Report::Reached { from, row })).0
 }
 
 #[test]
