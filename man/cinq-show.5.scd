@@ -376,9 +376,9 @@ A file that declares no matrix gets BT.709 where the picture is at least 1280
 pixels wide or 720 lines high and BT.601 where it is smaller, and one that
 declares no range has the limited range.
 A file that holds no index of its tracks, as a copy that stopped before its
-end does, or a file that is not MP4, reads _is cut short, or is not an MP4
-file_, and one that holds an index but no H.264 track reads _holds no H.264
-video_.
+end does, a file that is not MP4, or a file whose index is larger than 256 MiB,
+reads _is cut short, or is not an MP4 file_, and one that holds an index but no
+H.264 track reads _holds no H.264 video_.
 One in another profile reads _holds H.264 video of a profile other than
 Baseline, Main, or High_.
 A track whose parameter sets may lie in its samples, as one of the kind _avc3_

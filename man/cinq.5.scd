@@ -38,8 +38,11 @@ TOML by default: it evens out spaces and blank lines, lines up the comments at
 the ends of lines, and folds each array onto one line or unfolds it over
 several to fit 80 columns, but never reorders keys or the items of arrays and
 inline tables.
-A file that is not TOML, or that *cinq* cannot write, stays as it is, and an
-editor that has the file open may offer to load it again.
+A file that is not TOML, or that *cinq* cannot write, stays as it is.
+*cinq* writes the file through a temporary file in the same directory that then
+takes its place, whenever it keeps the audio device or formats the file, so a
+file in a directory that *cinq* cannot write stays as it is too.
+An editor that has the file open may offer to load it again.
 
 The help page, which the key of *help* opens, names the keymap in use, opens
 with a short paragraph of first steps that names the keys to try first,
@@ -1348,7 +1351,8 @@ page.
 	A key that types a character but continues no label is ignored, and the mode
 	stays on, so that a slip never runs the keys after it as commands.
 	A key that types no character leaves hint mode and does nothing else, the key
-	of *cancel* among them.
+	of *cancel* among them, except a bare letter bound to *cancel* in a keymap of
+	the file's own, which the mode reads as a letter of a label.
 	The keys of *go* and *panic* act as everywhere and leave it too, and so does
 	any press of a mouse button or turn of the wheel in the main window, any
 	change of the size of the window, any start or end of a cue in the Active
@@ -1363,8 +1367,8 @@ page.
 	outputs show.
 	While the mode is on, it shows only what acts there: a request for a label,
 	or the letters typed so far, the key of *cancel* as the key that leaves, or
-	Backspace where no key is bound to *cancel*, and the keys of *go* and
-	*panic*.
+	Backspace where no key is bound to *cancel* or the key is a bare letter, and
+	the keys of *go* and *panic*.
 	It does nothing while a text field has the keyboard, which takes the key for
 	typing, or while the stage window has it.
 	A closed drop-down list, a check box, or a button that has the keyboard gives
@@ -1511,6 +1515,9 @@ page.
 *save_as*
 	Save the show in a file that the file chooser of the desktop picks,
 	which the show goes by from then on.
+	The name loses its *.toml* endings and one *.cinq* before them, and then
+	takes *.cinq.toml*, so *NAME*, *NAME.toml*, and *NAME.cinq.toml* all save
+	*NAME.cinq.toml*.
 
 *fullscreen*
 	Toggle the stage window, which shows the pictures of picture and video
@@ -1560,7 +1567,8 @@ Where exactly one warning would be left out, the sidebar lists it instead of
 the line *and 1 more*.
 Each time *cinq* reads the file, as it starts and after each change, it writes
 the problems to standard error as well, quoting the lines of the file around
-each problem that lies in a part of it, with that part marked.
+each problem that lies in a part of it, with that part marked, except a
+problem more than 16000 bytes along its line, which shows without the mark.
 On a terminal, the problems take a screen of their own while any are left, as
 a pager's text does, and those of each reading take the place of those before.
 Once none are left, the terminal shows again what it showed before, and
