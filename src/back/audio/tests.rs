@@ -10,14 +10,20 @@ mod devamping;
 mod device;
 mod fakes;
 mod faults;
+mod going;
+mod joining;
+mod late;
 mod leaving;
+mod lifecycle;
 mod opener;
 mod opening;
 mod patch;
 mod preloading;
 mod retry;
 mod routing;
+mod several;
 mod starting;
+mod together;
 mod voice;
 mod wording;
 
@@ -58,18 +64,28 @@ fn upcoming_cues(workspace: &Workspace) -> Vec<u32> {
 }
 
 fn cues_within(workspace: &Workspace, ahead: f64) -> Vec<u32> {
-    upcoming(workspace, ahead)
+    upcoming(workspace, ahead, |_| vec![None])
         .into_iter()
         .map(|ask| ask.cue.0)
         .collect()
 }
 
-/// Returns the ask of cue 1 for `wanted`, at no change of level
+/// Returns the ask of cue 1 for `wanted` on the default device, at no change
+/// of level
 fn ask(wanted: &Wanted) -> Ask {
     Ask {
         cue: CueId(1),
+        device: None,
         wanted: wanted.clone(),
         level: 0.0,
+    }
+}
+
+/// Returns the ask of cue 1 for `wanted` on the device `device`
+fn ask_on(wanted: &Wanted, device: &str) -> Ask {
+    Ask {
+        device: Some(device.to_owned()),
+        ..ask(wanted)
     }
 }
 
@@ -107,14 +123,14 @@ fn silence_in(seconds: f32, rate: u32, channels: u16) -> Vec<u8> {
 
 /// Returns the whole of a tenth of a second of sound in `path` as wanted
 fn whole(path: &Path) -> Wanted {
-    Wanted {
-        path: path.to_owned(),
-        clip: Clip {
+    Wanted::new(
+        path.to_owned(),
+        Clip {
             start: 0.0,
             end: 0.1,
             looping: None,
         },
-    }
+    )
 }
 
 /// Returns a temporary directory that holds `name`, a file of `bytes`, with
@@ -150,7 +166,7 @@ fn made(
 ) -> Option<Result<Preloaded, String>> {
     waiting::within(waiting::LIMIT, || {
         preloader.collect();
-        preloader.take(cue, wanted)
+        preloader.take(cue, &None, wanted)
     })
 }
 

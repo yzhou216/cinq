@@ -17,9 +17,8 @@ use super::{
 use crate::back::{
     Audio, Channels, CueId, Fault,
     audio::{
-        Wanted,
         devices::fault::RETRY,
-        sound::{mixer::Mixer, opener::Opener},
+        sound::{mixer::Mixer, opener::Opener, preload::Wanted},
     },
 };
 

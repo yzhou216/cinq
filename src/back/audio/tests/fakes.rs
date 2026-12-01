@@ -74,6 +74,12 @@ impl Gate {
         Self(Arc::new((Mutex::new(false), Condvar::new())))
     }
 
+    /// Holds the threads that pass from now on, as a drive that goes to sleep
+    pub(super) fn close(&self) {
+        let (open, _) = &*self.0;
+        *open.lock().unwrap_or_else(PoisonError::into_inner) = false;
+    }
+
     pub(super) fn release(&self) {
         let (open, waiting) = &*self.0;
         *open.lock().unwrap_or_else(PoisonError::into_inner) = true;

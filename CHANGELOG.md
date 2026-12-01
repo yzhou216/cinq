@@ -102,6 +102,15 @@ Major changes and improvements in each release of cinq, newest first.
   million pixels does, now reads `holds a picture too large to show` before it
   is decoded.  Before, only the pixel count was limited, so such a picture
   could take about 1.5 GiB while it loaded.
+- A cue no longer opens its sound file on the interface thread.  When the sound
+  was not made ready ahead, as when its start lies past `ready_ahead` in
+  `config.toml` or its first making failed, the file opens on a thread of its
+  own and the sound starts as soon as it is open, a tick after GO on a quick
+  disk.  Before, a drive that was slow or had stopped answering froze the
+  window, and the keys and the clock with it, until the file opened.  A cue on
+  several devices is made ready on each of them, so that GO still starts them
+  together, and a device that comes back during a run joins in step with the
+  others.
 
 ## v0.1.8
 

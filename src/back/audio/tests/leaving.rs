@@ -82,7 +82,7 @@ fn a_voice_opened_before_the_last_pass_keeps_its_loop() {
 fn a_run_devamped_in_its_pre_wait_still_takes_the_sound_made_ready() {
     let (_directory, waiting) = vamp(8000, 2.5, (0.5, 1.5), 1.0);
     let asks = |workspace: &Workspace| -> Vec<Ask> {
-        upcoming(workspace, READY_AHEAD)
+        upcoming(workspace, READY_AHEAD, |_| vec![None])
             .into_iter()
             .filter(|ask| ask.cue == CueId(1))
             .collect()
@@ -107,7 +107,7 @@ fn a_run_devamped_in_its_pre_wait_still_takes_the_sound_made_ready() {
         "the sound is still wanted once the run is let go on"
     );
     assert!(
-        matches!(preloader.take(CueId(1), &released), Some(Ok(_))),
+        matches!(preloader.take(CueId(1), &None, &released), Some(Ok(_))),
         "the run takes it"
     );
 }

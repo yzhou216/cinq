@@ -24,7 +24,7 @@ use crate::{
 /// Returns audio with the devices a and b open, the mixes of their mixers,
 /// and the show in which the sound of one cue plays on both, from Main on a
 /// and Sub on b
-fn on_both() -> (Audio, Workspace, Mix, Mix, TempDir) {
+pub(super) fn on_both() -> (Audio, Workspace, Mix, Mix, TempDir) {
     let (directory, workspace) = fired_promising(audio(), 2.0, 2.0);
     let workspace = workspace
         .apply(Command::EditOutput(MAIN, OutputEdit::Device(named("a"))))
@@ -42,7 +42,7 @@ fn on_both() -> (Audio, Workspace, Mix, Mix, TempDir) {
 
 /// Returns `workspace` with the sends of cue 1 changed to `outputs`, each at
 /// no change of level
-fn sent_to(workspace: Workspace, outputs: &[OutputId]) -> Workspace {
+pub(super) fn sent_to(workspace: Workspace, outputs: &[OutputId]) -> Workspace {
     let sends: Sends = outputs.iter().map(|&output| (output, 0.0)).collect();
     workspace.apply(Command::Edit(CueId(1), Edit::Sends(Some(sends))))
 }
@@ -50,7 +50,7 @@ fn sent_to(workspace: Workspace, outputs: &[OutputId]) -> Workspace {
 /// Returns how many sounds `mix` holds after one frame, in which a sound
 /// that was cut and begun again would still have its old sound fading out
 /// beside it, for ten milliseconds
-fn after_a_frame(mix: &mut Mix) -> usize {
+pub(super) fn after_a_frame(mix: &mut Mix) -> usize {
     mix.render(&mut [0.0_f32; 2]);
     mix.sounds()
 }
@@ -58,7 +58,7 @@ fn after_a_frame(mix: &mut Mix) -> usize {
 /// Syncs `audio` with `workspace`, which standby puts back on cue 1, until
 /// the sound for the next GO of the cue is made ready, and returns the
 /// workspace
-fn readied(audio: &mut Audio, workspace: Workspace) -> Workspace {
+pub(super) fn readied(audio: &mut Audio, workspace: Workspace) -> Workspace {
     let mut workspace = workspace.apply(Command::Standby {
         list: 0,
         cue: Some(CueId(1)),
@@ -66,6 +66,22 @@ fn readied(audio: &mut Audio, workspace: Workspace) -> Workspace {
     waiting::until("the sound being made ready", || {
         workspace = audio.sync(std::mem::take(&mut workspace), READY_AHEAD);
         audio.preloader.ready(CueId(1)).then_some(())
+    });
+    workspace
+}
+
+/// Syncs `audio` with `workspace` until the sound of cue 1 plays on `devices`
+/// devices, which threads that open its files make it do after GO, and
+/// returns the workspace
+pub(super) fn started(audio: &mut Audio, workspace: Workspace, devices: usize) -> Workspace {
+    let mut workspace = workspace;
+    waiting::until("the sound starting", || {
+        workspace = audio.sync(std::mem::take(&mut workspace), READY_AHEAD);
+        audio
+            .voices
+            .get(&CueId(1))
+            .is_some_and(|voice| voice.keys().len() == devices)
+            .then_some(())
     });
     workspace
 }
@@ -79,7 +95,7 @@ fn wider() -> Command {
 #[test]
 fn moving_an_output_leaves_the_sound_on_two_devices_playing() {
     let (mut audio, workspace, mut mix_a, mut mix_b, _directory) = on_both();
-    let workspace = audio.sync(workspace, READY_AHEAD);
+    let workspace = started(&mut audio, workspace, 2);
     assert_eq!((sounds(&mut mix_a), sounds(&mut mix_b)), (1, 1));
     let moved = Command::MoveOutput {
         output: SUB,
@@ -93,31 +109,6 @@ fn moving_an_output_leaves_the_sound_on_two_devices_playing() {
 }
 
 #[test]
-fn a_sound_that_starts_on_a_device_plays_on_from_where_the_run_is_and_keeps_the_sound_for_its_next_go()
- {
-    let (mut audio, workspace, _mix_a, _mix_b, _directory) = on_both();
-    let workspace = audio.sync(workspace, READY_AHEAD);
-    // The run has played a second, and standby is back on its cue
-    let workspace = readied(&mut audio, workspace.apply(Command::Tick(1.0)));
-    // A send to one device only ends the sound on the other, and a send
-    // to both again starts it on the other alone
-    let workspace = audio.sync(sent_to(workspace, &[MAIN]), READY_AHEAD);
-    // The sound that stays reports a start of its file, as no device plays
-    // it, which pulls the clock back, so the run is read before the sync.
-    // Each sync above pulled the clock back, by as much as the waits took
-    // syncs, so a second more makes the place of the run certain
-    let both = sent_to(workspace, &[MAIN, SUB]).apply(Command::Tick(1.0));
-    let played = both.active_of(CueId(1)).expect("the cue runs").played();
-    audio.sync(both, READY_AHEAD);
-    let at = audio.voices[&CueId(1)].position().expect("the voice plays");
-    assert!(
-        played > 0.5 && (at - played).abs() < 0.05,
-        "{at} of {played}"
-    );
-    assert!(audio.preloader.ready(CueId(1)));
-}
-
-#[test]
 fn choosing_another_default_device_leaves_the_sounds_on_named_devices_playing() {
     let (mut audio, workspace, _mix_a, mut mix_b, _directory) = on_both();
     audio.default = Some("a".to_owned());
@@ -125,7 +116,7 @@ fn choosing_another_default_device_leaves_the_sounds_on_named_devices_playing() 
         MAIN,
         OutputEdit::Device(Device::Default),
     ));
-    let workspace = audio.sync(on_default, READY_AHEAD);
+    let workspace = started(&mut audio, on_default, 2);
     assert_eq!(sounds(&mut mix_b), 1);
     audio.route(Some("c"));
     audio.sync(workspace, READY_AHEAD);
@@ -140,7 +131,7 @@ fn choosing_another_default_device_leaves_the_sounds_on_named_devices_playing() 
 #[test]
 fn a_device_that_reopens_leaves_the_sound_on_the_other_playing() {
     let (mut audio, workspace, _mix_a, mut mix_b, _directory) = on_both();
-    let workspace = audio.sync(workspace, READY_AHEAD);
+    let workspace = started(&mut audio, workspace, 2);
     audio.sync(workspace.apply(wider()), READY_AHEAD);
     assert_eq!(after_a_frame(&mut mix_b), 1);
 }
@@ -148,9 +139,7 @@ fn a_device_that_reopens_leaves_the_sound_on_the_other_playing() {
 #[test]
 fn a_run_whose_only_device_reopens_keeps_the_sound_made_ready_for_its_next_go() {
     let (mut audio, workspace, _mix_a, _mix_b, _directory) = on_both();
-    let workspace = audio
-        .sync(sent_to(workspace, &[MAIN]), READY_AHEAD)
-        .apply(Command::Tick(1.0));
+    let workspace = started(&mut audio, sent_to(workspace, &[MAIN]), 1).apply(Command::Tick(1.0));
     let workspace = readied(&mut audio, workspace);
     // The device opens again, which ends the only sound of the run, and the
     // sound that starts in its place opens the file where the run is
@@ -159,44 +148,9 @@ fn a_run_whose_only_device_reopens_keeps_the_sound_made_ready_for_its_next_go() 
 }
 
 #[test]
-fn a_send_that_returns_starts_the_sound_on_its_device_alone() {
-    let (mut audio, workspace, mut mix_a, mut mix_b, _directory) = on_both();
-    let workspace = audio.sync(workspace, READY_AHEAD);
-    let workspace = audio.sync(sent_to(workspace, &[MAIN]), READY_AHEAD);
-    assert_eq!((sounds(&mut mix_a), sounds(&mut mix_b)), (1, 0));
-    audio.sync(sent_to(workspace, &[MAIN, SUB]), READY_AHEAD);
-    assert_eq!(
-        (after_a_frame(&mut mix_a), after_a_frame(&mut mix_b)),
-        (1, 1)
-    );
-}
-
-#[test]
-fn a_run_that_the_clock_started_long_before_its_first_tick_starts_every_device_together() {
-    let (mut audio, workspace, _mix_a, _mix_b, _directory) = on_both();
-    let workspace = audio.sync(workspace, READY_AHEAD);
-    let workspace = readied(&mut audio, workspace);
-    // GO fires the cue again, and a long frame passes before the next sync
-    let workspace = audio.sync(workspace.apply(GO).apply(Command::Tick(0.5)), READY_AHEAD);
-    let at = audio.voices[&CueId(1)].positions();
-    // Both devices start at the start of the clip, the first with the sound
-    // made ready and the second from its file, so that they play together
-    assert!(
-        workspace
-            .active_of(CueId(1))
-            .expect("the cue runs")
-            .played()
-            > 0.4
-            && at.len() == 2
-            && at.iter().all(|place| *place < 0.1),
-        "{at:?}"
-    );
-}
-
-#[test]
 fn a_run_that_starts_with_no_device_open_keeps_the_sound_made_ready() {
     let (mut audio, workspace, _mix_a, _mix_b, _directory) = on_both();
-    let workspace = audio.sync(workspace, READY_AHEAD);
+    let workspace = started(&mut audio, workspace, 2);
     let workspace = readied(&mut audio, workspace);
     // No device is open when GO fires the cue, so no sound starts yet, and
     // the sound made ready waits for the device that comes to play it

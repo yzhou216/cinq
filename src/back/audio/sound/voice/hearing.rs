@@ -37,6 +37,18 @@ impl Voice {
         })
     }
 
+    /// Returns how many seconds of its clip the run has played, as its first
+    /// sound has taken it, or as the clock says where it has no sound.  The
+    /// clock moves toward its sound by a share a sync, so that it lags a
+    /// sound that starts late, and a sound that joins goes by the sound.
+    pub(super) fn reached(&self, active: &Active) -> f64 {
+        let near = active.played();
+        active
+            .sound()
+            .zip(self.leading(|_| true))
+            .map_or(near, |(clip, sound)| clip.played_at(sound.position(), near))
+    }
+
     /// Returns whether the sound of the run has stopped before its end,
     /// which it does when its file ends sooner than the header said, or
     /// cannot be read on, while its device plays on.  A sound whose clip

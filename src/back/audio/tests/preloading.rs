@@ -7,7 +7,7 @@ use std::{path::Path, sync::mpsc};
 use super::{ask, collecting, made, saved, silence, silent_file, whole};
 use crate::back::{
     CueId,
-    audio::sound::preload::{Ask, Preloader, preloaded, serve, served},
+    audio::sound::preload::{Ask, Preloader, opened, served},
 };
 
 #[test]
@@ -41,7 +41,7 @@ fn sound_no_longer_wanted_is_let_go() {
     // Thread makes what it is asked for in order, so the first sound has
     // come back once the second has
     assert!(made(&mut preloader, CueId(2), &wanted).is_some());
-    assert!(preloader.take(CueId(1), &wanted).is_none());
+    assert!(preloader.take(CueId(1), &None, &wanted).is_none());
 }
 
 #[test]
@@ -56,11 +56,11 @@ fn a_run_of_asks_for_one_cue_opens_only_the_last() {
         .for_each(|sound| asks.send(ask(sound)).expect("the receiver is held"));
     drop(asks);
     let (done, made) = mpsc::channel();
-    serve(&waiting, &done);
+    served(&waiting, &done, opened);
     let made: Vec<_> = made.try_iter().collect();
     assert!(matches!(
         made.as_slice(),
-        [(CueId(1), made, Ok(_))] if *made == wanted
+        [((CueId(1), None), made, Ok(_))] if *made == wanted
     ));
 }
 
@@ -91,16 +91,16 @@ fn decoder_that_panics_fails_that_sound_and_the_thread_makes_the_next() {
     asks.send(ask(&wanted)).expect("the receiver is held");
     drop(asks);
     let (done, made) = mpsc::channel();
-    served(&waiting, &done, |sound, level| {
+    served(&waiting, &done, |sound| {
         assert!(*sound != broken, "the decoder failed");
-        preloaded(sound, level)
+        opened(sound)
     });
     let made: Vec<_> = made.try_iter().collect();
     assert!(matches!(
         made.as_slice(),
         [
-            (CueId(2), _, Err(reason)),
-            (CueId(1), _, Ok(_))
+            ((CueId(2), None), _, Err(reason)),
+            ((CueId(1), None), _, Ok(_))
         ] if reason == "internal error: the decoder failed"
     ));
 }

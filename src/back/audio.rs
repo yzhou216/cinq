@@ -8,12 +8,15 @@
 //! stays the only record of what should be heard, so a sound that cannot
 //! start, or that stops before its file ends, goes back to it as a file that
 //! cannot be played.  A thread of its own makes ready the sounds that runs
-//! may start next, so that GO waits on no file.  A thread for each audio
-//! device opens it and tries again if it fails, so that a slow device never
-//! stops the window.  The sound of a video file plays from the file's sound
-//! track, along with the silence that AAC encoders put around the sound,
-//! since the decoder reads no edit list, which marks that silence for
-//! players to skip.  Each cue plays on the outputs that it sends to, which
+//! may start next, one for each device of a cue, so that GO waits on no file
+//! and starts every device together, and each sound that GO or a
+//! sync finds not ready, as the sound of a device that a run joins late,
+//! opens on a thread of its own and starts once it has.  A thread for
+//! each audio device opens it and tries again if it fails, so that a slow
+//! device never stops the window.  The sound of a video file plays from the
+//! file's sound track, along with the silence that AAC encoders put around
+//! the sound, since the decoder reads no edit list, which marks that silence
+//! for players to skip.  Each cue plays on the outputs that it sends to, which
 //! play on channels of audio devices, as [`patch`] tells, and a
 //! [`mixer`](sound::mixer) of cinq's own plays each device, since kira mixes
 //! in stereo alone.
@@ -25,6 +28,7 @@ mod patch;
 mod sound;
 #[cfg(test)]
 pub(super) mod tests;
+mod upcoming;
 
 use std::{
     collections::HashMap,
@@ -32,19 +36,20 @@ use std::{
     time::{Duration, Instant},
 };
 
-use itertools::Itertools;
 use kira::sound::{FromFileError, streaming::StreamingSoundData};
 
-use super::{CueId, OutputId, Workspace, failure::unreadable};
+use super::{CueId, OutputId, TICK, Workspace, failure::unreadable};
 pub use devices::{device::devices, fault::Fault};
 use devices::{fault::RETRY, probes::Probes};
 use patch::Patch;
 use sound::{
     mixer::{Mixer, Mixers},
     opener::Opener,
-    preload::{Ask, Preloader, Wanted},
+    preload::Preloader,
     voice::Voice,
 };
+#[cfg(test)]
+use upcoming::upcoming;
 
 /// Endings of the names of the sound files that the sound output plays,
 /// which the features of kira in `Cargo.toml` decide
@@ -133,13 +138,15 @@ impl Audio {
     /// again, since only a sync takes in what the threads of the devices
     /// answer and tries a device again, and an idle interface runs none.
     /// A device that is fine, or that cannot be tried again, asks for no
-    /// look.
+    /// look.  A sound that GO waits for to open asks for a look every tick,
+    /// which the clock gives while a cue runs, but not while all are paused.
     pub fn checks(&self) -> Option<Duration> {
         let failing = self.mixers.values().any(|mixer| match mixer {
             Ok(mixer) => mixer.failure().is_some(),
             Err(fault) => fault.retried(),
         });
-        (failing || self.opener.busy()).then_some(RETRY)
+        let slow = (failing || self.opener.busy()).then_some(RETRY);
+        self.preloader.hurrying().then_some(TICK).or(slow)
     }
 
     /// Makes the sound match the workspace, and returns the workspace with
@@ -157,42 +164,11 @@ impl Audio {
             .for_each(Mixer::collect);
         let failures = self.play(&workspace);
         if self.mixers.values().any(Result::is_ok) {
-            self.preloader.want(upcoming(&workspace, ahead));
+            let upcoming = self.upcoming_on(&workspace, ahead);
+            self.preloader.want(upcoming);
         }
         failures.into_iter().fold(workspace, Workspace::apply)
     }
-}
-
-/// Returns the sounds that runs may start within `ahead` seconds: first
-/// those of the runs that GO has fired and that have yet to sound, which
-/// start soonest, then those that start cues that have yet to act will
-/// fire, and those of the next GO of each list, through its start cues as
-/// well.  Each sound is judged by its own start, so that sounds that start
-/// together are never split, and those that start at the instant of GO are
-/// always among them.
-fn upcoming(workspace: &Workspace, ahead: f64) -> Vec<Ask> {
-    let fired = workspace.active().iter().filter_map(|active| {
-        let clip = active.pending().filter(|_| active.starts_in() <= ahead)?;
-        let path = workspace.path(workspace.cue(active.id)?)?;
-        Some(Ask {
-            cue: active.id,
-            wanted: Wanted { path, clip },
-            level: active.level,
-        })
-    });
-    let next = workspace.ahead().into_iter().filter_map(|(cue, delay)| {
-        let starts = f64::from(delay) + f64::from(cue.pre_wait.value());
-        let clip = cue.clip().filter(|_| cue.sounds() && starts <= ahead)?;
-        Some(Ask {
-            cue: cue.id,
-            wanted: Wanted {
-                path: workspace.path(cue)?,
-                clip,
-            },
-            level: cue.level,
-        })
-    });
-    fired.chain(next).unique_by(|ask| ask.cue).collect()
 }
 
 /// Frames that the streaming decoder of kira reads ahead of where its sound

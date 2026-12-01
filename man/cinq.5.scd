@@ -299,11 +299,15 @@ _tutorial.pdf_
 	start at the instant of GO always are, even at 0.
 	As time passes the sounds of a long chain follow, so that a chain of any
 	length keeps ahead of its sounds.
-	A sound that is not ready when it starts opens as it starts, and a slow
-	disk can make it late.
+	A cue that plays on several devices has its sound made ready on each,
+	so that GO starts every device together.
+	A sound that is not ready when GO fires it, as one on a device that comes
+	back or that a send returns to, opens on a thread of its own, and starts
+	as soon as it is open, a tick after GO on a quick disk and later on a slow
+	one, where the run has reached, while GO and the keys wait for nothing.
 	Each sound made ready holds its file open and a decoder thread that wakes
-	about every millisecond, so a small system may do better with fewer
-	seconds.
+	about every millisecond, for each device of its cue, so a small system may
+	do better with fewer seconds.
 	It is 10 unless the file sets another number.
 
 # KEYMAPS

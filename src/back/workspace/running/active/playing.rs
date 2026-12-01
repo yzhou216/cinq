@@ -22,6 +22,13 @@ impl Active {
         self.effect.sound().filter(|_| self.under_way())
     }
 
+    /// Returns whether a panic has hit the run, whose fade under way or done
+    /// stops it, so that no sound may start or join for it
+    pub(in crate::back) fn panicked(&self) -> bool {
+        self.fade
+            .is_some_and(|fade| fade.by.is_none() && fade.then_stop)
+    }
+
     /// Returns the clip of an audio or video cue while it has yet to sound,
     /// waiting for its turn in a chain or for its pre-wait to end
     pub(in crate::back) fn pending(&self) -> Option<Clip> {

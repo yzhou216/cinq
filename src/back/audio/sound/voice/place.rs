@@ -6,8 +6,6 @@
 //! the mixer of its device takes, as [`crate::back::audio::sound::feed`]
 //! tells
 
-use std::path::Path;
-
 use kira::{
     AudioManager, AudioManagerSettings, Capacities,
     sound::{
@@ -18,7 +16,7 @@ use kira::{
 };
 
 use crate::back::{
-    Active, Clip,
+    Clip,
     audio::{
         patch::{Gains, Key},
         sound::{feed::Feed, mixer::Mixer},
@@ -49,11 +47,12 @@ pub(in crate::back::audio) struct Target<'a> {
 }
 
 /// Plays on each of `targets` in turn as `play` does, and returns the
-/// sounds.  Where one fails, the sounds that started on the targets before
-/// it stop, since nothing else would own them, and its reason is returned.
+/// sounds of those where it starts one.  Where one fails, the sounds that
+/// started on the targets before it stop, since nothing else would own them,
+/// and its reason is returned.
 pub(super) fn each(
     targets: &mut [Target<'_>],
-    mut play: impl FnMut(&mut Target<'_>) -> Result<Play, String>,
+    mut play: impl FnMut(&mut Target<'_>) -> Result<Option<Play>, String>,
 ) -> Result<Vec<Play>, String> {
     let capacity = targets.len();
     let started =
@@ -61,7 +60,7 @@ pub(super) fn each(
             Vec::with_capacity(capacity),
             |mut plays, target| match play(target) {
                 Ok(played) => {
-                    plays.push(played);
+                    plays.extend(played);
                     Ok(plays)
                 }
                 Err(reason) => Err((plays, reason)),
@@ -84,19 +83,6 @@ fn stopped(targets: &mut [Target<'_>], plays: Vec<Play>) {
                 .filter(|target| target.key == place.key)
                 .for_each(|target| target.mixer.remove(place.id));
         });
-}
-
-/// Opens `file` on `target` as far into `clip` as `played` seconds
-pub(super) fn opened(
-    target: &mut Target<'_>,
-    file: &Path,
-    active: &Active,
-    clip: Clip,
-    played: f64,
-) -> Result<Play, String> {
-    let data = StreamingSoundData::from_file(file).map_err(crate::back::audio::reason)?;
-    let data = clipped(data, clip, played, active.level);
-    placed(target, data)
 }
 
 /// Plays `data` in a manager of its own, whose renderer the mixer of
