@@ -13,6 +13,7 @@
 //! A [`Command`] asks for each change, and an [`Active`] records each cue
 //! that GO has fired.
 
+mod apply;
 mod checks;
 mod command;
 mod editing;
@@ -20,6 +21,7 @@ mod files;
 mod history;
 mod lookup;
 mod outputs;
+mod replacing;
 mod revision;
 mod running;
 mod show;
@@ -34,12 +36,9 @@ pub use revision::Revision;
 pub use running::active::{Active, Phase};
 pub use show::Draft;
 
-use crate::back::{
-    CueId, CueList, Instrument, InstrumentId, Outgoing, Output, OutputId,
-    items::{replaced, replaced_where},
-};
+use crate::back::{CueList, Instrument, InstrumentId, Outgoing, Output, OutputId};
 pub use checks::Unlit;
-use history::{History, Kept};
+use history::History;
 use running::lighting::Dimmer;
 pub use running::lighting::Universe;
 
@@ -113,129 +112,6 @@ impl Workspace {
             next_run: 0,
             directory: PathBuf::new(),
             history: History::default(),
-        }
-    }
-
-    fn active_where(&self, test: impl Fn(&Active) -> bool) -> Vec<CueId> {
-        self.active
-            .iter()
-            .filter(|active| test(active))
-            .map(|active| active.id)
-            .collect()
-    }
-
-    fn without_active_where(self, test: impl Fn(&Active) -> bool) -> Self {
-        Self {
-            active: self
-                .active
-                .into_iter()
-                .filter(|active| !test(active))
-                .collect(),
-            ..self
-        }
-    }
-
-    fn with_each_active(self, change: impl FnMut(Active) -> Active) -> Self {
-        Self {
-            active: self.active.into_iter().map(change).collect(),
-            ..self
-        }
-    }
-
-    fn with_active_where(
-        self,
-        test: impl Fn(&Active) -> bool,
-        change: impl Fn(Active) -> Active,
-    ) -> Self {
-        self.with_each_active(|active| {
-            if test(&active) {
-                change(active)
-            } else {
-                active
-            }
-        })
-    }
-
-    /// Returns the workspace with a command applied.  Commands that change
-    /// cues do nothing in show mode, which only allows playback and moves
-    /// of standby, and undo and redo there take back and make again only
-    /// moves of standby.
-    pub fn apply(self, command: Command) -> Self {
-        match command {
-            command if self.show_mode && command.edits() => self,
-            Command::Go { list } => self.go(list),
-            Command::Panic => self.panic(),
-            Command::Pause(paused) => self.paused(paused),
-            Command::Stop(id) => self.stopped(id),
-            Command::Start(id) => self.started_cue(id, 0.0).tick(0.0),
-            Command::Hold(id) => self.held(id),
-            Command::Resume(id) => self.resumed(id),
-            Command::GoTo(id) => self.moved_to(id),
-            Command::Tick(seconds) => self.tick(seconds),
-            Command::Standby { list, cue } => self.moved_standby(list, cue),
-            Command::ShowMode(show_mode) => Self { show_mode, ..self },
-            Command::Heard { cue, run, played } => self.heard(cue, run, played),
-            Command::Loaded {
-                cue,
-                file,
-                media,
-                seen,
-            } => self.loaded(cue, &file, media, seen),
-            Command::EndRun => self.run_ended(),
-            Command::Undo => self.undone(),
-            Command::Redo => self.redone(),
-            Command::Add {
-                list,
-                kind,
-                at,
-                count,
-            } => self.added(list, kind, at, count),
-            Command::Paste { list, cues, at } => self.pasted(list, cues, at),
-            Command::Delete(ids) => self.deleted(&ids, false),
-            Command::Cut(ids) => self.deleted(&ids, true),
-            Command::Move { cue, by } => self.moved(cue, by),
-            Command::Indent(ids) => self.indented(&ids),
-            Command::Outdent(ids) => self.outdented(&ids),
-            Command::Collapse { cues, collapsed } => self.collapsed(&cues, collapsed),
-            Command::Edit(id, edit) => self.edited(id, edit),
-            Command::Patch(edit) => self.patched(edit),
-            Command::Restore(lists, outputs, patch) => self.restored(Kept {
-                lists,
-                outputs,
-                patch,
-            }),
-            Command::AddOutput { at, count, anchor } => self.added_output(at, count, anchor),
-            Command::DeleteOutputs(ids) => self.deleted_outputs(&ids, false),
-            Command::CutOutputs(ids) => self.deleted_outputs(&ids, true),
-            Command::PasteOutputs {
-                at,
-                outputs,
-                restore,
-                anchor,
-            } => self.pasted_outputs(at, outputs, restore, anchor),
-            Command::MoveOutput { output, by } => self.moved_output(output, by),
-            Command::EditOutput(id, edit) => self.edited_output(id, edit),
-        }
-    }
-
-    fn with_list(self, list: usize, change: impl FnOnce(CueList) -> CueList) -> Self {
-        Self {
-            lists: replaced(self.lists, list, change),
-            ..self
-        }
-    }
-
-    fn with_list_of(self, id: CueId, change: impl FnOnce(CueList) -> CueList) -> Self {
-        match self.list_of(id) {
-            Some(list) => self.with_list(list, change),
-            None => self,
-        }
-    }
-
-    fn with_active(self, id: CueId, change: impl FnOnce(Active) -> Active) -> Self {
-        Self {
-            active: replaced_where(self.active, |active| active.id == id, change),
-            ..self
         }
     }
 }

@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: 2026 Yiyu Zhou <yiyu@yiyuzhou.io>
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use std::{
+    io,
+    net::{Ipv4Addr, SocketAddr, UdpSocket},
+    time::Duration,
+};
+
+use super::{
+    super::{Heard, Remote, listen, listen_paced, pauses, reason},
+    LOOPBACK, free, heard_after, ready,
+};
+use crate::{back::osc, waiting};
+
+#[test]
+fn datagram_gives_the_command_it_holds() {
+    let address = free();
+    let go = osc::packet("/go").unwrap();
+    assert_eq!(
+        heard_after(listen(address), address, &go),
+        Heard::Command(LOOPBACK.into(), Remote::Go)
+    );
+}
+
+#[test]
+fn address_that_another_socket_holds_fails_with_the_reason() {
+    let taken = UdpSocket::bind((LOOPBACK, 0)).unwrap();
+    let address = taken.local_addr().unwrap();
+    let Heard::Failed(reason) = heard_after(listen(address), address, b"") else {
+        panic!("a failure");
+    };
+    assert_eq!(
+        reason,
+        "osc_listen: cannot listen, address in use; retrying"
+    );
+}
+
+#[test]
+fn port_comes_free_once_the_stream_has_gone() {
+    let address = free();
+    let go = osc::packet("/go").unwrap();
+    let stream = listen(address);
+    heard_after(stream, address, &go);
+    waiting::until("the port coming free", || UdpSocket::bind(address).ok());
+}
+
+#[test]
+fn setting_that_moves_between_addresses_of_a_port_listens_without_a_failure() {
+    let go = osc::packet("/go").unwrap();
+    let address = free();
+    let wildcard = SocketAddr::from((Ipv4Addr::UNSPECIFIED, address.port()));
+    heard_after(listen(wildcard), address, &go);
+    // The thread of the first setting still holds the port for a wait
+    assert_eq!(
+        heard_after(listen(address), address, &go),
+        Heard::Command(LOOPBACK.into(), Remote::Go)
+    );
+}
+
+#[test]
+fn bind_failure_without_a_plain_kind_gives_the_text_of_the_system() {
+    assert_eq!(
+        reason(&io::Error::from(io::ErrorKind::AddrInUse)),
+        "address in use"
+    );
+    assert_eq!(reason(&io::Error::other("no route")), "no route");
+}
+
+#[test]
+fn port_that_comes_free_later_is_bound_and_the_stream_says_so() {
+    let taken = UdpSocket::bind((LOOPBACK, 0)).unwrap();
+    let address = taken.local_addr().unwrap();
+    let wait = Duration::from_millis(20);
+    let mut stream = Box::pin(listen_paced(address, wait, wait));
+    let mut next = || waiting::until("the stream giving something", || ready(&mut stream));
+    assert!(matches!(next(), Heard::Failed(_)));
+    drop(taken);
+    assert_eq!(next(), Heard::Listening);
+}
+
+#[test]
+fn receive_that_fails_at_once_is_waited_out_unless_it_timed_out_or_was_refused() {
+    let error = |kind| io::Error::from(kind);
+    assert!(pauses(&error(io::ErrorKind::Other)));
+    assert!(pauses(&error(io::ErrorKind::PermissionDenied)));
+    assert!(!pauses(&error(io::ErrorKind::TimedOut)));
+    assert!(!pauses(&error(io::ErrorKind::WouldBlock)));
+    assert!(!pauses(&error(io::ErrorKind::ConnectionRefused)));
+}

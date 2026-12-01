@@ -6,19 +6,17 @@
 
 mod cue_edits;
 mod grouping;
+mod keeping;
 mod numbering;
 mod pasting;
-
-use std::collections::HashSet;
-
-use itertools::Itertools;
+mod removing;
 
 use self::numbering::Numbers;
 use super::{
     Workspace,
-    history::{Change, Kept, Placed, Standby},
+    history::{Change, Placed, Standby},
 };
-use crate::back::{CueId, CueList, Edit, Kind, Place};
+use crate::back::{CueId, Edit, Kind, Place};
 
 impl Workspace {
     /// Puts `standby` on standby in a list without recording the move, as
@@ -96,101 +94,6 @@ impl Workspace {
             before,
             after: self.lists[list].standby,
         }
-    }
-
-    /// Deletes cues as one change, with the places they had and where
-    /// standby was before and after, and whether they were cut.  A group
-    /// goes with every cue that it holds, which undo brings back as well.
-    pub(super) fn deleted(self, ids: &[CueId], cut: bool) -> Self {
-        // Cues in the order of their places, which is the order undo puts
-        // them back in
-        let cues: Vec<Placed> = self
-            .lists
-            .iter()
-            .flat_map(|list| list.with_members(ids))
-            .unique()
-            .filter_map(|id| self.place_of(id))
-            .sorted_by_key(|placed| (placed.list, placed.index))
-            .collect();
-        if cues.is_empty() {
-            return self;
-        }
-        // Standby of each list that loses a cue, before it does
-        let before: Vec<(usize, Option<CueId>)> = cues
-            .iter()
-            .map(|placed| placed.list)
-            .dedup()
-            .map(|list| (list, self.lists[list].standby))
-            .collect();
-        let workspace = self.removed(cues.iter().map(|placed| placed.cue.id));
-        let standby = before
-            .into_iter()
-            .map(|(list, before)| workspace.standby_since(list, before))
-            .collect();
-        workspace.recorded(Change::Deleted { cues, standby, cut })
-    }
-
-    /// Moves a cue to the place `to` in its list without recording the
-    /// move, as undo and redo move it
-    pub(super) fn with_cue_moved(self, id: CueId, to: usize) -> Self {
-        self.with_list_of(id, |cues| cues.with_moved(id, to))
-    }
-
-    /// Puts `kept` in place of the lists, outputs, and patch of the show as
-    /// one change
-    pub(super) fn restored(self, kept: Kept) -> Self {
-        let before = Kept {
-            lists: self.lists.clone(),
-            outputs: self.outputs.clone(),
-            patch: self.patch.clone(),
-        };
-        self.with_kept(kept.clone()).recorded(Change::Restored {
-            before,
-            after: kept,
-        })
-    }
-
-    /// Puts kept lists, outputs, and patch in place of those of the show
-    /// without recording a change, as undo and redo do.  Kept lists without
-    /// outputs leave the outputs as they are, since a show keeps one, while
-    /// a kept show without instruments has an empty patch.
-    pub(super) fn with_kept(self, kept: Kept) -> Self {
-        let workspace = self.with_lists(kept.lists).with_patch(kept.patch);
-        if kept.outputs.is_empty() {
-            workspace
-        } else {
-            workspace.with_outputs(kept.outputs)
-        }
-    }
-
-    /// Puts `lists` in place of the cue lists without recording a change,
-    /// as undo and redo do.  The cues that have gone stop, and new cues get
-    /// identities that none of the lists holds.
-    fn with_lists(self, lists: Vec<CueList>) -> Self {
-        let lists = super::listed(lists);
-        let workspace = Self {
-            next_id: super::next_id(&lists).max(self.next_id),
-            lists,
-            ..self
-        };
-        let gone = workspace.active_where(|active| workspace.cue(active.id).is_none());
-        gone.into_iter().fold(workspace, Self::stopped)
-    }
-
-    /// Removes cues from their lists and stops those that are running,
-    /// without recording a change, as undo and redo remove them
-    pub(super) fn removed(self, ids: impl IntoIterator<Item = CueId>) -> Self {
-        let ids: Vec<CueId> = ids.into_iter().collect();
-        let gone: HashSet<CueId> = ids.iter().copied().collect();
-        let workspace = Self {
-            lists: self
-                .lists
-                .into_iter()
-                .map(|list| list.without(&gone))
-                .collect(),
-            ..self
-        };
-        ids.into_iter().fold(workspace, Self::stopped)
     }
 
     fn place_of(&self, id: CueId) -> Option<Placed> {

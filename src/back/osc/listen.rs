@@ -11,6 +11,8 @@
 //! sender and address, until [`warn`] has written so many lines that it
 //! ends them, so that a flood does not fill the terminal or the memory.
 
+mod bind;
+mod datagram;
 mod notes;
 #[cfg(test)]
 mod tests;
@@ -24,19 +26,15 @@ use std::{
 
 use futures::{Stream, channel::mpsc};
 
-use super::{
-    incoming::{self, Message},
-    remote::{Reading, Remote},
-};
-use crate::{survive, warn};
+use super::remote::Remote;
+use crate::warn;
+use bind::bound;
+use datagram::{commands, heard};
 use notes::Notes;
 
 /// Longest that the thread waits for a datagram before it looks whether
 /// the stream has gone, which frees the port for the next setting
 const LOOK: Duration = Duration::from_millis(250);
-
-/// Most characters of an unknown address that a warning holds
-const ADDRESS: usize = 64;
 
 /// Time between tries to bind an address that failed
 const RETRY: Duration = Duration::from_secs(2);
@@ -90,75 +88,6 @@ fn listen_paced(
     receiver
 }
 
-/// Returns the socket on `address`, trying again every [`RETRY`] while the
-/// stream lasts, so that a port that another program frees later comes into
-/// use without a change of the file.  The first failure is tried again after
-/// [`RELEASE`] and not told, since the thread of the setting before may still
-/// hold the port, as it does when the setting moves between two addresses of
-/// one port.  A later failure is told once, and so is the success that
-/// follows it.
-fn bound(
-    address: SocketAddr,
-    sender: &mpsc::UnboundedSender<Heard>,
-    release: Duration,
-    retry: Duration,
-) -> Option<UdpSocket> {
-    let bind = || {
-        UdpSocket::bind(address).and_then(|socket| {
-            socket.set_read_timeout(Some(LOOK))?;
-            Ok(socket)
-        })
-    };
-    let mut failures = 0_u32;
-    while !sender.is_closed() {
-        match bind() {
-            Ok(socket) => {
-                if failures > 1 {
-                    tell(sender, Heard::Listening);
-                }
-                return Some(socket);
-            }
-            Err(error) => {
-                failures += 1;
-                complain(address, &error, failures, retry, sender);
-                thread::sleep(if failures == 1 { release } else { retry });
-            }
-        }
-    }
-    None
-}
-
-/// Tells of the failure to bind on `address` that is the `failures`th in a
-/// row: standard error hears of every one after the first, and the sidebar
-/// of the second
-fn complain(
-    address: SocketAddr,
-    error: &io::Error,
-    failures: u32,
-    retry: Duration,
-    sender: &mpsc::UnboundedSender<Heard>,
-) {
-    if failures > 1 {
-        warn::once(&format!(
-            "osc_listen: cannot listen on {address}: {error}; trying again every {} seconds",
-            retry.as_secs()
-        ));
-    }
-    if failures == 2 {
-        // The sidebar is narrow and its warnings lie below the lists, so
-        // that the line leaves out the address, which the file holds, and
-        // words the reason by the kind of the error, without the system's
-        // text
-        tell(
-            sender,
-            Heard::Failed(format!(
-                "osc_listen: cannot listen, {}; retrying",
-                reason(error)
-            )),
-        );
-    }
-}
-
 fn tell(sender: &mpsc::UnboundedSender<Heard>, heard: Heard) {
     // Receiver has gone only when the subscription has
     let _ = sender.unbounded_send(heard);
@@ -180,40 +109,6 @@ fn receive(socket: &UdpSocket, sender: &mpsc::UnboundedSender<Heard>) {
             Err(_) => {}
         }
     }
-}
-
-/// Returns what a datagram from `sender` gives, in order, a command for each
-/// message that is one and a note for each part that is not, and warns of
-/// the parts that are not
-fn commands(datagram: &[u8], sender: IpAddr) -> Vec<Heard> {
-    let ignored = |what: String| {
-        let line = format!("OSC from {sender}: {what}");
-        warn::once(&line);
-        Heard::Ignored(line)
-    };
-    let Some(messages) = incoming::packet(datagram) else {
-        return vec![ignored("not an OSC packet".to_owned())];
-    };
-    let dropped = (messages.len() > MESSAGES)
-        .then(|| ignored(format!("more than {MESSAGES} messages, the rest dropped")));
-    messages
-        .iter()
-        .take(MESSAGES)
-        .filter_map(|message| match message.reading() {
-            Reading::Command(remote) => Some(Heard::Command(sender, remote)),
-            Reading::Released => None,
-            Reading::Unknown => Some(ignored(format!("unknown {}", address(message)))),
-        })
-        .chain(dropped)
-        .collect()
-}
-
-/// Returns the address of a message as the terminal may show it, quoted
-/// with control characters escaped, and cut short, since anyone on the
-/// network can send it
-fn address(message: &Message) -> String {
-    let shown: String = message.address.chars().take(ADDRESS).collect();
-    format!("address {shown:?}")
 }
 
 /// Returns the reason of a failed bind in words, the kind of the error when
@@ -238,11 +133,4 @@ fn pauses(error: &io::Error) -> bool {
         error.kind(),
         io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock | io::ErrorKind::ConnectionRefused
     )
-}
-
-/// Returns what `work` hears of one datagram, or nothing where it panics, so
-/// that the datagram costs itself and the listener goes on, since anyone on
-/// the network can send one
-fn heard(work: impl FnOnce() -> Vec<Heard>) -> Vec<Heard> {
-    survive::survived("OSC listener", work).unwrap_or_default()
 }

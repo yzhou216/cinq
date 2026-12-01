@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod deleting;
+mod numbering;
 mod running;
 
 use super::*;
@@ -104,67 +106,6 @@ fn run_whose_sound_cannot_start_ends_and_its_chain_plays_on() {
 }
 
 #[test]
-fn deleting_the_last_cue_on_standby_moves_standby_past_the_end() {
-    let workspace = workspace(vec![audio(1), audio(2)])
-        .apply(move_standby(2))
-        .apply(delete(&[2]));
-    assert_eq!(workspace.lists()[0].standby, None);
-}
-
-#[test]
-fn deleting_cues_together_moves_standby_to_the_first_cue_that_stays() {
-    let workspace = workspace(vec![audio(1), audio(2), audio(3), audio(4), audio(5)])
-        .apply(move_standby(2))
-        .apply(delete(&[4, 2, 3]));
-    assert_eq!(ids(&workspace), [1, 5]);
-    assert_eq!(standby(&workspace), Some(5));
-    let undone = workspace.apply(Command::Undo);
-    assert_eq!(
-        (ids(&undone), standby(&undone)),
-        (vec![1, 2, 3, 4, 5], Some(2))
-    );
-}
-
-#[test]
-fn deleting_cues_of_two_lists_together_keeps_each_standby_in_its_list() {
-    let workspace = lists_of(vec![
-        vec![audio(1), audio(2)],
-        vec![audio(3), audio(4), audio(5)],
-    ])
-    .apply(delete(&[2, 3, 4]));
-    assert_eq!(
-        [0, 1].map(|list| standby_of(&workspace, list)),
-        [Some(1), Some(5)]
-    );
-}
-
-/// Returns the number of the memo cue that goes to the end after `others`
-/// follow a cue 1 that holds `number`
-fn number_added_after(number: &str, others: Vec<Cue>) -> String {
-    let numbered = Cue {
-        number: number.to_owned(),
-        ..audio(1)
-    };
-    let added = workspace([vec![numbered], others].concat()).apply(add(0, Kind::Memo, Place::End));
-    added.cues().last().expect("a cue was added").number.clone()
-}
-
-#[test]
-fn new_numbers_read_spaced_and_large_numbers_exactly_and_do_not_overflow() {
-    let after = |number: &str| number_added_after(number, Vec::new());
-    assert_eq!(after(" 12 "), "13");
-    assert_eq!(after("16777217"), "16777218");
-    assert_eq!(after("1e300"), u64::MAX.to_string());
-}
-
-#[test]
-fn numbers_that_are_words_for_infinity_or_not_a_number_are_text_and_not_counted() {
-    ["inf", "-inf", "Infinity", "INF", "NaN"]
-        .into_iter()
-        .for_each(|word| assert_eq!(number_added_after(word, vec![audio(2)]), "3", "{word}"));
-}
-
-#[test]
 fn files_that_were_read_are_listed_for_another_look_unless_their_cues_run() {
     let workspace = workspace(vec![audio(1), audio(2), audio(3)])
         .apply(not_found(1))
@@ -173,48 +114,4 @@ fn files_that_were_read_are_listed_for_another_look_unless_their_cues_run() {
     let listed: Vec<CueId> = workspace.to_recheck().map(|cue| cue.id).collect();
     assert_eq!(workspace.active().len(), 1, "the second GO fires cue 2");
     assert_eq!(listed, [CueId(1), CueId(3)]);
-}
-
-#[test]
-fn commands_for_cues_and_lists_that_are_not_there_change_nothing() {
-    let gone = CueId(9);
-    let commands = [
-        Command::Go { list: 9 },
-        Command::Stop(gone),
-        Command::Start(gone),
-        Command::Hold(gone),
-        Command::Resume(gone),
-        Command::GoTo(gone),
-        move_standby_in(9, 1),
-        add(9, Kind::Memo, Place::End),
-        Command::Paste {
-            list: 9,
-            cues: vec![audio(1)],
-            at: Place::End,
-        },
-        delete(&[9]),
-        Command::Cut(vec![gone]),
-        moving(9, 1),
-        Command::Indent(vec![gone]),
-        Command::Outdent(vec![gone]),
-        collapse(&[9], true),
-        rename(9, "Gone"),
-        Command::Heard {
-            cue: gone,
-            run: 1,
-            played: 1.0,
-        },
-        loaded(9, "sound.ogg", sound(10.0)),
-        Command::Undo,
-        Command::Redo,
-        Command::Tick(0.0),
-    ];
-    let before = workspace(vec![audio(1), audio(2)]).apply(GO);
-    commands.into_iter().for_each(|command| {
-        let after = before.clone().apply(command.clone());
-        assert_eq!(shown(&after), shown(&before), "{command:?}");
-        assert_eq!(running(&after), running(&before), "{command:?}");
-        assert_eq!(standby(&after), standby(&before), "{command:?}");
-        assert!(after.undoable().is_none(), "{command:?}");
-    });
 }

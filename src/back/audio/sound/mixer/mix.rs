@@ -10,10 +10,13 @@
 //! free.  A change of gains ramps over ten milliseconds, and a sound that
 //! goes fades out over as many, so that neither clicks.
 
-use kira::backend::{Renderer, cpal::cpal::FromSample};
+mod slot;
+
+use kira::backend::cpal::cpal::FromSample;
 use rtrb::{Consumer, Producer};
 
-use crate::back::audio::patch::Gains;
+use slot::Slot;
+pub(super) use slot::{Command, Gone};
 
 /// Frames that a sound renders at a time, which the scratch buffer holds
 const CHUNK: usize = 512;
@@ -21,45 +24,6 @@ const CHUNK: usize = 512;
 /// Largest sample that the mix writes: the last value below full scale that
 /// integers of 24 bits hold, since the samples past it wrap
 const CEILING: f32 = 1.0 - 1.0 / 8_388_608.0;
-
-/// Sound that the stream mixes, by the identity that the main thread gave
-/// it
-pub(super) struct Slot {
-    id: u64,
-    renderer: Renderer,
-    /// Gains as they stand, which ramp toward `target`
-    gains: Gains,
-    target: Gains,
-    /// Frames left of the ramp
-    ramp: usize,
-    /// Whether the sound fades out and goes once its ramp ends
-    leaving: bool,
-}
-
-pub(super) enum Command {
-    Add(Box<Slot>),
-    Route(u64, Gains),
-    Remove(u64),
-}
-
-impl Command {
-    pub(super) fn add(id: u64, renderer: Renderer, gains: Gains) -> Self {
-        Self::Add(Box::new(Slot {
-            id,
-            renderer,
-            gains: gains.clone(),
-            target: gains,
-            ramp: 0,
-            leaving: false,
-        }))
-    }
-}
-
-/// What the stream no longer needs, which the main thread frees
-pub(super) enum Gone {
-    Slot(#[allow(dead_code)] Box<Slot>),
-    Gains(#[allow(dead_code)] Gains),
-}
 
 pub(in crate::back::audio) struct Mix {
     channels: usize,
@@ -177,54 +141,6 @@ impl Mix {
         {
             let _ = self.gone.push(Gone::Slot(self.slots.swap_remove(index)));
         }
-    }
-}
-
-impl Slot {
-    /// Adds the stereo frames of `stereo` into `out`, frames of `channels`
-    /// channels, at the gains of the slot
-    fn mix_into(&mut self, out: &mut [f32], channels: usize, stereo: &[f32]) {
-        let left = self.ramp;
-        let span = left.min(stereo.len() / 2);
-        self.gains
-            .iter_mut()
-            .zip(self.target.iter())
-            .enumerate()
-            .filter(|(_, (from, to))| **from != [0.0; 2] || **to != [0.0; 2])
-            .for_each(|(channel, (from, to))| {
-                let start = *from;
-                let step = if left == 0 {
-                    [0.0; 2]
-                } else {
-                    [
-                        (to[0] - start[0]) / left as f32,
-                        (to[1] - start[1]) / left as f32,
-                    ]
-                };
-                let at = |frame: usize| {
-                    if frame < span {
-                        let done = (frame + 1) as f32;
-                        [start[0] + step[0] * done, start[1] + step[1] * done]
-                    } else {
-                        *to
-                    }
-                };
-                out.iter_mut()
-                    .skip(channel)
-                    .step_by(channels)
-                    .zip(stereo.as_chunks::<2>().0)
-                    .enumerate()
-                    .for_each(|(frame, (sample, sound))| {
-                        let gain = at(frame);
-                        *sample += sound[0] * gain[0] + sound[1] * gain[1];
-                    });
-                *from = match span {
-                    _ if span == left => *to,
-                    0 => start,
-                    _ => at(span - 1),
-                };
-            });
-        self.ramp -= span;
     }
 }
 
