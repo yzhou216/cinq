@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod watches;
+
 use std::time::Duration;
 
 use iced::{Event, event::Status, mouse, window};

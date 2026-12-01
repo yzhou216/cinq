@@ -68,6 +68,14 @@ impl Stage {
         Self { due, ..self }
     }
 
+    #[cfg(test)]
+    pub(super) fn in_window(window: window::Id) -> Self {
+        Self {
+            window: Some(window),
+            ..Self::default()
+        }
+    }
+
     pub(super) fn is_window(&self, window: window::Id) -> bool {
         self.window == Some(window)
     }

@@ -89,7 +89,7 @@ impl Dropdown<'_> {
         }
     }
 
-    fn look(&self, theme: &Theme, status: Status) -> pick_list::Style {
+    pub(super) fn look(&self, theme: &Theme, status: Status) -> pick_list::Style {
         let look = pick_list::default(theme, status);
         // List that an option of another menu depends on wears the colors of
         // the highlight of a menu, as that option does
@@ -109,7 +109,11 @@ impl Dropdown<'_> {
 
     /// Chosen name, or the placeholder, shortened to its room, with where
     /// it starts and its color
-    fn name(&self, look: &pick_list::Style, bounds: Rectangle) -> (Text<String>, Point, Color) {
+    pub(super) fn name(
+        &self,
+        look: &pick_list::Style,
+        bounds: Rectangle,
+    ) -> (Text<String>, Point, Color) {
         let (name, color) = match self.chosen {
             Some(row) => (self.names[row].as_str(), look.text_color),
             None => (
@@ -143,7 +147,7 @@ fn arrow(bounds: Rectangle) -> (Text<String>, Point) {
 }
 
 /// Border of a focused list is that of a focused text field
-fn focused_border(
+pub(super) fn focused_border(
     look: &pick_list::Style,
     theme: &Theme,
     focused: bool,

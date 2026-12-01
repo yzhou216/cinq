@@ -4,9 +4,16 @@
 
 use std::time::{Duration, Instant};
 
-use iced::window;
+use iced::{
+    Event,
+    advanced::subscription,
+    event::Status,
+    executor,
+    futures::{StreamExt, stream},
+    theme, window,
+};
 
-use super::{GRACE, Pace, STALL};
+use super::{GRACE, Pace, Recipe, STALL, Ticks};
 
 /// Time between two ticks of the paces under test
 const WAIT: Duration = Duration::from_millis(25);
@@ -63,4 +70,60 @@ fn tick_that_no_update_follows_holds_the_next_for_a_stall() {
         .ticked(later);
     assert_eq!(ticked.release(), later + STALL);
     assert_eq!(ticked.drawn(main, later + WAIT).release(), later + STALL);
+}
+
+fn redrawn(window: window::Id) -> subscription::Event {
+    subscription::Event::Interaction {
+        window,
+        event: Event::Window(window::Event::RedrawRequested(Instant::now())),
+        status: Status::Ignored,
+    }
+}
+
+/// Returns the instant of the first tick that a pace over `windows` gives
+/// while `events` arrive and then no more, or none when the events end
+fn first_tick(
+    windows: Vec<window::Id>,
+    events: Vec<subscription::Event>,
+    last: Option<Instant>,
+) -> Option<Instant> {
+    let ticks = Box::new(Ticks {
+        last,
+        wait: WAIT,
+        windows,
+    });
+    let input = stream::iter(events).chain(stream::pending()).boxed();
+    executor::Default::new()
+        .expect("a runtime can start")
+        .block_on(ticks.stream(input).next())
+}
+
+#[test]
+fn stream_of_no_windows_ticks_once_its_wait_is_up() {
+    let start = Instant::now();
+    let tick = first_tick(Vec::new(), Vec::new(), Some(start - 3 * WAIT));
+    assert!(tick.expect("a tick") >= start);
+}
+
+#[test]
+fn stream_holds_a_tick_for_a_grace_past_the_first_drawing() {
+    let (main, stage) = (window::Id::unique(), window::Id::unique());
+    let start = Instant::now();
+    // Not a drawing, which says nothing of a window
+    let theme = subscription::Event::SystemThemeChanged(theme::Mode::Dark);
+    let events = vec![theme, redrawn(stage)];
+    let tick = first_tick(vec![main, stage], events, Some(start - 3 * WAIT));
+    assert!(tick.expect("a tick") - start >= GRACE);
+}
+
+#[test]
+fn stream_ends_with_the_events_that_it_listens_to() {
+    let events = stream::empty().boxed();
+    let ticks = Box::new(Ticks {
+        last: None,
+        wait: WAIT,
+        windows: vec![window::Id::unique()],
+    });
+    let runtime = executor::Default::new().expect("a runtime can start");
+    assert!(runtime.block_on(ticks.stream(events).next()).is_none());
 }

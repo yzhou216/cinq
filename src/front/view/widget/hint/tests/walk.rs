@@ -10,8 +10,11 @@ use iced::{
 use super::rectangle;
 use crate::front::{
     Message,
-    fixtures::Scrolled,
-    view::widget::hint::{Act, Hidden, Site, Target, Window, visit::walk},
+    fixtures::{Field, Scrolled},
+    view::widget::hint::{
+        Act, Hidden, Site, Target, Window,
+        visit::{Reach, walk},
+    },
 };
 
 fn place(operation: &mut dyn Operation<Vec<Site>>, number: usize, bounds: Rectangle) {
@@ -141,4 +144,25 @@ fn a_place_keeps_its_layout_bounds_and_the_bounds_that_it_shows_at() {
     };
     assert_eq!(places[0].at, rectangle(5.0, 160.0, 50.0, 20.0));
     assert_eq!(places[0].shown, rectangle(5.0, 10.0, 50.0, 20.0));
+}
+
+#[test]
+fn a_walk_that_meets_no_scrollable_descends_with_the_sight_it_has() {
+    let found = seen(|operation| {
+        operation.traverse(&mut |operation| place(operation, 0, rectangle(0.0, 0.0, 5.0, 5.0)));
+    });
+    assert_eq!(found, [0]);
+}
+
+#[test]
+fn reaching_gives_the_keyboard_to_the_field_in_the_place_and_takes_it_from_the_rest() {
+    let (here, there) = (
+        rectangle(0.0, 0.0, 5.0, 5.0),
+        rectangle(0.0, 10.0, 5.0, 5.0),
+    );
+    let mut reach = Reach(there);
+    let (mut first, mut second) = (Field::new(true), Field::new(false));
+    Operation::<()>::focusable(&mut reach, None, here, &mut first);
+    Operation::<()>::focusable(&mut reach, None, there, &mut second);
+    assert_eq!((first.focused, second.focused), (false, true));
 }

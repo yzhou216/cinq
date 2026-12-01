@@ -7,7 +7,7 @@
 use iced::Element;
 
 use crate::{
-    back::{Device, Fault, Output},
+    back::{Device, Fault, Output, OutputId},
     front::{
         App, Message,
         view::{
@@ -33,27 +33,26 @@ pub(super) fn view<'a>(app: &'a App, output: &'a Output) -> Element<'a, Message>
         .cloned()
         .filter(|_| !missing);
     let keymap = &app.config.keymap;
-    let list = dropdown(
-        options,
-        selected,
-        move |choice: Choice| {
-            let device = match choice.id {
-                None => Device::Default,
-                Some(device) => Device::Named {
-                    id: device,
-                    name: choice.name,
-                },
-            };
-            Message::OutputDevice(id, device)
-        },
-        keymap,
-    )
-    .placeholder(placeholder)
-    // Sidebar tells in color which device the default stands for
-    .on_highlight(move |row| Message::DefaultHighlighted(row.is_some() && row == default_row))
-    .placeholder_color(missing.then_some(theme::PALETTE.warning))
-    .on_open(Message::ListAudioDevices);
+    let list = dropdown(options, selected, move |choice| picked(id, choice), keymap)
+        .placeholder(placeholder)
+        // Sidebar tells in color which device the default stands for
+        .on_highlight(move |row| Message::DefaultHighlighted(row.is_some() && row == default_row))
+        .placeholder_color(missing.then_some(theme::PALETTE.warning))
+        .on_open(Message::ListAudioDevices);
     keep_keys(list, keymap)
+}
+
+/// Returns the message that puts the output `id` on the device that `choice`
+/// stands for
+pub(super) fn picked(id: OutputId, choice: Choice) -> Message {
+    let device = match choice.id {
+        None => Device::Default,
+        Some(device) => Device::Named {
+            id: device,
+            name: choice.name,
+        },
+    };
+    Message::OutputDevice(id, device)
 }
 
 /// Returns what the list reads while it shows no choice: the device that is

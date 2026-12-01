@@ -89,3 +89,80 @@ impl fmt::Display for Fault {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn faults() -> [Fault; 6] {
+        [
+            Fault::Missing("gone".to_owned()),
+            Fault::Refused("busy".to_owned()),
+            Fault::Unplayable("odd".to_owned()),
+            Fault::Stopped("pulled".to_owned()),
+            Fault::Unanswered,
+            Fault::Channels(2),
+        ]
+    }
+
+    #[test]
+    fn only_a_fault_that_the_show_must_mend_is_not_retried() {
+        let retried: Vec<_> = faults().iter().map(Fault::retried).collect();
+        assert_eq!(retried, [true, true, false, true, true, false]);
+    }
+
+    #[test]
+    fn state_and_brief_tell_what_became_of_the_output() {
+        let states: Vec<_> = faults().iter().map(Fault::state).collect();
+        assert_eq!(
+            states,
+            [
+                "Not found, retrying",
+                "Cannot open, retrying",
+                "Cannot open",
+                "Stopped, retrying",
+                "Not answering, retrying",
+                "Past its 2 channels",
+            ]
+        );
+        assert_eq!(Fault::Channels(1).state(), "Past its 1 channel");
+        let briefs: Vec<_> = faults().iter().map(Fault::brief).collect();
+        assert_eq!(
+            briefs,
+            [
+                "not found",
+                "cannot open",
+                "cannot open",
+                "stopped",
+                "not answering",
+                "past its channels"
+            ]
+        );
+    }
+
+    #[test]
+    fn reason_is_given_only_for_a_failure_beyond_absence_and_channels() {
+        let all = faults();
+        let reasons: Vec<_> = all.iter().map(Fault::reason).collect();
+        assert_eq!(
+            reasons,
+            [None, Some("busy"), Some("odd"), Some("pulled"), None, None]
+        );
+    }
+
+    #[test]
+    fn display_words_the_fault_for_the_operator() {
+        let words: Vec<_> = faults().iter().map(ToString::to_string).collect();
+        assert_eq!(
+            words,
+            [
+                "gone",
+                "cannot open: busy",
+                "cannot open: odd",
+                "stopped: pulled",
+                "the device does not answer",
+                "its channels lie past the 2 that the device has",
+            ]
+        );
+    }
+}

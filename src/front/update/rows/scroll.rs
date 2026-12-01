@@ -126,7 +126,12 @@ impl Operation for Locate {
 
 /// Returns where the rows scroll to in order to show the selected row and
 /// its margin of rows
-fn showing_selected(top: f32, row: f32, scrolled: f32, height: f32) -> Option<f32> {
+pub(in crate::front::update) fn showing_selected(
+    top: f32,
+    row: f32,
+    scrolled: f32,
+    height: f32,
+) -> Option<f32> {
     let margin = (MARGIN_ROWS * row).min(((height - row) / 2.0).max(0.0));
     let span = Span {
         top,

@@ -5,9 +5,13 @@
 use std::{
     io::{self, Write},
     sync::{Arc, Mutex},
+    thread,
 };
 
-use super::screen::{CLEAR, ENTER, LEAVE, drawn_on, restored_on, switched, written};
+use super::{
+    restored_on_panic,
+    screen::{CLEAR, ENTER, LEAVE, drawn_on, restored_on, switched, written},
+};
 use crate::front::config::{Config, Problem};
 
 fn broken() -> Config {
@@ -120,4 +124,48 @@ fn restoring_leaves_the_screen_and_returns_the_problems_for_the_main_screen() {
 #[test]
 fn restoring_without_problems_shown_writes_nothing() {
     assert_eq!(restored(None), (String::new(), false, false));
+}
+
+/// Returns the problems of `shown` that a panic of the thread named `thread`
+/// takes back, or none when it takes nothing
+fn taken_on_panic(thread: Option<&str>, shown: &Mutex<Option<Config>>) -> Option<Config> {
+    let mut taken = None;
+    restored_on_panic(thread, shown, |shown| taken = shown.take());
+    taken
+}
+
+#[test]
+fn panic_of_the_main_thread_switches_back_from_the_problems_screen() {
+    let shown = Mutex::new(Some(broken()));
+    let taken = taken_on_panic(Some("main"), &shown).expect("the problems are taken");
+    assert_eq!(written(&taken), written(&broken()));
+    assert!(shown.lock().expect("the lock is free").is_none());
+}
+
+#[test]
+fn panic_of_another_thread_leaves_the_problems_screen_alone() {
+    let shown = Mutex::new(Some(broken()));
+    assert!(taken_on_panic(Some("decoder"), &shown).is_none());
+    assert!(taken_on_panic(None, &shown).is_none());
+    assert!(shown.lock().expect("the lock is free").is_some());
+}
+
+#[test]
+fn panic_after_a_poisoned_lock_still_switches_back() {
+    let shown = Arc::new(Mutex::new(Some(broken())));
+    let poisoner = Arc::clone(&shown);
+    let _ = thread::spawn(move || {
+        let _held = poisoner.lock().expect("the lock is free");
+        panic!("poisons the lock");
+    })
+    .join();
+    assert!(shown.is_poisoned());
+    assert!(taken_on_panic(Some("main"), &shown).is_some());
+}
+
+#[test]
+fn panic_while_the_lock_is_held_does_not_wait_for_it() {
+    let shown = Mutex::new(Some(broken()));
+    let _held = shown.lock().expect("the lock is free");
+    assert!(taken_on_panic(Some("main"), &shown).is_none());
 }

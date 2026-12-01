@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod changing;
+mod drawing;
 mod opening;
 mod parts;
 

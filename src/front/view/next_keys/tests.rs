@@ -4,7 +4,7 @@
 
 use iced::keyboard::{Key, Modifiers};
 
-use super::listed;
+use super::{listed, view};
 use crate::{
     back::Command,
     front::{App, keymap::Press},
@@ -120,4 +120,17 @@ fn show_mode_teaches_no_key_that_it_refuses() {
             .iter()
             .any(|(keys, shown)| keys == "y" && shown.starts_with("Copy"))
     );
+}
+
+#[test]
+fn the_box_shows_after_a_prefix_key_and_not_otherwise() {
+    assert!(view(&after(&["g"])).is_some());
+    assert!(view(&after(&["d"])).is_some());
+    assert!(view(&after(&[])).is_none());
+}
+
+#[test]
+fn the_help_page_hides_the_box() {
+    let app = after(&["g"]).typing_changed(|typing| typing.with_help(true));
+    assert!(view(&app).is_none());
 }

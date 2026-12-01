@@ -2,7 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use crate::front::App;
+use std::path::PathBuf;
+
+use crate::front::{
+    App,
+    config::{Config, Source},
+};
 
 fn listed(id: &str) -> Result<Vec<(String, String)>, String> {
     Ok(vec![(id.to_owned(), id.to_owned())])
@@ -36,4 +41,35 @@ fn first_listing_of_a_start_applies() {
         app.devices.listed(),
         [("first".to_owned(), "first".to_owned())]
     );
+}
+
+fn failing() -> App {
+    let app = App::default();
+    App {
+        problems: app.problems.with_device(Some("gone".to_owned())),
+        ..app
+    }
+}
+
+#[test]
+fn choosing_a_device_without_a_configuration_directory_lasts_until_cinq_ends() {
+    let (app, task) = failing().chose_audio_device(Some("usb".to_owned()));
+    assert_eq!(app.config.sound.device.as_deref(), Some("usb"));
+    assert_eq!(app.problems.device, None);
+    assert_eq!(task.units(), 0);
+}
+
+#[test]
+fn choosing_a_device_keeps_the_choice_in_the_configuration_file() {
+    let mut config = Config::default();
+    config.source = Source::Missing(PathBuf::from("cinq/config.toml"));
+    let app = App {
+        config,
+        ..failing()
+    };
+    let (chosen, task) = app.chose_audio_device(Some("usb".to_owned()));
+    assert_eq!(chosen.config.sound.device.as_deref(), Some("usb"));
+    assert_eq!(task.units(), 1);
+    let (default, _) = chosen.chose_audio_device(None);
+    assert_eq!(default.config.sound.device, None);
 }

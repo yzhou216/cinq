@@ -54,11 +54,20 @@ pub(super) fn open_link(target: &OsStr) -> Result<(), String> {
 /// it when it is not there yet, except on Darwin, which opens it in the
 /// default text editor, since few programs there say they open TOML.
 pub(super) fn edit_config(file: &Path) -> Result<(), String> {
+    edit_config_with(file, open_link)
+}
+
+/// Makes the configuration file `file` and hands it to `open`, which a test
+/// replaces so that no program starts
+fn edit_config_with(
+    file: &Path,
+    open: impl FnOnce(&OsStr) -> Result<(), String>,
+) -> Result<(), String> {
     config::make(file).map_err(|error| format!("Cannot make {}: {error}", file.display()))?;
     if cfg!(target_os = "macos") {
         open_in_text_editor(file)
     } else {
-        open_link(file.as_os_str())
+        open(file.as_os_str())
     }
 }
 
@@ -83,7 +92,14 @@ fn open_in_text_editor(file: &Path) -> Result<(), String> {
 /// standard error, where a long list does not crowd the page, once however
 /// often the link is followed.
 pub(super) fn open_tutorial() -> Result<(), String> {
-    let (directories, name) = tutorial_places();
+    open_tutorial_in(tutorial_places(), open_link)
+}
+
+/// Opens the tutorial from the first of `places` that holds it, with `open`
+fn open_tutorial_in(
+    (directories, name): (Vec<PathBuf>, &str),
+    open: impl FnOnce(&OsStr) -> Result<(), String>,
+) -> Result<(), String> {
     directories
         .iter()
         .map(|directory| directory.join(name))
@@ -91,7 +107,7 @@ pub(super) fn open_tutorial() -> Result<(), String> {
         .ok_or_else(|| not_found(name, &directories))
         .inspect_err(|searched| warn::once(searched))
         .map_err(|_| "The tutorial is not installed".to_owned())
-        .and_then(|tutorial| open_link(tutorial.as_os_str()))
+        .and_then(|tutorial| open(tutorial.as_os_str()))
 }
 
 /// Returns the directories to look for the tutorial in, in turn, and its

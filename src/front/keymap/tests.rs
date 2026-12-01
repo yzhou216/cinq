@@ -7,6 +7,7 @@ mod clashes;
 mod dropping;
 mod file;
 mod manual;
+mod messages;
 mod naming;
 mod notation;
 mod operators;

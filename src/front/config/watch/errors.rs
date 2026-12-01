@@ -65,17 +65,7 @@ pub fn guard() {
     }
     let hook = panic::take_hook();
     panic::set_hook(Box::new(move |info| {
-        // Panics on other threads, such as those that decode video, leave
-        // the program running
-        if thread::current().name() == Some("main") {
-            match SHOWN.try_lock() {
-                Ok(mut shown) => restored(&mut shown),
-                Err(TryLockError::Poisoned(poisoned)) => restored(&mut poisoned.into_inner()),
-                // Thread that panics while it holds the lock would wait for
-                // itself
-                Err(TryLockError::WouldBlock) => {}
-            }
-        }
+        restored_on_panic(thread::current().name(), &SHOWN, restored);
         hook(info);
     }));
     // Only a handler set before makes this fail, and none is
@@ -85,6 +75,26 @@ pub fn guard() {
         held::drain();
         process::exit(130);
     });
+}
+
+/// Switches back with `restore` from the problems screen that `shown` holds,
+/// when the thread named `thread` panics
+fn restored_on_panic(
+    thread: Option<&str>,
+    shown: &Mutex<Option<Config>>,
+    restore: impl FnOnce(&mut Option<Config>),
+) {
+    // Panics on other threads, such as those that decode video, leave the
+    // program running
+    if thread == Some("main") {
+        match shown.try_lock() {
+            Ok(mut shown) => restore(&mut shown),
+            Err(TryLockError::Poisoned(poisoned)) => restore(&mut poisoned.into_inner()),
+            // Thread that panics while it holds the lock would wait for
+            // itself
+            Err(TryLockError::WouldBlock) => {}
+        }
+    }
 }
 
 /// Switches standard error back from the problems screen, if it shows, and

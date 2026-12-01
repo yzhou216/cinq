@@ -4,14 +4,20 @@
 
 //! Drawing the problems on the alternate screen, and switching back from it
 
+#[cfg(test)]
+mod tests;
+
 use std::{
     io::{self, Write},
     iter,
-    sync::mpsc::{self, RecvTimeoutError},
+    sync::{
+        Mutex,
+        mpsc::{self, RecvTimeoutError},
+    },
     time::Duration,
 };
 
-use terminal_size::terminal_size_of;
+use terminal_size::{Height, Width, terminal_size_of};
 
 use super::{SHOWN, bounded};
 use crate::{front::config::Config, held, lock::lock};
@@ -37,10 +43,23 @@ pub(super) fn screen(configs: &mpsc::Receiver<Config>) {
             .ok()
             .and_then(|terminal| terminal_size_of(&terminal))
     };
+    screen_on(configs, &SHOWN, RESIZE, size, redrawn);
+}
+
+/// Draws as [`screen`] does, with `redraw` for each drawing, `size` for the
+/// size of the terminal, and a look at it each `pause` while `shown` holds
+/// problems
+fn screen_on(
+    configs: &mpsc::Receiver<Config>,
+    shown: &Mutex<Option<Config>>,
+    pause: Duration,
+    size: impl Fn() -> Option<(Width, Height)>,
+    redraw: impl Fn(&mut Option<Config>, Config),
+) {
     // Readings, and while the problems show, a pause now and then without one
     let readings = iter::from_fn(|| {
-        let reading = if lock(&SHOWN).is_some() {
-            configs.recv_timeout(RESIZE)
+        let reading = if lock(shown).is_some() {
+            configs.recv_timeout(pause)
         } else {
             configs.recv().map_err(|_| RecvTimeoutError::Disconnected)
         };
@@ -51,10 +70,10 @@ pub(super) fn screen(configs: &mpsc::Receiver<Config>) {
     });
     readings.fold(size(), |seen, reading| {
         let now = size();
-        let mut shown = lock(&SHOWN);
+        let mut shown = lock(shown);
         let resized = shown.as_ref().filter(|_| now != seen).cloned();
         if let Some(config) = reading.or(resized) {
-            redrawn(&mut shown, config);
+            redraw(&mut shown, config);
         }
         now
     });

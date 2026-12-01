@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod collapsing;
+mod files;
 mod keeper;
 mod opening;
 mod restoring;

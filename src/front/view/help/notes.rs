@@ -4,7 +4,7 @@
 
 //! Text around the table: title, first steps, links, and the notice
 
-use std::ffi::OsString;
+use std::{ffi::OsString, path::Path};
 
 use iced::{
     Element,
@@ -73,19 +73,27 @@ pub(super) fn bottom(app: &App) -> Element<'_, Message> {
         .into()
 }
 
-fn source(source: &Source) -> Element<'_, Message> {
-    let (before, file, after) = match source {
-        Source::File(file) => ("These keys come from ", file, ", and change as it does."),
-        Source::Missing(file) => (
+/// Returns the words before and after the link to the configuration file, and
+/// the file, or none where there is no file to link
+pub(super) fn source_words(source: &Source) -> Option<(&'static str, &Path, &'static str)> {
+    match source {
+        Source::File(file) => Some(("These keys come from ", file, ", and change as it does.")),
+        Source::Missing(file) => Some((
             "These are the default keys, which a file at ",
             file,
             " can change.  Following the link creates it.",
-        ),
-        Source::NoDirectory => return text("These are the default keys.").into(),
+        )),
+        Source::NoDirectory => None,
+    }
+}
+
+fn source(source: &Source) -> Element<'_, Message> {
+    let Some((before, file, after)) = source_words(source) else {
+        return text("These are the default keys.").into();
     };
     paragraph(
         before,
-        link(file.display().to_string(), file.clone()),
+        link(file.display().to_string(), file.to_path_buf()),
         after,
         Message::EditConfig,
     )

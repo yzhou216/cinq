@@ -45,6 +45,16 @@ fn until(due: f64) -> Duration {
         .max(SOONEST)
 }
 
+/// Returns the message that tells what the OSC listener `heard`
+fn told(heard: Heard) -> Message {
+    match heard {
+        Heard::Command(from, remote) => Message::Remote(from, remote),
+        Heard::Ignored(line) => Message::Report(Report::OscIgnored(line)),
+        Heard::Failed(problem) => Message::Report(Report::OscFailed(problem)),
+        Heard::Listening => Message::Report(Report::OscListening),
+    }
+}
+
 impl App {
     pub(super) fn subscription(&self) -> Subscription<Message> {
         let drawing = self.unmeasured().then(|| event::listen_with(drawn));
@@ -126,13 +136,7 @@ impl App {
         // Another address ends this subscription and starts the next, which
         // iced does by the changed data
         self.config.osc_listen.map(|address| {
-            Subscription::run_with(address, |address| osc_listen(*address)).map(|heard| match heard
-            {
-                Heard::Command(from, remote) => Message::Remote(from, remote),
-                Heard::Ignored(line) => Message::Report(Report::OscIgnored(line)),
-                Heard::Failed(problem) => Message::Report(Report::OscFailed(problem)),
-                Heard::Listening => Message::Report(Report::OscListening),
-            })
+            Subscription::run_with(address, |address| osc_listen(*address)).map(told)
         })
     }
 

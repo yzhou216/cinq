@@ -61,23 +61,25 @@ fn main() -> ExitCode {
     }
     match front::run(cli.config_dir, cli.show) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            // What failed in words of cinq's own, since iced's message names
-            // "the application", and the reason that iced leaves out of it
-            let (failure, reason) = match error {
-                iced::Error::ExecutorCreationFailed(reason) => {
-                    ("cannot start the executor", reason.to_string())
-                }
-                iced::Error::WindowCreationFailed(reason) => {
-                    ("cannot create the window", reason.to_string())
-                }
-                iced::Error::GraphicsCreationFailed(reason) => {
-                    ("cannot create the graphics context", reason.to_string())
-                }
-            };
-            failed(&format!("{failure}: {reason}"))
-        }
+        Err(error) => failed(&words(error)),
     }
+}
+
+/// Returns what failed in words of cinq's own, since iced's message names
+/// "the application", and the reason that iced leaves out of it
+fn words(error: iced::Error) -> String {
+    let (failure, reason) = match error {
+        iced::Error::ExecutorCreationFailed(reason) => {
+            ("cannot start the executor", reason.to_string())
+        }
+        iced::Error::WindowCreationFailed(reason) => {
+            ("cannot create the window", reason.to_string())
+        }
+        iced::Error::GraphicsCreationFailed(reason) => {
+            ("cannot create the graphics context", reason.to_string())
+        }
+    };
+    format!("{failure}: {reason}")
 }
 
 /// Queues `message` for standard error, which [`main`] drains as it ends,
@@ -93,19 +95,29 @@ fn failed(message: &str) -> ExitCode {
 /// Lists the ID and the name of each audio device on standard output, one
 /// device to a line
 fn audio_devices() -> ExitCode {
-    let listed = back::audio_devices().and_then(|devices| {
+    match listed(back::audio_devices(), &mut io::stdout()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => failed(&format!("cannot list the audio devices: {error}")),
+    }
+}
+
+/// Writes `devices` to `output`, one device to a line
+fn listed(
+    devices: Result<Vec<(String, String)>, String>,
+    output: &mut impl Write,
+) -> Result<(), String> {
+    devices.and_then(|devices| {
         devices
             .iter()
-            .try_for_each(|(id, name)| writeln!(io::stdout(), "{id}\t{name}"))
+            .try_for_each(|(id, name)| writeln!(output, "{id}\t{name}"))
             // Reader that stops early, as head does, is no failure
             .or_else(|error| match error.kind() {
                 io::ErrorKind::BrokenPipe => Ok(()),
                 _ => Err(error),
             })
             .map_err(|error| error.to_string())
-    });
-    match listed {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => failed(&format!("cannot list the audio devices: {error}")),
-    }
+    })
 }
+
+#[cfg(test)]
+mod tests;

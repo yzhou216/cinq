@@ -118,7 +118,7 @@ impl Operation<Vec<Site>> for Visit {
 }
 
 /// Walk that has the widget in `bounds` take the keyboard and the others lose it
-struct Reach(Rectangle);
+pub(super) struct Reach(pub(super) Rectangle);
 
 impl<T> Operation<T> for Reach {
     fn traverse(&mut self, operate: &mut dyn FnMut(&mut dyn Operation<T>)) {

@@ -6,10 +6,11 @@ use super::device;
 use crate::{
     back::{Command, Device, Fault, OutputEdit, OutputId},
     front::{
-        App, Problems,
+        App, Message, Problems,
         app::Devices,
         config::Config,
         fixtures::{main_of, two_outputs},
+        view::devices::choices,
     },
 };
 
@@ -81,4 +82,24 @@ fn a_missing_default_device_keeps_its_name_and_points_to_the_sidebar() {
         device::hint(&named, &main_of(&named)),
         "Connect the device, or choose another"
     );
+}
+
+#[test]
+fn choosing_a_device_puts_the_output_on_it_and_the_default_takes_it_off_one() {
+    let options = choices(
+        &[("alsa:usb".to_owned(), "USB Audio".to_owned())],
+        "Default",
+    );
+    let [default, usb] = options.as_slice() else {
+        panic!("the default and one device");
+    };
+    assert!(matches!(
+        device::picked(OutputId(2), default.clone()),
+        Message::OutputDevice(OutputId(2), Device::Default)
+    ));
+    assert!(matches!(
+        device::picked(OutputId(2), usb.clone()),
+        Message::OutputDevice(OutputId(2), Device::Named { id, name })
+            if id == "alsa:usb" && name == "USB Audio"
+    ));
 }

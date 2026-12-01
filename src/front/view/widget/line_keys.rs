@@ -44,3 +44,6 @@ impl Intercept for Line {
         line.is_none()
     }
 }
+
+#[cfg(test)]
+mod tests;

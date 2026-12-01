@@ -60,3 +60,21 @@ fn report_wraps_at_the_width_it_is_given() {
     let lines = |width| drawn(PLAIN, Some(width)).lines().count();
     assert!(lines(20) > lines(120));
 }
+
+#[test]
+fn colors_of_sixteen_million_follow_the_terminal_that_was_asked() {
+    let look = Look {
+        color: true,
+        ..PLAIN
+    };
+    let palette = drawn(look, None);
+    let truecolor = drawn(
+        Look {
+            truecolor: true,
+            ..look
+        },
+        None,
+    );
+    assert!(!palette.contains(";2;"), "{palette:?}");
+    assert!(truecolor.contains(";2;"), "{truecolor:?}");
+}

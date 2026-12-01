@@ -108,3 +108,21 @@ fn shown_content_draws_over_the_intercept_underneath() {
 fn hidden_content_draws_nothing_and_the_intercept_is_not_asked() {
     assert_eq!(drawn(false), Vec::<&str>::new());
 }
+
+#[test]
+fn overlay_of_content_without_one_is_none_shown_or_hidden() {
+    let viewport = Rectangle::default();
+    [true, false].into_iter().for_each(|shown| {
+        let (mut element, _log) = Probe::around(shown, true);
+        let mut tree = Tree::new(element.as_widget());
+        let node = layout::Node::new(Size::ZERO);
+        let overlay = element.as_widget_mut().overlay(
+            &mut tree,
+            Layout::new(&node),
+            &renderer(),
+            &viewport,
+            iced::Vector::ZERO,
+        );
+        assert!(overlay.is_none());
+    });
+}
