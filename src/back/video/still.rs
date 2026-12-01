@@ -31,10 +31,15 @@ pub(super) const TOO_LARGE: &str = "holds a picture too large to show";
 /// as the image crate lets a decoder hold by default.  Reading a decoder
 /// out of a file skips that limit, so that a file whose header names 65535
 /// pixels each way would make the thread ask for 16 GB, and the allocator
-/// would end cinq when it fails.  The limit counts pixels, not bytes, so
-/// a 16-bit RGBA picture just under it decodes to about 1 GiB, besides its
-/// RGBA copy.
+/// would end cinq when it fails.  The limit counts pixels, so it bounds the
+/// RGBA copy, while `LARGEST_DECODED` bounds the buffer that precedes it.
 const LARGEST: u64 = 128 << 20;
+
+/// Bytes of the largest buffer that a decoder fills, as the header reports
+/// them, which is the default limit of the image crate.  With `LARGEST`, it
+/// keeps the peak of a picture under 1 GiB, as a 16-bit RGBA picture just
+/// under the pixel limit would decode to about 1 GiB before its RGBA copy.
+const LARGEST_DECODED: u64 = 512 << 20;
 
 /// Reads the header of the picture file at `path`, without decoding its
 /// picture, or tells why the picture cannot show
@@ -83,11 +88,11 @@ pub(super) fn laid(image: DynamicImage) -> Picture {
 }
 
 /// Reads the header of the picture file at `path`, and returns its decoder
-/// unless the picture is too large to hold in RGBA
+/// unless the picture is too large to hold, decoded or in RGBA
 fn header(path: &Path) -> Result<impl ImageDecoder, String> {
     let decoder = opened(path)?.into_decoder().map_err(reason)?;
     let (width, height) = decoder.dimensions();
-    (u64::from(width) * u64::from(height) <= LARGEST)
+    (u64::from(width) * u64::from(height) <= LARGEST && decoder.total_bytes() <= LARGEST_DECODED)
         .then_some(decoder)
         .ok_or_else(|| TOO_LARGE.to_owned())
 }

@@ -397,8 +397,8 @@ A video cue takes as long as the picture of its file, and its *start*, *end*,
 A picture cue shows a picture in PNG or JPEG, as files ending in _.png_,
 _.jpg_, or _.jpeg_ hold it, turned upright as the file tells, and laid on
 black where it is not wholly opaque.
-A picture of more than 134 million pixels, as a damaged file can declare, reads
-_holds a picture too large to show_.
+A picture of more than 134 million pixels, or one that decodes to more than 512
+MiB, as a damaged file can declare, reads _holds a picture too large to show_.
 It shows until something stops it, such as a fade cue that stops it, a stop
 cue, or a panic, so that the *follow* advance never fires the cue after it.
 

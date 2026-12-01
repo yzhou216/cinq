@@ -8,6 +8,7 @@ mod decoding;
 mod devamp;
 mod layouts;
 pub(in crate::back) mod movie;
+mod oversized;
 mod panics;
 mod player;
 mod probing;

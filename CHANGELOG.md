@@ -98,6 +98,10 @@ Major changes and improvements in each release of cinq, newest first.
 - Save As saves `NAME.cinq.toml` whether the typed name is `NAME`,
   `NAME.toml`, or `NAME.cinq.toml`.  Before, a typed `NAME.toml` saved
   `NAME.toml`.
+- A picture that decodes to more than 512 MiB, as a 16-bit picture of 80
+  million pixels does, now reads `holds a picture too large to show` before it
+  is decoded.  Before, only the pixel count was limited, so such a picture
+  could take about 1.5 GiB while it loaded.
 
 ## v0.1.8
 
