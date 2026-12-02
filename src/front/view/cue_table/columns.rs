@@ -6,15 +6,13 @@
 
 pub(super) mod states;
 
-use std::collections::HashSet;
-
 use itertools::Itertools;
 use strum::{IntoStaticStr, VariantArray};
 use unicode_width::UnicodeWidthStr;
 
-use super::{RADIO, STATE_ROOM, TARGET_MOST};
+use super::{RADIO, STATE_ROOM, TARGET_MOST, layout::Known};
 use crate::{
-    back::{Cue, Groups, InstrumentId, Workspace, one_line},
+    back::{Cue, Groups, Workspace, one_line},
     front::view::{char_width, format, widest},
 };
 pub(super) use states::{Line, Look, counted, shown_lines};
@@ -51,14 +49,14 @@ impl Column {
         self.into()
     }
 
-    /// Returns the text of `cue` in the column, where `patched` is the set of
-    /// the instruments of the patch that the State column checks light cues
-    /// against.
+    /// Returns the text of `cue` in the column, where `known` holds what the
+    /// State column looks up for every row: the instruments of the patch that
+    /// it checks light cues against, and the runs of the cues.
     pub(super) fn text(
         self,
         workspace: &Workspace,
         groups: &Groups,
-        patched: &HashSet<InstrumentId>,
+        known: &Known,
         cue: &Cue,
     ) -> String {
         match self {
@@ -76,7 +74,8 @@ impl Column {
                 // Column has a fixed width, so that no output failing changes it
                 let look = Look::default()
                     .with_next(groups.list().standby == Some(cue.id))
-                    .with_patched(patched);
+                    .with_patched(&known.patched)
+                    .with_running(&known.running);
                 shown_lines(workspace, groups, cue, look)
                     .into_iter()
                     .map(|(line, _)| line)
@@ -85,36 +84,45 @@ impl Column {
         }
     }
 
-    /// Returns whether the list shows the column at all, which a yielding
-    /// column that holds no text in any row does not, as it tells nothing.
-    /// A list with no cue keeps them all, so that its header names them.
-    pub(super) fn shown(
+    /// Returns the text of every cue of the list in the column, in the order
+    /// of the list, which `known` keeps once it has worked them out, as the
+    /// width, the columns that show, and the heights of the rows each ask for
+    /// them all
+    pub(super) fn texts<'k>(
         self,
         workspace: &Workspace,
         groups: &Groups,
-        patched: &HashSet<InstrumentId>,
-    ) -> bool {
+        known: &'k Known,
+    ) -> &'k [String] {
+        known.texts[self as usize].get_or_init(|| {
+            groups
+                .list()
+                .cues
+                .iter()
+                .map(|cue| self.text(workspace, groups, known, cue))
+                .collect()
+        })
+    }
+
+    /// Returns whether the list shows the column at all, which a yielding
+    /// column that holds no text in any row does not, as it tells nothing.
+    /// A list with no cue keeps them all, so that its header names them.
+    pub(super) fn shown(self, workspace: &Workspace, groups: &Groups, known: &Known) -> bool {
         let cues = &groups.list().cues;
         !Self::YIELDING.contains(&self)
             || cues.is_empty()
-            || cues
+            || self
+                .texts(workspace, groups, known)
                 .iter()
-                .any(|cue| !self.text(workspace, groups, patched, cue).is_empty())
+                .any(|text| !text.is_empty())
     }
 
     /// Returns the columns of the font that the longest text of the column
     /// takes, its title included
-    pub(super) fn widest(
-        self,
-        workspace: &Workspace,
-        groups: &Groups,
-        patched: &HashSet<InstrumentId>,
-    ) -> usize {
-        groups
-            .list()
-            .cues
+    pub(super) fn widest(self, workspace: &Workspace, groups: &Groups, known: &Known) -> usize {
+        self.texts(workspace, groups, known)
             .iter()
-            .map(|cue| widest(self.text(workspace, groups, patched, cue).lines()))
+            .map(|text| widest(text.lines()))
             .fold(self.title().width(), usize::max)
     }
 
@@ -123,9 +131,9 @@ impl Column {
         self,
         workspace: &Workspace,
         groups: &Groups,
-        patched: &HashSet<InstrumentId>,
+        known: &Known,
     ) -> Option<f32> {
-        let widest = || self.widest(workspace, groups, patched);
+        let widest = || self.widest(workspace, groups, known);
         let width = |columns: usize| columns as f32 * char_width();
         match self {
             Column::Name => None,

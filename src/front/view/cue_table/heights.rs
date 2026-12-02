@@ -154,17 +154,17 @@ pub(super) fn heights(
     let stacked = |lines: usize| (0..lines).fold(0.0, |height, _| height + line);
     let height = |lines: usize| stacked(lines) + 2.0 * ROW_PADDING;
     layout
-        .rows()
+        .numbered()
         .into_iter()
-        .map(|cue| {
+        .map(|(row, cue)| {
             let room = name - named(layout, cue);
             // A name that leaves a column of the font or less could not be told from a wrap gone wrong
             (room >= char_width()).then(|| {
                 let bold = cue.kind == Kind::Group;
                 let named = lines(&name_text(app, layout, cue, counting), room, bold, BROKEN);
                 let plain = texted.iter().map(|&(column, width, wrapping)| {
-                    let text = column.text(&app.workspace, &layout.groups, layout.patched(), cue);
-                    height(lines(&text, width, false, wrapping))
+                    let text = &column.texts(&app.workspace, &layout.groups, layout.known())[row];
+                    height(lines(text, width, false, wrapping))
                 });
                 let stated = state.map(|width| {
                     let shown = state_lines(app, layout, cue, &failing);

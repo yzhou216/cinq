@@ -16,7 +16,7 @@ pub(in crate::front::view::cue_table) use hidden::{counted, shown_lines};
 pub(in crate::front::view::cue_table) use look::Look;
 
 use crate::{
-    back::{Cue, Problem, Unlit, Workspace},
+    back::{Active, Cue, Problem, Unlit, Workspace},
     front::view::{format, theme},
 };
 
@@ -46,7 +46,15 @@ pub(in crate::front::view::cue_table) fn lines(
         || workspace.unlit(cue),
         |patched| workspace.unlit_with(cue, patched),
     );
-    let state = state_of(workspace, cue, own, look.hidden, look.selected, unlit);
+    let state = state_of(
+        look.active_of(workspace, cue.id),
+        workspace,
+        cue,
+        own,
+        look.hidden,
+        look.selected,
+        unlit,
+    );
     let sendable = own.is_none();
     let warning = |told: &str| (told.to_owned(), text::warning as fn(&Theme) -> _);
     let failed = (sendable && workspace.sends_to_failing(cue, look.failing))
@@ -74,6 +82,7 @@ pub(in crate::front::view::cue_table) fn lines(
 /// The problem of the cue itself is `own`, which the row has worked out, and
 /// the check of its light levels is `unlit`.
 pub(in crate::front::view::cue_table) fn state_of(
+    active: Option<&Active>,
     workspace: &Workspace,
     cue: &Cue,
     own: Option<Problem>,
@@ -100,7 +109,7 @@ pub(in crate::front::view::cue_table) fn state_of(
         };
         (words.to_owned(), theme::danger(selected))
     };
-    match (own, workspace.active_of(cue.id)) {
+    match (own, active) {
         (Some(own), _) => problem(own),
         (None, Some(active)) if active.paused => ("paused".to_owned(), text::warning),
         // Fade leaves no room for the time left, which the fade cue tells
@@ -128,6 +137,7 @@ pub(in crate::front::view::cue_table) fn state(
     selected: bool,
 ) -> Line {
     state_of(
+        workspace.active_of(cue.id),
         workspace,
         cue,
         workspace.problem(cue),

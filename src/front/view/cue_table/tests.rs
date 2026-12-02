@@ -12,7 +12,7 @@ mod state;
 
 use iced::{Theme, widget::text};
 
-use super::Column;
+use super::{Column, layout::Known};
 use crate::{
     back::{Command, Cue, CueId, Edit, Kind, OutputId, Sends, Workspace, fresh, loaded, sound},
     front::view::theme,
@@ -31,12 +31,12 @@ fn show(sends: Option<Sends>) -> Workspace {
 
 fn texts(workspace: &Workspace, column: Column) -> Vec<String> {
     let groups = workspace.lists()[0].groups();
-    let patched = workspace.patched_ids();
+    let known = Known::of(workspace);
     groups
         .list()
         .cues
         .iter()
-        .map(|cue| column.text(workspace, &groups, &patched, cue))
+        .map(|cue| column.text(workspace, &groups, &known, cue))
         .collect()
 }
 

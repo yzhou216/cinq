@@ -27,7 +27,7 @@ use crate::{
 /// column
 pub(super) fn name_text(app: &App, layout: &Layout, cue: &Cue, counting: bool) -> String {
     let count = counted(&app.workspace, &layout.groups, cue).filter(|_| counting);
-    Column::Name.text(&app.workspace, &layout.groups, layout.patched(), cue)
+    Column::Name.text(&app.workspace, &layout.groups, layout.known(), cue)
         + &count.unwrap_or_default()
 }
 
@@ -44,7 +44,8 @@ pub(super) fn state_lines(
         .with_failing(failing)
         .with_unreached(&app.problems.network_failed)
         .with_selected(app.navigation.selected() == Some(cue.id))
-        .with_patched(layout.patched());
+        .with_patched(&layout.known().patched)
+        .with_running(&layout.known().running);
     shown_lines(&app.workspace, &layout.groups, cue, look)
 }
 
@@ -122,7 +123,7 @@ fn cell<'a>(
             (iced::widget::column(lines).into(), true)
         }
         _ => (
-            broken(column.text(&app.workspace, groups, layout.patched(), cue)).into(),
+            broken(column.text(&app.workspace, groups, layout.known(), cue)).into(),
             true,
         ),
     };

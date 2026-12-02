@@ -115,14 +115,14 @@ fn a_view_checks_its_light_cues_against_the_patch_as_the_show_does() {
     let list = &workspace.lists()[0];
     let layout = Layout::of(&workspace, list);
     assert_eq!(
-        layout.patched(),
+        &layout.known().patched,
         &HashSet::from([InstrumentId(1), InstrumentId(3), InstrumentId(7)])
     );
     let in_view: Vec<String> = list
         .cues
         .iter()
         .map(|cue| {
-            let look = Look::default().with_patched(layout.patched());
+            let look = Look::default().with_patched(&layout.known().patched);
             told(lines(&workspace, cue, look)).join(" ")
         })
         .collect();
@@ -139,7 +139,7 @@ fn a_view_checks_its_light_cues_against_the_patch_as_the_show_does() {
     list.cues.iter().for_each(|cue| {
         assert_eq!(
             workspace.unlit(cue),
-            workspace.unlit_with(cue, layout.patched())
+            workspace.unlit_with(cue, &layout.known().patched)
         );
     });
 }

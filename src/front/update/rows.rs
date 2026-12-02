@@ -152,16 +152,7 @@ impl App {
     /// its columns, but for the state, as Vim searches a whole line
     pub(super) fn row_texts(&self) -> Vec<Vec<String>> {
         match self.rows() {
-            Rows::Cues(_) => {
-                let groups = self.current().groups();
-                let patched = self.workspace.patched_ids();
-                groups
-                    .list()
-                    .cues
-                    .iter()
-                    .map(|cue| view::cue_texts(&self.workspace, &groups, &patched, cue))
-                    .collect()
-            }
+            Rows::Cues(_) => view::cue_texts(&self.workspace, &self.current().groups()),
             Rows::Outputs => self
                 .workspace
                 .outputs()

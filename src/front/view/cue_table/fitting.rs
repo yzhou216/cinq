@@ -11,12 +11,9 @@ use super::{
     CELL_SPACE, Column, FAILED_ROOM, INDENT, NAME_LEAST, NAME_MOST, STATE_LEAST, TARGET_GROWN,
     TARGET_ROOM, columns::counted, faults, layout::Layout,
 };
-use crate::{
-    back::one_line,
-    front::{
-        App,
-        view::{char_width, giving_way},
-    },
+use crate::front::{
+    App,
+    view::{char_width, giving_way},
 };
 
 /// What gives way when the room is short, in turn
@@ -92,9 +89,9 @@ fn shown(app: &App, layout: &Layout) -> Vec<Fitted> {
     });
     Column::VARIANTS
         .iter()
-        .filter(|column| column.shown(&app.workspace, groups, layout.patched()))
+        .filter(|column| column.shown(&app.workspace, groups, layout.known()))
         .map(|&column| {
-            let width = column.width(&app.workspace, groups, layout.patched());
+            let width = column.width(&app.workspace, groups, layout.known());
             match column {
                 Column::State if failed => (
                     column,
@@ -125,9 +122,10 @@ fn widest_name(app: &App, layout: &Layout) -> usize {
         .list()
         .cues
         .iter()
-        .map(|cue| {
+        .zip(Column::Name.texts(&app.workspace, groups, layout.known()))
+        .map(|(cue, name)| {
             let count = counted(&app.workspace, groups, cue).map_or(0, |count| count.width());
-            one_line(&cue.name).width() + count + usize::from(layout.depth(cue)) * INDENT
+            name.width() + count + usize::from(layout.depth(cue)) * INDENT
         })
         .max()
         .unwrap_or(0)
@@ -150,7 +148,7 @@ fn remaining(all: &[Fitted], gone: &[Step]) -> Vec<Fitted> {
 /// widest of its texts or [`TARGET_GROWN`] columns of the font
 fn grown(app: &App, layout: &Layout, columns: Vec<Fitted>, spare: f32) -> Vec<Fitted> {
     let most = Column::Target
-        .widest(&app.workspace, &layout.groups, layout.patched())
+        .widest(&app.workspace, &layout.groups, layout.known())
         .min(TARGET_GROWN) as f32
         * char_width();
     columns

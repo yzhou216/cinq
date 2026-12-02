@@ -27,7 +27,7 @@ pub(in crate::front::view::cue_table) fn shown_lines(
         .with_groups(groups);
     lines(workspace, cue, look)
         .into_iter()
-        .chain(hidden_runs(workspace, groups, cue))
+        .chain(hidden_runs(workspace, groups, cue, look))
         .chain(hidden_warnings(workspace, groups, cue, look))
         .collect()
 }
@@ -46,6 +46,7 @@ fn hidden_warnings(workspace: &Workspace, groups: &Groups, cue: &Cue, look: Look
     ];
     let member_look = Look {
         patched: look.patched,
+        running: look.running,
         ..Look::default()
     }
     .with_failing(look.failing)
@@ -66,8 +67,8 @@ fn hidden_warnings(workspace: &Workspace, groups: &Groups, cue: &Cue, look: Look
 /// run, the paused ones first in yellow, so that folding the group hides no
 /// sound or picture that plays.  A group that runs itself tells its own state
 /// instead.
-fn hidden_runs(workspace: &Workspace, groups: &Groups, cue: &Cue) -> Vec<Line> {
-    let members = if workspace.active_of(cue.id).is_none() {
+fn hidden_runs(workspace: &Workspace, groups: &Groups, cue: &Cue, look: Look) -> Vec<Line> {
+    let members = if look.active_of(workspace, cue.id).is_none() {
         hidden(groups, cue)
     } else {
         &[]
@@ -75,7 +76,7 @@ fn hidden_runs(workspace: &Workspace, groups: &Groups, cue: &Cue) -> Vec<Line> {
     let (paused, running): (Vec<&Active>, Vec<&Active>) = members
         .iter()
         .filter(|member| member.kind != Kind::Group)
-        .filter_map(|member| workspace.active_of(member.id))
+        .filter_map(|member| look.active_of(workspace, member.id))
         .partition(|active| active.paused);
     [
         (paused.len(), "paused", text::warning as fn(&Theme) -> _),

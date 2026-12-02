@@ -5,10 +5,41 @@
 //! How the cues of a list lie in groups and which rows show, worked out once
 //! for a view
 
-use std::{collections::HashSet, ops::Range};
+use std::{cell::OnceCell, collections::HashSet, ops::Range};
 
-use super::INDENT;
-use crate::back::{Cue, CueId, CueList, Groups, InstrumentId, Kind, Workspace};
+use strum::VariantArray;
+
+use super::{INDENT, columns::Column};
+use crate::back::{Cue, CueId, CueList, Groups, IdMap, InstrumentId, Kind, Workspace};
+
+/// What every row of a view looks up, found once for all of them
+pub(super) struct Known {
+    /// Instruments of the patch, which the light cues of the view are checked
+    /// against, so that the patch is read once rather than once per cue
+    pub(super) patched: HashSet<InstrumentId>,
+    /// Place in the running cues of the first run of each cue that runs, so
+    /// that a row finds its run without a scan of them all
+    pub(super) running: IdMap<usize>,
+    /// Text of every cue in each column, which [`Column::texts`] keeps
+    pub(super) texts: [OnceCell<Vec<String>>; Column::VARIANTS.len()],
+}
+
+impl Known {
+    pub(super) fn of(workspace: &Workspace) -> Self {
+        Self {
+            patched: workspace.patched_ids(),
+            // Reversed, so that the first run of a cue is the one kept
+            running: workspace
+                .active()
+                .iter()
+                .enumerate()
+                .rev()
+                .map(|(place, active)| (active.id, place))
+                .collect(),
+            texts: std::array::from_fn(|_| OnceCell::new()),
+        }
+    }
+}
 
 pub(super) struct Layout<'a> {
     pub(super) groups: Groups<'a>,
@@ -16,9 +47,7 @@ pub(super) struct Layout<'a> {
     standing: Vec<usize>,
     next: Option<CueId>,
     gutter: usize,
-    /// Instruments of the patch, which the light cues of the view are checked
-    /// against, so that the patch is read once rather than once per cue.
-    patched: HashSet<InstrumentId>,
+    known: Known,
 }
 
 impl<'a> Layout<'a> {
@@ -43,16 +72,23 @@ impl<'a> Layout<'a> {
             standing,
             next,
             gutter,
-            patched: workspace.patched_ids(),
+            known: Known::of(workspace),
         }
     }
 
-    pub(super) fn patched(&self) -> &HashSet<InstrumentId> {
-        &self.patched
+    pub(super) fn known(&self) -> &Known {
+        &self.known
     }
 
     pub(super) fn rows(&self) -> Vec<&'a Cue> {
         self.rows_in(0..self.count())
+    }
+
+    /// Returns the rows shown, each with its place in the list, where the
+    /// texts of the columns lie
+    pub(super) fn numbered(&self) -> Vec<(usize, &'a Cue)> {
+        let cues = &self.groups.list().cues;
+        self.shown.iter().map(|&row| (row, &cues[row])).collect()
     }
 
     pub(super) fn count(&self) -> usize {

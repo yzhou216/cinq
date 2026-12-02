@@ -26,13 +26,11 @@ mod rows;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashSet;
-
 use iced::{Element, widget::responsive};
 
 use super::faults;
 use crate::{
-    back::{Cue, Groups, InstrumentId, Workspace},
+    back::{Groups, Workspace},
     front::{App, Message},
 };
 use build::list;
@@ -43,20 +41,24 @@ use consts::{
     STATE_LEAST, STATE_ROOM, TARGET_GROWN, TARGET_MOST, TARGET_ROOM, VIRTUAL_FROM,
 };
 pub(super) use consts::{CELL_SPACE, RADIO, ROW_PADDING, SCROLL_BAR};
+use layout::Known;
 
-/// Returns the texts of a cue that a search matches, which are those of the
-/// columns of the list apart from the waits and the state, which change as
-/// the show runs
-pub(in crate::front) fn searchable(
-    workspace: &Workspace,
-    groups: &Groups,
-    patched: &HashSet<InstrumentId>,
-    cue: &Cue,
-) -> Vec<String> {
+/// Returns the texts of each cue of `groups` that a search matches, which are
+/// those of the columns of the list apart from the waits and the state, which
+/// change as the show runs
+pub(in crate::front) fn searchable(workspace: &Workspace, groups: &Groups) -> Vec<Vec<String>> {
     use Column::{Action, Name, Number, Target, Then, Type};
-    [Number, Type, Name, Target, Action, Then]
-        .map(|column| column.text(workspace, groups, patched, cue))
-        .to_vec()
+    let known = Known::of(workspace);
+    groups
+        .list()
+        .cues
+        .iter()
+        .map(|cue| {
+            [Number, Type, Name, Target, Action, Then]
+                .map(|column| column.text(workspace, groups, &known, cue))
+                .to_vec()
+        })
+        .collect()
 }
 
 #[cfg(test)]

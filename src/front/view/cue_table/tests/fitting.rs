@@ -22,10 +22,10 @@ fn lone(cue: Cue) -> App {
 fn whole(app: &App, layout: &Layout) -> (usize, f32) {
     let widths: Vec<f32> = Column::VARIANTS
         .iter()
-        .filter(|column| column.shown(&app.workspace, &layout.groups, layout.patched()))
+        .filter(|column| column.shown(&app.workspace, &layout.groups, layout.known()))
         .map(|column| {
             column
-                .width(&app.workspace, &layout.groups, layout.patched())
+                .width(&app.workspace, &layout.groups, layout.known())
                 .unwrap_or(0.0)
                 + CELL_SPACE
         })
@@ -173,7 +173,7 @@ fn a_name_or_a_message_with_line_breaks_takes_the_room_of_its_one_line() {
         let workspace = Workspace::default();
         let layout = Layout::of(&workspace, &list);
         assert_eq!(
-            column.text(&workspace, &layout.groups, layout.patched(), &cue),
+            column.text(&workspace, &layout.groups, layout.known(), &cue),
             text
         );
     });
