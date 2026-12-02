@@ -65,10 +65,10 @@ impl Loop {
         self.end - self.start
     }
 
-    /// Returns whether the loop lasts a millisecond, as typed: times are
-    /// single precision, so a loop of 2 to 2.001 lasts a hair less
+    /// Returns whether the loop lasts a millisecond, as typed: a loop of
+    /// 2 to 2.001 lasts a hair less once the difference of its ends rounds
     fn plays(&self) -> bool {
-        self.length() >= SHORTEST_LOOP - self.end * f64::from(f32::EPSILON)
+        self.length() >= SHORTEST_LOOP - self.end * f64::EPSILON
     }
 }
 

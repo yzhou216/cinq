@@ -14,6 +14,24 @@ pub(in crate::back::cue) fn sum(first: f32, second: f32) -> f32 {
     (first + second).min(f32::MAX)
 }
 
+/// Returns a time typed in single precision as double precision, as the
+/// decimal of the fewest places that single precision reads as the same
+/// time, so that 0.7 is 0.7 and not 0.69999999.  A time on the cue list then
+/// lands on the picture or the sample that its digits name, rather than a
+/// hair before it.  A time that no decimal of up to nine places gives back
+/// widens as it is.  The checks of every cue widen their times on each
+/// frame, so the decimal comes from arithmetic rather than from text.
+pub(in crate::back) fn widen(time: f32) -> f64 {
+    let wide = f64::from(time);
+    (0..10)
+        .map(|places| {
+            let scale = 10_f64.powi(places);
+            (wide * scale).round() / scale
+        })
+        .find(|&decimal| decimal as f32 == time)
+        .unwrap_or(wide)
+}
+
 /// Time in seconds as the operator typed it, along with its value
 ///
 /// Keeping the text lets the operator type intermediate input such as `1.`

@@ -31,6 +31,7 @@ pub use levels::{LEVELS, LOUDEST, PERCENT, SILENCE, parse_level, parse_percent, 
 pub use list::{CueList, Groups};
 pub use media::{Media, Problem, Stamp};
 pub use seconds::Seconds;
+pub(in crate::back) use seconds::widen;
 
 /// Identity of a cue that stays stable when the operator renumbers it
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

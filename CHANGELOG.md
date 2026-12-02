@@ -367,6 +367,9 @@ Major changes and improvements in each release of cinq, newest first.
 - Two quick choices of the audio device leave the later one in `config.toml`.
   Before, the threads that wrote them came in no order, so the earlier choice
   could land last, and the file read again routed the sound back to it.
+- A video clip or loop that starts at a time such as 0.7 starts on the picture
+  that shows at 0.7 seconds, on every pass of a loop.  Before, the picture
+  before it showed for one tick, as single precision keeps 0.7 a hair short.
 
 ## v0.1.8
 

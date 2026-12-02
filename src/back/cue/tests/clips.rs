@@ -123,3 +123,20 @@ fn loop_of_exactly_a_millisecond_is_not_shorter_than_a_millisecond() {
     assert!(!exact.loops_briefly(), "a loop of 2 to 2.001 plays nothing");
     assert!(exact.clip().is_some());
 }
+
+#[test]
+fn times_typed_in_single_precision_are_the_decimals_that_were_typed() {
+    let typed = Cue {
+        start: 0.7.into(),
+        end: 4.1.into(),
+        loop_start: 1.3.into(),
+        loop_end: 2.9.into(),
+        looping: true,
+        ..loaded(audio("storm", "storm.ogg"))
+    };
+    let clip = typed.clip().expect("the clip plays");
+    assert_eq!((clip.start, clip.end), (0.7, 4.1));
+    let looped = clip.looping.expect("the clip loops");
+    assert_eq!((looped.start, looped.end), (1.3, 2.9));
+    assert_eq!(typed.loop_played(), None);
+}

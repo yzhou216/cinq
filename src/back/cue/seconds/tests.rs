@@ -41,3 +41,18 @@ fn text_that_reads_as_no_time_is_invalid_unless_empty() {
     assert!(!seconds("-2").is_valid());
     assert!(!seconds("1e40").is_valid());
 }
+
+#[test]
+fn widening_keeps_the_digits_typed() {
+    assert_eq!(super::widen(0.7), 0.7);
+    assert_eq!(super::widen(2.001), 2.001);
+    assert_eq!(super::widen(70.7), 70.7);
+    assert_eq!(super::widen(0.0), 0.0);
+}
+
+#[test]
+fn widening_gives_back_the_same_time_in_single_precision() {
+    [1.0_f32 / 3.0, 1e-12, 86_399.99, f32::MAX, f32::INFINITY]
+        .into_iter()
+        .for_each(|time| assert_eq!(super::widen(time) as f32, time, "{time}"));
+}

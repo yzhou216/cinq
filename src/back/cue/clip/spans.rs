@@ -6,7 +6,7 @@
 //! loop, its sound, and what the stage window shows of it
 
 use super::{
-    super::{Cue, Kind, Media},
+    super::{Cue, Kind, Media, widen},
     Clip, Loop, Shown,
 };
 
@@ -55,7 +55,7 @@ impl Cue {
     pub fn loop_played(&self) -> Option<(f64, f64)> {
         let section = self.loop_section()?;
         let cut =
-            |typed: Option<f32>, played: f64| typed.is_some_and(|typed| f64::from(typed) != played);
+            |typed: Option<f32>, played: f64| typed.is_some_and(|typed| widen(typed) != played);
         (section.plays()
             && (cut(self.loop_start.time(), section.start)
                 || cut(self.loop_end.time(), section.end)))
@@ -74,7 +74,7 @@ impl Cue {
         };
         let start = self.start.value();
         let end = self.end.time().map_or(length, |end| end.min(length));
-        (self.kind.plays_file() && start < end).then_some((start.into(), end.into()))
+        (self.kind.plays_file() && start < end).then_some((widen(start), widen(end)))
     }
 
     fn section(&self, start: f64, end: f64) -> Loop {
@@ -82,11 +82,11 @@ impl Cue {
             start: self
                 .loop_start
                 .time()
-                .map_or(start, |time| f64::from(time).max(start)),
+                .map_or(start, |time| widen(time).max(start)),
             end: self
                 .loop_end
                 .time()
-                .map_or(end, |time| f64::from(time).min(end)),
+                .map_or(end, |time| widen(time).min(end)),
             released: None,
             ahead: 0.0,
         }
@@ -114,7 +114,7 @@ impl Cue {
     /// its clip: at the end of the clip, or at the end of the sound where
     /// that comes first, as that of a video file can before its picture
     pub(in crate::back) fn sound_ends(&self, clip: Clip) -> Option<f64> {
-        self.sound().map(|sound| clip.end.min(f64::from(sound)))
+        self.sound().map(|sound| clip.end.min(widen(sound)))
     }
 
     /// Returns whether the clip of the cue has sound to play: that of an

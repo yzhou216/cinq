@@ -14,7 +14,7 @@ mod group;
 mod levels;
 mod playing;
 
-use crate::back::{Cue, CueId, Kind};
+use crate::back::{Cue, CueId, Kind, cue::widen};
 pub(super) use effect::{Effect, Fade};
 
 /// Cue that GO has fired and that has not finished yet
@@ -78,7 +78,7 @@ impl Active {
     /// Fires a cue `delay` seconds after GO as run `run`, started by run
     /// `after` of the same chain, or by GO itself when `after` is none
     pub(super) fn new(cue: &Cue, run: u32, after: Option<u32>, delay: f64) -> Self {
-        let length = f64::from(cue.action());
+        let length = widen(cue.action());
         let effect = match (cue.kind, cue.target) {
             (Kind::Audio, _) => cue.clip().map_or(Effect::Nothing, Effect::Sound),
             (Kind::Video, _) => cue.clip().map_or(Effect::Nothing, |clip| Effect::Video {
@@ -115,7 +115,7 @@ impl Active {
             paused: false,
             level: cue.level,
             fade: None,
-            pre_wait: cue.pre_wait.value().into(),
+            pre_wait: widen(cue.pre_wait.value()),
             length,
             effect,
             started: false,
