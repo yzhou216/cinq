@@ -12,7 +12,7 @@
 //! that carry more than two: WAV, FLAC, Ogg Vorbis and Ogg FLAC, and the PCM or
 //! AAC of MP4 and QuickTime files.  MP3 holds two at most.
 
-mod mp4;
+pub(super) mod mp4;
 mod ogg;
 
 use std::{

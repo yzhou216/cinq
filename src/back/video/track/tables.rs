@@ -10,12 +10,19 @@ use std::iter;
 use mp4_atom::{Avcc, Stbl};
 
 use super::timing::{Sample, timeline};
+use crate::back::edit::Cut;
 
 /// Returns the `count` samples of the track that `stbl` describes, with the
 /// seconds that the picture lasts.  The tables hold runs of equal values for
 /// the time each sample takes to decode and its offset from there to the
-/// time it shows, and list the samples that decoding can start at.
-pub(super) fn timed(stbl: &Stbl, count: usize, timescale: u32) -> (Vec<Sample>, f64) {
+/// time it shows, and list the samples that decoding can start at.  A `cut`
+/// makes the picture start and end as the edit list of the track says.
+pub(super) fn timed(
+    stbl: &Stbl,
+    count: usize,
+    timescale: u32,
+    cut: Option<Cut>,
+) -> (Vec<Sample>, f64) {
     let deltas = stbl
         .stts
         .entries
@@ -30,7 +37,7 @@ pub(super) fn timed(stbl: &Stbl, count: usize, timescale: u32) -> (Vec<Sample>, 
         .flat_map(|ctts| &ctts.entries)
         .flat_map(|entry| iter::repeat_n(entry.sample_offset as i32, entry.sample_count as usize));
     let syncs = stbl.stss.as_ref().map(|stss| stss.entries.as_slice());
-    timeline(deltas, offsets, syncs, timescale)
+    timeline(deltas, offsets, syncs, timescale, cut)
 }
 
 /// Returns the sequence and picture parameter sets of `avc`, each after its

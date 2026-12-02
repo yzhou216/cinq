@@ -15,6 +15,7 @@
 
 mod audio;
 mod cue;
+mod edit;
 mod failure;
 mod items;
 mod light;

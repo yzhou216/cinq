@@ -122,7 +122,6 @@ fn video_whose_timescale_is_zero_is_refused() {
 }
 
 #[test]
-#[ignore = "the edit list is not read, so the pictures that it cuts play"]
 fn video_whose_edit_list_cuts_its_start_and_end_plays_what_is_left() {
     // Two of the five pictures cut from the start, one from the end, which
     // leaves three of 20 units, or a tenth of a second, as 100 units of
@@ -132,7 +131,29 @@ fn video_whose_edit_list_cuts_its_start_and_end_plays_what_is_left() {
 }
 
 #[test]
-#[ignore = "the edit list is not read, so the picture starts with the sound"]
+fn video_whose_edit_list_cuts_its_start_shows_the_first_picture_that_is_left_first() {
+    let (_directory, path) = saved(&edited(&[(100, Some(40))]));
+    let track = Track::open(&path).expect("the video plays");
+    // The two pictures before the cut show before the start of the video
+    let units: Vec<i64> = track
+        .samples
+        .iter()
+        .map(|sample| (sample.shows * 600.0).round() as i64)
+        .collect();
+    assert_eq!(units, [-40, -20, 0, 20, 40]);
+    // Decoding starts at the one sync sample, whatever shows before the start
+    let (from, to, first) = track.span(0.0, 0.1).expect("the part has pictures");
+    assert_eq!((from, to, first), (0, 4, 0.0));
+}
+
+#[test]
+fn video_whose_edit_list_is_of_several_edits_plays_whole() {
+    let seconds = plays(&edited(&[(50, Some(0)), (50, Some(60))])).expect("the video plays");
+    assert!((seconds - 1.0 / 6.0).abs() < 1e-3, "{seconds}");
+}
+
+#[test]
+#[ignore = "an empty edit that delays the start is not read, as no sound could follow it"]
 fn video_whose_edit_list_starts_with_an_empty_edit_plays_late() {
     // A second of nothing, then the five pictures of a sixth of a second
     let seconds = plays(&edited(&[(1000, None), (167, Some(0))])).expect("the video plays");

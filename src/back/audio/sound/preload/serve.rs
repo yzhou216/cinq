@@ -10,7 +10,10 @@ use itertools::Itertools;
 use kira::sound::{FromFileError, SoundData, streaming::StreamingSoundData};
 
 use super::{Ask, Made, Preloaded, Wanted};
-use crate::{back::audio::sound::voice, survive};
+use crate::{
+    back::audio::{edit, sound::voice},
+    survive,
+};
 
 /// Sound data of an open file, which no sound is made of yet, so that a run
 /// sets where in its clip it starts once it places the sound
@@ -18,7 +21,7 @@ pub(in crate::back::audio) type Opened = StreamingSoundData<FromFileError>;
 
 /// Opens the file of `wanted`, which waits on the disk
 pub(in crate::back::audio) fn opened(wanted: &Wanted) -> Result<Opened, String> {
-    StreamingSoundData::from_file(&wanted.path).map_err(crate::back::audio::reason)
+    edit::opened(&wanted.path).map_err(crate::back::audio::reason)
 }
 
 /// Opens the file of `wanted` with `open`.  A decoder that panics on a

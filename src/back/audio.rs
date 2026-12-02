@@ -14,9 +14,9 @@
 //! opens on a thread of its own and starts once it has.  A thread for
 //! each audio device opens it and tries again if it fails, so that a slow
 //! device never stops the window.  The sound of a video file plays from the
-//! file's sound track, along with the silence that AAC encoders put around
-//! the sound, since the decoder reads no edit list, which marks that silence
-//! for players to skip.  Each cue plays on the outputs that it sends to, which
+//! file's sound track, cut as the edit list of the track says, which skips
+//! the silence that AAC encoders put before the sound and the sound that a
+//! trim cut, where [`edit`] reads the list.  Each cue plays on the outputs that it sends to, which
 //! play on channels of audio devices, as [`patch`] tells, and a
 //! [`mixer`](sound::mixer) of cinq's own plays each device, since kira mixes
 //! in stereo alone.
@@ -24,6 +24,7 @@
 mod channels;
 mod control;
 mod devices;
+mod edit;
 mod opening;
 mod patch;
 mod probing;

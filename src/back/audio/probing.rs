@@ -6,9 +6,9 @@
 
 use std::path::Path;
 
-use kira::sound::{FromFileError, streaming::StreamingSoundData};
+use kira::sound::FromFileError;
 
-use super::channels;
+use super::{channels, edit};
 use crate::back::failure::unreadable;
 
 /// Frames that the streaming decoder of kira reads ahead of where its sound
@@ -34,7 +34,7 @@ pub(in crate::back) fn probe(file: &Path) -> Result<Probed, String> {
     if channels.is_some_and(|count| count > 2) {
         return Err("holds more than two channels".to_owned());
     }
-    let data = StreamingSoundData::from_file(file).map_err(reason)?;
+    let data = edit::opened(file).map_err(reason)?;
     let duration = data.duration().as_secs_f64();
     Ok(Probed {
         duration: duration as f32,

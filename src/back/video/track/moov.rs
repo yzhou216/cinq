@@ -18,9 +18,9 @@ use std::{
     ops::Range,
 };
 
-use mp4_atom::{
-    Atom, Avcc, Codec, DecodeAtom, Error, FourCC, Hdlr, Header, Mdia, Moov, ReadFrom, Trak,
-};
+use mp4_atom::{Atom, Avcc, Codec, FourCC, Hdlr, Header, Mdia, Moov, Mvhd, ReadFrom, Trak};
+
+use crate::back::edit::decoded;
 
 /// Handler of the tracks that hold sound
 const SOUND: FourCC = FourCC::new(b"soun");
@@ -44,6 +44,9 @@ pub(super) struct Movie {
     pub(super) sound: bool,
     /// Whether the samples lie in fragments, which the tables here do not list
     pub(super) fragmented: bool,
+    /// Units of time a second that the lengths of the edits of its tracks
+    /// count, or none where the movie header cannot be read
+    pub(super) timescale: u32,
     /// Whether a track that cannot be read may have held the picture
     pub(super) lost: bool,
     /// What was skipped because it cannot be read, as the words that say so
@@ -63,10 +66,19 @@ pub(super) fn read<R: Read + Seek>(file: &mut R, length: u64) -> Option<Movie> {
         .take(body.end - body.start)
         .read_to_end(&mut bytes)
         .ok()?;
+    let timescale = inside(&bytes, Mvhd::KIND)
+        .and_then(|body| decoded::<Mvhd>(body).ok())
+        .map_or(0, |movie| movie.timescale);
     let movie = boxes(&mut Cursor::new(&bytes[..]), 0, bytes.len() as u64)
         .filter(|(kind, _)| *kind == Trak::KIND)
         .map(|(_, body)| within(&bytes, body))
-        .fold(Movie::default(), Movie::with);
+        .fold(
+            Movie {
+                timescale,
+                ..Movie::default()
+            },
+            Movie::with,
+        );
     Some(Movie {
         fragmented: inside(&bytes, MVEX).is_some(),
         ..movie
@@ -120,15 +132,6 @@ impl Movie {
             },
         }
     }
-}
-
-/// Decodes the box of type `T` whose bytes after its header are `bytes`
-fn decoded<T: Atom>(bytes: &[u8]) -> Result<T, Error> {
-    let header = Header {
-        kind: T::KIND,
-        size: Some(bytes.len()),
-    };
-    T::decode_atom(&header, &mut &bytes[..])
 }
 
 /// Returns the handler of the track whose bytes after its header are

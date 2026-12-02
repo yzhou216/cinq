@@ -381,6 +381,10 @@ quarters of a turn, as a phone that films on its side writes it, shows upright.
 A file with several H.264 tracks plays the one with the lowest track ID of those
 that are enabled, or of all where none is.
 A file without a sound track plays its picture alone.
+A file whose tracks hold an edit list of one edit, as an encoder writes it to
+skip the silence before the sound, or as a trim that copies the streams cuts
+the start and the end, plays only what the edit keeps, picture and sound alike.
+Sound files in MP4 play the same way.
 The colors of a picture follow what its file declares: the colr box of the
 track, in its QuickTime form too, else the parameter sets of the H.264 stream,
 give the matrix, as BT.601 or BT.709, and whether the range is the full range of
@@ -826,9 +830,9 @@ While a video is paused, its sound stands a hundredth of a second ahead of its
 picture, the length of the fade that keeps a pause from clicking, until the
 video resumes and the picture catches up.
 
-The sound of a video plays the silence that AAC encoders put before and after
-it, which the file marks for players to skip, so that it comes a few
-hundredths of a second after its picture.
+An edit list of several edits, of an empty edit that delays the start, or of
+an edit that plays at another speed is not read, so that the file plays whole,
+and its picture and sound may start apart.
 
 A picture wider or taller than the largest texture of the GPU, as a video in
 4K or a large photograph is on some older GPUs, does not show.

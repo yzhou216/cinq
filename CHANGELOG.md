@@ -305,6 +305,16 @@ Major changes and improvements in each release of cinq, newest first.
   change that selects another cue takes the keyboard from the field that has
   it, as going back and a command by OSC do.  Before, the same field of the
   next cue kept the keyboard, and what was typed next edited that cue.
+- A video or MP4 sound file whose tracks hold an edit list of one edit plays
+  what the edit keeps, picture and sound alike, as other players play it.  A
+  trim that copies the streams, as `ffmpeg -ss -c copy` makes, no longer shows
+  the pictures or plays the sound that it cut, and the silence that AAC
+  encoders put before the sound is skipped, which also holds for a sound file
+  in MP4 or M4A, whose cue is shorter by it.  Lists of several edits, of an
+  empty edit that delays the start, or of an edit at another speed still play
+  the whole file.  Before, cinq read no edit list, so that a trim played from
+  the pictures and the sound before its first keyframe, and the sound of an
+  AAC file came a few hundredths of a second late.
 
 ## v0.1.8
 

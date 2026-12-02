@@ -9,8 +9,9 @@
 //! B-frames differs from the order they show in.  The tables of the track
 //! give each sample the time at which it decodes, and the offset from there
 //! to the time at which it shows, which [`timing`] reads.  The picture
-//! starts with the first sample to show, so that it starts with the sound,
-//! as the edit lists that encoders write for B-frames shift it.  Each
+//! starts where the edit list of the track says, as the lists that encoders
+//! write for B-frames, or a stream-copy trim, shift it, and otherwise with
+//! the first sample to show, so that it starts with the sound.  Each
 //! sample holds NAL units after their lengths, as the decoder reads them,
 //! and the parameter sets that decoding needs are in the description of the
 //! track, and in the samples as well where the track is one of `avc3`.  Only
@@ -35,7 +36,10 @@ use std::{
 use rust_h264::nal::{NalUnit, NalUnitType, parse_avcc, parse_sps_info};
 
 use super::decoder::{Declared, Turn};
-use crate::{back::failure::unreadable, warn};
+use crate::{
+    back::{edit::Cut, failure::unreadable},
+    warn,
+};
 use locate::{Place, places};
 use tables::{parameters, timed};
 use timing::Sample;
@@ -133,7 +137,12 @@ impl Track {
             return Err(FRAGMENTED.to_owned());
         }
         let colors = colors::declared(trak, &sets);
-        let (samples, duration) = timed(stbl, places.len(), trak.mdia.mdhd.timescale);
+        let cut = trak
+            .edts
+            .as_ref()
+            .and_then(|edts| edts.elst.as_ref())
+            .and_then(|elst| Cut::of(elst, movie.timescale, trak.mdia.mdhd.timescale));
+        let (samples, duration) = timed(stbl, places.len(), trak.mdia.mdhd.timescale, cut);
         if samples.is_empty() || duration <= 0.0 {
             return Err(NO_VIDEO.to_owned());
         }

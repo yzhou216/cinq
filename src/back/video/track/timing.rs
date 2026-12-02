@@ -13,6 +13,8 @@
 
 use std::{collections::BTreeSet, iter};
 
+use crate::back::edit::Cut;
+
 #[derive(Debug, PartialEq)]
 pub(in crate::back::video) struct Sample {
     /// Seconds into the picture at which the sample shows
@@ -28,12 +30,14 @@ pub(in crate::back::video) struct Sample {
 /// decodes, which are none past the end of the offsets, in units of which
 /// `timescale` make a second.  Decoding can start at the samples whose
 /// numbers, counted from one, `syncs` lists, or at every sample without the
-/// list.
+/// list.  A `cut` of the track makes the picture start and end where it
+/// does, so that pictures that it cuts from the start show before zero.
 pub(super) fn timeline(
     deltas: impl Iterator<Item = u32>,
     offsets: impl Iterator<Item = i32>,
     syncs: Option<&[u32]>,
     timescale: u32,
+    cut: Option<Cut>,
 ) -> (Vec<Sample>, f64) {
     // Time at which each sample shows and then stops showing, in units of
     // the timescale
@@ -49,8 +53,14 @@ pub(super) fn timeline(
             (shows, shows + delta)
         })
         .collect();
-    let first = shown.iter().map(|&(shows, _)| shows).min().unwrap_or(0);
-    let end = shown.iter().map(|&(_, ends)| ends).max().unwrap_or(0);
+    let shown_first = shown.iter().map(|&(shows, _)| shows).min().unwrap_or(0);
+    let shown_end = shown.iter().map(|&(_, ends)| ends).max().unwrap_or(0);
+    let first = cut.map_or(shown_first, |cut| {
+        i64::try_from(cut.start).unwrap_or(i64::MAX)
+    });
+    let end = cut.map_or(shown_end, |cut| {
+        shown_end.min(first.saturating_add(i64::try_from(cut.length).unwrap_or(i64::MAX)))
+    });
     let seconds = |time: i64| (time - first) as f64 / f64::from(timescale.max(1));
     // A crafted file can list the sync samples out of order, which a binary
     // search would lose

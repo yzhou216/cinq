@@ -8,6 +8,7 @@ mod containers;
 mod cutting;
 mod devamping;
 mod device;
+mod edits;
 mod fakes;
 mod faults;
 mod going;

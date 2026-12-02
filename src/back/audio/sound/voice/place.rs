@@ -18,6 +18,7 @@ use kira::{
 use crate::back::{
     Clip,
     audio::{
+        edit::truncated,
         patch::{Gains, Key},
         sound::{feed::Feed, mixer::Mixer},
     },
@@ -138,10 +139,14 @@ pub(in crate::back::audio) fn clipped(
     played: f64,
     level: f32,
 ) -> StreamingSoundData<FromFileError> {
-    // Cut from the start of the file, so that times in the cut are times in
-    // the file, which kira seeks to directly.  A cut is left out where it
-    // would end past the last frame of the file.
-    let cut = (clip.end < data.duration().as_secs_f64()).then(|| Region::from(0.0..clip.end));
+    // Cut from the start of the file or of the part that its edit list plays,
+    // so that times in the cut are times in it, which kira seeks to
+    // directly.  A cut is left out where it would end past the last frame.
+    let data = if clip.end < data.duration().as_secs_f64() {
+        truncated(data, clip.end)
+    } else {
+        data
+    };
     let looped = clip
         .looping
         .filter(|_| circles(clip, played))
@@ -153,8 +158,7 @@ pub(in crate::back::audio) fn clipped(
                 EndPosition::EndOfAudio
             },
         });
-    data.slice(cut)
-        .loop_region(looped)
+    data.loop_region(looped)
         .start_position(clip.position(played))
         .volume(level)
 }

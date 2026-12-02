@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Channels of the first audio track of an MP4 or QuickTime file
+//! Channels and edit list of the first audio track of an MP4 or QuickTime file
 //!
 //! Boxes lie one after another, and the one that describes the tracks, the
 //! movie box, usually follows the sound, so that it is found by skipping the
@@ -13,6 +13,8 @@ use std::{
     io::{self, Read, Seek, SeekFrom},
     iter,
 };
+
+use crate::back::edit::Cut;
 
 /// Largest movie box that is read, which is far above any that describes
 /// tracks
@@ -31,6 +33,23 @@ pub(super) fn channels(file: &mut File) -> io::Result<Option<u16>> {
         boxes(&movie)
             .filter(|&(kind, _)| kind == b"trak")
             .find_map(|(_, track)| audio_channels(track))
+    }))
+}
+
+/// Returns the cut that the edit list of the first audio track of the file
+/// makes, or none where the file holds no such list or one that is not read
+pub(in crate::back::audio) fn cut(file: &mut File) -> io::Result<Option<Cut>> {
+    Ok(movie(file)?.and_then(|movie| {
+        let track = boxes(&movie)
+            .filter(|&(kind, _)| kind == b"trak")
+            .map(|(_, track)| track)
+            .find(|&track| audio_channels(track).is_some())?;
+        let media = child(track, b"mdia")?;
+        Cut::read(
+            child(&movie, b"mvhd")?,
+            child(media, b"mdhd")?,
+            child(child(track, b"edts")?, b"elst")?,
+        )
     }))
 }
 
