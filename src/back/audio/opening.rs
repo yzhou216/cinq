@@ -60,10 +60,10 @@ impl Audio {
             .into_iter()
             .for_each(|answer| match answer {
                 Answer::Opened { key, result } => {
-                    // Next try of the devices that failed waits from now
-                    self.tried = Instant::now();
                     // Device that the outputs no longer need goes at once
                     if needs.iter().any(|need| need.key == key) {
+                        // Next try of this device waits from now
+                        self.tried.insert(key.clone(), Instant::now());
                         if let Ok(mixer) = &result {
                             self.probes.opened(key.clone(), mixer.channels());
                         }
@@ -83,6 +83,8 @@ impl Audio {
         // After the answers, since a device that was let go while it opened
         // is idle only once they have come
         self.opener.retain(&needs);
+        self.tried
+            .retain(|key, _| needs.iter().any(|need| need.key == *key));
     }
 
     /// Opens again each device that is absent or has stopped, once every
@@ -114,9 +116,20 @@ impl Audio {
             self.probes.asked(&need.key);
             self.opener.probe(need);
         });
-        if self.tried.elapsed() >= RETRY {
-            self.reopened(failed, &[]);
-        }
+        let due = failed
+            .into_iter()
+            .filter(|need| self.due(&need.key))
+            .collect();
+        self.reopened(due, &[]);
+    }
+
+    /// Returns whether [`RETRY`] has passed since the device last answered,
+    /// which a device that has not answered yet, or that was lost track of,
+    /// has done at once
+    fn due(&self, key: &Key) -> bool {
+        self.tried
+            .get(key)
+            .is_none_or(|answered| answered.elapsed() >= RETRY)
     }
 
     /// Returns whether the device of `need` is open with fewer channels

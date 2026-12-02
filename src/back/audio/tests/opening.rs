@@ -70,10 +70,14 @@ fn the_retry_waits_from_the_answer_of_an_open_not_from_asking_for_it() {
     });
     overdue(&mut audio);
     audio.patched(patch(&show(Channels::MAIN, Channels::Stereo(11, 12))));
-    assert!(audio.tried.elapsed() >= RETRY, "the open has not answered");
+    let b = Some("b".to_owned());
+    assert!(
+        audio.tried[&b].elapsed() >= RETRY,
+        "the open has not answered"
+    );
     gate.release();
     settle(&mut audio);
-    assert!(audio.tried.elapsed() < RETRY);
+    assert!(audio.tried[&b].elapsed() < RETRY);
 }
 
 #[test]

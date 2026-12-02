@@ -66,9 +66,9 @@ fn with_output<'a>(
             .chain([Warning::Channels { output, fault }])
             .collect();
     }
-    let shared = warnings.iter().any(
-        |warning| matches!(warning, Warning::Device { device, .. } if **device == output.device),
-    );
+    let shared = warnings.iter().any(|warning| {
+        matches!(warning, Warning::Device { device, .. } if device.same_as(&output.device))
+    });
     if !shared {
         let warning = Warning::Device {
             device: &output.device,
@@ -84,7 +84,7 @@ fn with_output<'a>(
                 device,
                 fault,
                 outputs,
-            } if *device == output.device => Warning::Device {
+            } if device.same_as(&output.device) => Warning::Device {
                 device,
                 fault,
                 outputs: outputs.into_iter().chain([output.id]).collect(),

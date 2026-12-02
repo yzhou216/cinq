@@ -38,7 +38,7 @@ use std::{collections::HashMap, time::Instant};
 use super::{CueId, OutputId, TICK, Workspace};
 pub use devices::{device::devices, fault::Fault};
 use devices::{fault::RETRY, probes::Probes};
-use patch::Patch;
+use patch::{Key, Patch};
 use probing::reason;
 pub(super) use probing::{NOT_SOUND, probe};
 use sound::{
@@ -71,9 +71,8 @@ pub struct Audio {
     /// starts again for the same run is told from the first start by
     begun: HashMap<CueId, u32>,
     preloader: Preloader,
-    /// When a device last answered an open, from which the devices that
-    /// failed are tried again
-    tried: Instant,
+    /// When each device last answered an open, from which it is tried again
+    tried: HashMap<Key, Instant>,
     /// When to look at the devices that have fewer channels than needed
     probes: Probes,
 }

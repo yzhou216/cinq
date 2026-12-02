@@ -8,7 +8,7 @@
 use iced::Element;
 
 use crate::{
-    back::Device,
+    back::{Device, Fault},
     front::{
         App, Message,
         view::{
@@ -18,13 +18,13 @@ use crate::{
     },
 };
 
-/// Returns whether an output on the default device cannot play, while the
-/// list shows a device that it does not find
+/// Returns whether an output on the default device finds its device not there,
+/// as against there but refused, stopped, or too narrow
 pub(super) fn missing(app: &App) -> bool {
-    app.workspace
-        .outputs()
-        .iter()
-        .any(|output| output.device == Device::Default && faults::fault(app, output.id).is_some())
+    app.workspace.outputs().iter().any(|output| {
+        output.device == Device::Default
+            && matches!(faults::fault(app, output.id), Some(Fault::Missing(_)))
+    })
 }
 
 pub(super) fn view(app: &App) -> Element<'_, Message> {

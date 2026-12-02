@@ -352,6 +352,18 @@ Major changes and improvements in each release of cinq, newest first.
   Before, each key applied the prefix typed so far, so a name that another
   output has, such as Output 1, left the output named Output while the status
   bar said that the name was not applied.
+- A device that failed to open is tried again two seconds after its own last
+  answer, however slowly another device answers.  Before, one clock served all
+  devices, so a device that stalled while opening put off the retry of a spare
+  device that was due.
+- The *Default device* list reads *Not found* only of a device that is not
+  there.  Before, it read so as well of a device that was there but refused to
+  open, had stopped, did not answer, played no sample format of cinq, or had
+  fewer channels than an output needs, such as one plugged in after the list
+  was made.
+- Outputs on one audio device share one warning and one count in the warnings,
+  even where one of them kept the name that the device had before it was
+  renamed.  Before, each spelling of the name made a warning of its own.
 
 ## v0.1.8
 

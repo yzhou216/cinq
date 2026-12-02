@@ -181,10 +181,11 @@ pub(super) fn cues(audio: &Audio) -> Vec<u32> {
     audio.voices.keys().map(|cue| cue.0).sorted().collect()
 }
 
-/// Makes the next retry of `audio` due, as two [`RETRY`] since the latest
-/// answer of a device would
+/// Makes the next retry of every device of `audio` due, as two [`RETRY`]
+/// since its latest answer would
 pub(super) fn overdue(audio: &mut Audio) {
-    audio.tried = Instant::now()
+    let late = Instant::now()
         .checked_sub(2 * RETRY)
         .expect("the clock is past two retries");
+    audio.tried = audio.mixers.keys().map(|key| (key.clone(), late)).collect();
 }

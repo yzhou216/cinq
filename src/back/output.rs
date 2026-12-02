@@ -29,6 +29,18 @@ pub enum Device {
     Named { id: String, name: String },
 }
 
+impl Device {
+    /// Returns whether `other` is the same device, which its ID alone tells,
+    /// since a name from before the device was renamed finds the same one
+    pub fn same_as(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Named { id, .. }, Self::Named { id: other, .. }) => id == other,
+            (Self::Default, Self::Default) => true,
+            _ => false,
+        }
+    }
+}
+
 /// Channels of a device that an output plays on, counted from zero
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Channels {

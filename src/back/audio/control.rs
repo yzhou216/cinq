@@ -4,10 +4,7 @@
 
 //! The calls that the interface makes on the sound output
 
-use std::{
-    collections::HashMap,
-    time::{Duration, Instant},
-};
+use std::{collections::HashMap, time::Duration};
 
 use super::{
     Audio, Fault, Mixer, Opener, OutputId, Patch, Preloader, Probes, RETRY, TICK, Workspace,
@@ -28,7 +25,7 @@ impl Audio {
             voices: HashMap::new(),
             begun: HashMap::new(),
             preloader: Preloader::new(),
-            tried: Instant::now(),
+            tried: HashMap::new(),
             probes: Probes::default(),
         }
     }

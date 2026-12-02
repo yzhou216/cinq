@@ -152,3 +152,16 @@ fn one_channel_is_singular() {
     assert_eq!(Fault::Channels(1).state(), "Past its 1 channel");
     assert_eq!(Fault::Channels(2).state(), "Past its 2 channels");
 }
+
+#[test]
+fn outputs_on_one_device_share_a_warning_even_where_one_kept_an_older_name() {
+    let renamed = Device::Named {
+        id: "coreaudio:DanteVirtualSoundcard_UID".to_owned(),
+        name: "Dante".to_owned(),
+    };
+    let app = app(
+        &[dante(), renamed],
+        vec![(OutputId(1), missing()), (OutputId(2), missing())],
+    );
+    assert_eq!(warnings(&app).len(), 1, "one device is not there");
+}

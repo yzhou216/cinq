@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     back::{Fault, OutputId},
-    front::{App, Problems},
+    front::{App, Problems, config::Config},
 };
 
 #[test]
@@ -48,4 +48,22 @@ fn the_default_device_list_is_lost_while_an_output_on_the_default_fails() {
 fn a_device_that_is_not_found_reads_so_in_words_before_its_id() {
     assert_eq!(placeholder("alsa:front", true), "Not found: alsa:front");
     assert_eq!(placeholder("alsa:front", false), "alsa:front");
+}
+
+#[test]
+fn the_default_device_list_says_not_found_only_of_a_device_that_is_not_there() {
+    let failing = |fault| App {
+        config: Config::default().with_audio_device(Some("alsa:usb".to_owned())),
+        problems: Problems {
+            audio: vec![(OutputId(1), fault)],
+            ..Problems::default()
+        },
+        ..App::default()
+    };
+    // The device is there, and its list was made before it came
+    assert!(!missing(&failing(Fault::Refused(
+        "the device is busy".to_owned()
+    ))));
+    assert!(!missing(&failing(Fault::Channels(2))));
+    assert!(missing(&failing(Fault::Missing("gone".to_owned()))));
 }
