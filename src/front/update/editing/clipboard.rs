@@ -11,14 +11,17 @@
 //! path from the directory of the show that takes them, and the cues that
 //! they target are kept only in the show they came from, whose identities
 //! those are.  Their sends go by the names of the outputs that they had
-//! there, since the identity of an output is its place in a show file.
+//! there, since the identity of an output is its place in a show file, and
+//! the light cues by those of the instruments, which count from one in each
+//! show.
 
 mod copying;
+mod instruments;
 mod pasting;
 
 use std::collections::BTreeMap;
 
-use crate::back::{Cue, Output, OutputId};
+use crate::back::{Cue, InstrumentId, Output, OutputId};
 
 /// Most cues that one paste or one add adds, even of a clipboard that holds
 /// more, which keeps a count typed by mistake from filling the memory
@@ -50,6 +53,9 @@ pub struct Clipboard {
     /// Names of the outputs of that show when the cues were copied, by
     /// identity, which the sends of the cues name
     pub(in crate::front::update) output_names: BTreeMap<OutputId, String>,
+    /// Names of the instruments of that show when the cues were copied, by
+    /// identity, which the light cues name, for those that no other bears
+    pub(in crate::front::update) instrument_names: BTreeMap<InstrumentId, String>,
     /// Outputs copied or cut, in a register of their own, so that copying
     /// an output keeps the cues that were copied
     pub(in crate::front::update) outputs: Register,

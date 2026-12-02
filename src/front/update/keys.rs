@@ -31,6 +31,9 @@ use crate::{
 /// and how to give it the keyboard
 pub(super) const MAIN_WINDOW: &str = "Click the main window for search, help, or hint mode";
 
+/// What the status bar tells when show mode refuses an edit
+pub(super) const LOCKED: &str = "Leave show mode to edit";
+
 impl App {
     /// Returns why a key of `action` does nothing now, when it is one that
     /// changes the show or names a cue, or one that the stage window leaves
@@ -49,7 +52,7 @@ impl App {
                 MAIN_WINDOW
             }),
             (true, _) => None,
-            (false, _) => (!self.editable() && locked).then_some("Leave show mode to edit"),
+            (false, _) => (!self.editable() && locked).then_some(LOCKED),
         }
     }
 

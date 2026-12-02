@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod lights;
+mod patching;
 
 use super::{after, show, typed_setting, with_sound};
 use crate::{

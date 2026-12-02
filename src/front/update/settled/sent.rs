@@ -4,7 +4,7 @@
 
 //! Messages that send a command to the show, or take a setting typed
 
-use super::super::{App, Message};
+use super::super::{App, Message, keys::LOCKED};
 use crate::back::{Command, OutputEdit, PatchEdit};
 
 impl App {
@@ -35,9 +35,7 @@ impl App {
             Message::Patch(PatchEdit::Add) => {
                 let held = self.workspace.patch().len();
                 let app = self.send(Command::Patch(PatchEdit::Add));
-                // The last instrument holds the last address of the last universe
-                let remark = (app.workspace.patch().len() == held)
-                    .then_some("The light patch has no address left for another instrument");
+                let remark = (app.workspace.patch().len() == held).then(|| app.no_instrument());
                 Self {
                     notices: app.notices.with_remark(remark),
                     ..app
@@ -45,6 +43,17 @@ impl App {
             }
             Message::Patch(edit) => self.send(Command::Patch(edit)),
             message => self.paneled_by(&message),
+        }
+    }
+
+    /// Returns why an instrument added changed nothing: show mode, or
+    /// else no identity left, or else the last instrument holding the last
+    /// address of the last universe
+    fn no_instrument(&self) -> &'static str {
+        match (self.editable(), self.workspace.has_identity_left()) {
+            (false, _) => LOCKED,
+            (true, false) => "The light patch has no identity left for another instrument",
+            (true, true) => "The light patch has no address left for another instrument",
         }
     }
 }

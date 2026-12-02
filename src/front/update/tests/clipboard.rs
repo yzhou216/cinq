@@ -4,6 +4,7 @@
 
 mod basic;
 mod elsewhere;
+mod instruments;
 mod limits;
 mod targets;
 mod undoing;

@@ -8,6 +8,7 @@ mod patch;
 mod running;
 mod show_file;
 mod typing;
+mod undoing;
 
 use super::*;
 use crate::back::{Instrument, InstrumentId};

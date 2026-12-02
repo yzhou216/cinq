@@ -77,7 +77,7 @@ fn a_paste_sends_to_the_outputs_of_the_same_names_and_tells_what_it_dropped() {
 }
 
 #[test]
-fn a_paste_tells_the_light_cues_that_the_other_patch_lacks() {
+fn a_paste_drops_the_levels_of_instruments_that_the_other_patch_lacks() {
     let cue = Cue {
         lights: [(InstrumentId(7), 50.0)].into(),
         ..Cue::new(CueId(1), "1", Kind::Light, "").build()
@@ -95,6 +95,6 @@ fn a_paste_tells_the_light_cues_that_the_other_patch_lacks() {
     let pasted = after(elsewhere, [Message::Paste(Place::After, 1)]);
     assert_eq!(
         on_clipboard(&pasted),
-        Some(("Pasted 1 cue, 1 unpatched", true))
+        Some(("Pasted 1 cue, dropped 1 level", true))
     );
 }

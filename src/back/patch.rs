@@ -104,8 +104,7 @@ impl PatchEdit {
     ) -> Vec<Instrument> {
         match self {
             Self::Add => {
-                let next = taken.map(|id| u64::from(id.0) + 1).max().unwrap_or(1);
-                let Ok(id) = u32::try_from(next) else {
+                let Some(id) = next_identity(taken) else {
                     return patch;
                 };
                 let Some((universe, address)) = patch.last().map_or(Some((first(), 1)), after)
@@ -143,6 +142,12 @@ impl PatchEdit {
             Self::Address(..) => patch,
         }
     }
+}
+
+/// Returns the identity after the highest of `taken`, or none once it is the
+/// last that exists
+pub(super) fn next_identity(taken: impl Iterator<Item = InstrumentId>) -> Option<u32> {
+    u32::try_from(taken.map(|id| u64::from(id.0) + 1).max().unwrap_or(1)).ok()
 }
 
 /// Returns the address after that of `last`, which rolls over into the next

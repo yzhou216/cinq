@@ -417,6 +417,15 @@ Major changes and improvements in each release of cinq, newest first.
   error writes what is queued, for two seconds at most.  The status is 130
   for each signal.  Before, only a terminal that can switch screens had the
   handler, so that run elsewhere the signal ended cinq at once and lost both.
+- An instrument that cannot be added tells the true reason in the status bar:
+  that show mode is on, or that no identity is left, as a light cue names the
+  last one.  Before, both said that the patch has no address left.
+- A light cue pasted into another show sets the instruments that bear the
+  names of those it set, and drops the level of an instrument that has no
+  namesake, or whose name two instruments of either show bear, as in *Pasted
+  1 cue, dropped 1 level*.  Before, it set the instruments of the same
+  identity, which count from one in each show, so that it lit a different
+  light, and a missing one showed as unpatched.
 
 ## v0.1.8
 

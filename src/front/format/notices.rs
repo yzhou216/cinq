@@ -22,28 +22,22 @@ pub(super) fn of_cues<'a>(verb: &str, mut cues: impl ExactSizeIterator<Item = &'
     }
 }
 
-/// Tells what a paste of `cues` cues left behind, `sends` sends to outputs
-/// and `targets` targets that the show has no namesake of, and how many of
-/// them are `unpatched` light cues, or nothing where it left none
-pub fn pasted_losses(
-    cues: usize,
-    sends: usize,
-    targets: usize,
-    unpatched: usize,
-) -> Option<String> {
-    let lost = [(sends, "send"), (targets, "target")]
+/// Tells what a paste of `cues` cues left behind, `sends` sends to outputs,
+/// `targets` targets, and `levels` levels of instruments that the show has no
+/// namesake of, or nothing where it left none
+pub fn pasted_losses(cues: usize, sends: usize, targets: usize, levels: usize) -> Option<String> {
+    let lost = [(sends, "send"), (targets, "target"), (levels, "level")]
         .into_iter()
         .filter(|&(number, _)| number > 0)
         .map(|(number, noun)| count(number, noun))
         .collect::<Vec<_>>();
-    let told = [
-        (!lost.is_empty()).then(|| format!("dropped {}", lost.join(" and "))),
-        (unpatched > 0).then(|| format!("{unpatched} unpatched")),
-    ]
-    .into_iter()
-    .flatten()
-    .collect::<Vec<_>>();
-    (!told.is_empty()).then(|| format!("Pasted {}, {}", count(cues, "cue"), told.join(", ")))
+    let told = match &lost[..] {
+        [] => return None,
+        [only] => only.clone(),
+        [first, last] => format!("{first} and {last}"),
+        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
+    };
+    Some(format!("Pasted {}, dropped {told}", count(cues, "cue")))
 }
 
 /// Tells after `told`, which names what an edit did to `cut` cues, that

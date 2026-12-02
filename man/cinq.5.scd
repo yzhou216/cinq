@@ -589,10 +589,12 @@ list keeps its hint, and until the view crosses between the cue lists and the
 outputs, which keep registers apart.
 A paste into another show drops the sends to outputs that have no namesake
 there and the targets outside the cues pasted, and a paste into the same show
-drops the targets of cues that were cut or deleted since.  The status bar says
-how many, as in *Pasted 3 cues, dropped 2 sends*, with the key of undo.
-It also counts the light cues that name instruments which the patch of that
-show lacks, as in *Pasted 3 cues, 2 unpatched*.
+drops the targets of cues that were cut or deleted since.
+A light cue pasted into another show sets the instruments that bear the names
+of those it set, as outputs are found by name, and drops a level whose
+instrument has no namesake, or whose name two instruments of either show bear.
+The status bar says how many, as in *Pasted 3 cues, dropped 2 sends and 1
+level*, with the key of undo.
 A cue that was cut and pasted back into the show that it came from takes back
 its identity, so that the stop, pause, start, GoTo, and fade cues that act on
 it keep acting on it.

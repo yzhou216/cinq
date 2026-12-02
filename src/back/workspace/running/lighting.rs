@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 
 use crate::back::{
     Active, Change, CueId, Instrument, InstrumentId, PatchEdit, Workspace,
-    patch::{DARK, SLOTS},
+    patch::{DARK, SLOTS, next_identity},
 };
 
 /// DMX channels of a universe
@@ -90,13 +90,9 @@ impl Workspace {
     /// brings back, never pass to another.
     pub(in crate::back::workspace) fn patched(self, edit: PatchEdit) -> Self {
         let before = self.patch.clone();
-        let named = self.cues().flat_map(|cue| cue.lights.keys().copied());
-        let taken = before
-            .iter()
-            .map(|instrument| instrument.id)
-            .chain(named)
-            .chain(self.dimmers.keys().copied());
-        let after = edit.clone().applied(before.clone(), taken);
+        let after = edit
+            .clone()
+            .applied(before.clone(), self.taken_instruments());
         if after == before {
             return self;
         }
@@ -105,6 +101,23 @@ impl Workspace {
             before,
             after,
         })
+    }
+
+    /// Returns the identities that an instrument added cannot take
+    fn taken_instruments(&self) -> impl Iterator<Item = InstrumentId> + '_ {
+        let named = self.cues().flat_map(|cue| cue.lights.keys().copied());
+        self.patch
+            .iter()
+            .map(|instrument| instrument.id)
+            .chain(named)
+            .chain(self.dimmers.keys().copied())
+    }
+
+    /// Returns whether an identity is left for another instrument, which
+    /// tells an instrument refused for want of one from one refused for want
+    /// of an address
+    pub fn has_identity_left(&self) -> bool {
+        next_identity(self.taken_instruments()).is_some()
     }
 
     pub(in crate::back::workspace) fn with_patch(self, patch: Vec<Instrument>) -> Self {
