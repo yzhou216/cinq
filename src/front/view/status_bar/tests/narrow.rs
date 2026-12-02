@@ -17,7 +17,14 @@ use crate::{
 fn a_notice_of_wide_and_accented_characters_never_runs_past_any_room() {
     let told = "Changed the name of cue Überraschung, 日本語のキュー | u: undo";
     (0..=told.width() + 12).for_each(|room| {
-        let bar = shown(before([GO]), Some(told.to_owned()), room, &YIELDING, &[]);
+        let bar = shown(
+            before([GO]),
+            Some(told.to_owned()),
+            false,
+            room,
+            &YIELDING,
+            &[],
+        );
         assert!(bar.width() <= room, "{bar:?} in {room} columns");
     });
 }

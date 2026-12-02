@@ -46,16 +46,6 @@ pub fn pasted_losses(
     (!told.is_empty()).then(|| format!("Pasted {}, {}", count(cues, "cue"), told.join(", ")))
 }
 
-/// Returns whether `told`, the notice of a change, says that a cue plays
-/// nowhere or sends to no output now, which the operator cannot see or hear,
-/// where an undo of it brings the sound back
-pub fn silences(told: &str) -> bool {
-    ["to play nowhere", "to no output"]
-        .iter()
-        .any(|phrase| told.contains(phrase))
-        && !told.to_lowercase().starts_with("undid")
-}
-
 /// Tells after `told`, which names what an edit did to `cut` cues, that
 /// `stopped` of them were running and stopped by it, since the silence has no
 /// other cause to read from the bar

@@ -8,6 +8,7 @@
 mod chain;
 mod change;
 mod consequences;
+mod levels;
 mod notices;
 #[cfg(test)]
 mod tests;
@@ -18,12 +19,21 @@ use crate::back::{Active, Advance, Cue, Groups, Kind, Media, Phase, SILENCE, Wor
 pub use chain::{chain, moving, paused};
 pub use change::change;
 use consequences::short;
-pub use consequences::{consequences, consequences_of, leading};
-pub use notices::{clipped, clipped_outputs, pasted_losses, silences, stopping, turned};
+pub use consequences::{consequences, consequences_of, leading, silences, strands};
+pub(in crate::front) use levels::{decibels, light_now};
+pub use notices::{clipped, clipped_outputs, pasted_losses, stopping, turned};
 use notices::{of_cues, the_output};
 
-/// Formats seconds as `m:ss.s`
+/// Longest time in seconds that the clock tells to the tenth, which is where
+/// tenths stop being exact in double precision
+const CLOCKED: f64 = 9e14;
+
+/// Formats seconds as `m:ss.s`, or in powers of ten from [`CLOCKED`] on, so
+/// that two times that differ never read the same
 fn clock(seconds: f64) -> String {
+    if seconds >= CLOCKED {
+        return format!("{seconds:e}");
+    }
     let tenths = (seconds.max(0.0) * 10.0).round() as u64;
     format!("{}:{:02}.{}", tenths / 600, tenths / 10 % 60, tenths % 10)
 }
@@ -143,16 +153,6 @@ fn elsewhere(workspace: &Workspace, cue: &Cue, target: &Cue) -> String {
         .unwrap_or_default()
 }
 
-/// Formats a level in dB without the unit, as the level field holds it.
-/// Silence reads `-inf`, which every level field also takes as typed.
-pub(super) fn decibels(db: f32) -> String {
-    if db <= SILENCE {
-        "-inf".to_owned()
-    } else {
-        format!("{db:+.1}")
-    }
-}
-
 /// Counts things by name, as in `1 cue` and `2 cues`
 pub(super) fn count(number: usize, noun: &str) -> String {
     let plural = if number == 1 { "" } else { "s" };
@@ -190,6 +190,6 @@ pub(super) fn number(cue: &Cue) -> String {
     if cue.number.trim().is_empty() {
         format!("\"{}\"", one_line(&cue.name))
     } else {
-        cue.number.clone()
+        one_line(&cue.number)
     }
 }

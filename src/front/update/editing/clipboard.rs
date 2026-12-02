@@ -36,6 +36,9 @@ pub struct Clipped {
     /// Whether the notice tells a change that undo takes back, a cut or a
     /// paste, so that the status bar hints the key of undo
     pub cut: bool,
+    /// Whether the notice tells that a cue now sends to no output, which
+    /// the operator cannot hear
+    pub silent: bool,
 }
 
 #[derive(Default)]

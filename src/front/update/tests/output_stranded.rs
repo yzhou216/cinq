@@ -9,7 +9,7 @@ use super::{
 };
 use crate::{
     back::{Command, CueId, Edit, OutputId, Sends},
-    front::{App, Focus, Message, Setting},
+    front::{App, Focus, Message, Setting, format},
 };
 
 fn sending_to_the_house() -> App {
@@ -34,11 +34,23 @@ fn a_cut_that_takes_every_output_of_a_cue_counts_the_cues_that_send_nowhere() {
         ))
     );
     assert_eq!(cut.workspace.stranded().count(), 1);
+    assert!(
+        cut.notices
+            .clipped
+            .as_ref()
+            .is_some_and(|clipped| clipped.silent)
+    );
     // One output of the two is enough for the cue to play
     let part = typed(sending_to_the_house(), "dd");
     assert_eq!(
         on_clipboard(&part),
         Some(("Cues without sends play on House R, cut House L", true))
+    );
+    assert!(
+        part.notices
+            .clipped
+            .as_ref()
+            .is_some_and(|clipped| !clipped.silent)
     );
 }
 
@@ -49,13 +61,20 @@ fn a_delete_counts_them_too_and_undo_and_redo_tell_only_what_they_bring_about() 
         noticed(&deleted),
         "1 cue now sends to no output, cues without sends play on Sub, deleted 2 outputs"
     );
+    let silences = |app: &App| {
+        let (_, latest) = app.workspace.latest_change().expect("a change");
+        format::silences(&app.workspace, latest)
+    };
+    assert!(silences(&deleted));
     let undone = typed(deleted, "u");
+    assert!(!silences(&undone));
     assert_eq!(undone.workspace.stranded().count(), 0);
     assert_eq!(
         noticed(&undone),
         "Cues without sends play on House L, deleted 2 outputs"
     );
     let redone = after(undone, [Message::Redo(1)]);
+    assert!(silences(&redone));
     assert!(noticed(&redone).contains("1 cue now sends to no output"));
 }
 

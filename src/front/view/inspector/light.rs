@@ -21,7 +21,7 @@ use super::{
 use crate::{
     back::{Instrument, PatchEdit, one_line},
     front::{
-        App, Message, Setting,
+        App, Message, Setting, format,
         message::reasons::{address_help, rejection},
         view::{
             ADDRESS, FORMS, button, char_width,
@@ -75,7 +75,7 @@ fn now_cell<'a>(app: &App, instrument: &Instrument) -> Element<'a, Message> {
     {
         return text("").into();
     }
-    text(format!("{:.0}%", app.workspace.light_level(instrument.id))).into()
+    text(format::light_now(app.workspace.light_level(instrument.id))).into()
 }
 
 fn address_room() -> f32 {

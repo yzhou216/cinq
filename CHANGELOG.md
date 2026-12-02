@@ -379,6 +379,22 @@ Major changes and improvements in each release of cinq, newest first.
   run.  Before, a chain that ran thousands of cues at once took 130 to 260 ms
   in each frame of a show of 5,000 cues, and a key pressed meanwhile waited
   for the frame.
+- The status bar takes a notice as one of silence from the change that it
+  tells, never from its words.  Before, a cue named "Sent to no output" made
+  every notice about it count as silence, which dropped the hint of Enter.
+- A level that rounds to zero reads +0.0 in every level field, as zero does.
+  Before, -0 or a level just below zero read -0.0.
+- A level just above silence reads -59.9 in every level field, never -60.0,
+  which a field takes for -inf.  Before, a level from -59.99 to -59.95 read
+  -60.0, which typed back in made the cue silent.
+- A cue number with a line break or a tab in a show file reads on one line in
+  the status bar and the notices.  Before, it took a second line of the bar.
+- A time too long for the clock, 900 trillion seconds or more, reads in powers
+  of ten in the cue list, as 1e30.  Before, every such time read as the same
+  one, so that a pre-wait of 1e30 looked like one of 1e25.
+- The Now column of the light patch reads a level that sends DMX above 0 in
+  tenths of a percent, as 0.3%, where it rounds to nothing.  Before, a level
+  from 0.2 to 0.5 percent read 0%, though the channel was at 1.
 
 ## v0.1.8
 

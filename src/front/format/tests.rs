@@ -6,6 +6,7 @@ mod chains;
 mod changes;
 mod edits;
 mod moves;
+mod numbers;
 mod outputs;
 mod playing;
 mod standby;

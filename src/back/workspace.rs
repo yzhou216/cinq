@@ -40,7 +40,7 @@ use crate::back::{CueList, Instrument, InstrumentId, Outgoing, Output, OutputId}
 pub use checks::Unlit;
 use history::History;
 use running::lighting::Dimmer;
-pub use running::lighting::Universe;
+pub use running::lighting::{Universe, dmx};
 
 /// Show as a whole
 ///

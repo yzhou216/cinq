@@ -141,6 +141,7 @@ impl Workspace {
     }
 }
 
-fn dmx(level: f32) -> u8 {
+/// Returns the value that DMX carries for `level`, in percent
+pub fn dmx(level: f32) -> u8 {
     (level.clamp(0.0, 100.0) * 2.55).round() as u8
 }

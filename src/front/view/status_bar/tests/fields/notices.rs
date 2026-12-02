@@ -40,6 +40,7 @@ fn the_key_that_leaves_a_field_outlasts_the_words_of_a_notice_that_is_cut() {
         shown(
             &hints,
             Some(told.to_owned()),
+            false,
             room,
             &YIELDING_IN_FIELD,
             outlasting,
@@ -62,6 +63,7 @@ fn a_notice_that_would_keep_under_three_words_gives_its_room_to_the_keys() {
         shown(
             &hints,
             Some(told.to_owned()),
+            false,
             room,
             &YIELDING_IN_FIELD,
             &[Action::Cancel],
@@ -78,8 +80,16 @@ fn a_notice_that_would_keep_under_three_words_gives_its_room_to_the_keys() {
 #[test]
 fn a_notice_that_is_cut_keeps_the_words_that_tell_which_cue_before_those_that_do_not() {
     let hints = before([(Action::Redo, "Control+r: redo")]);
-    let shown =
-        |told: &str, room| shown(&hints, Some(told.to_owned()), room, &YIELDING_IN_FIELD, &[]);
+    let shown = |told: &str, room| {
+        shown(
+            &hints,
+            Some(told.to_owned()),
+            false,
+            room,
+            &YIELDING_IN_FIELD,
+            &[],
+        )
+    };
     let told = "Undid: changed the number of cue 6.5";
     let key = " | Control+r: redo";
     let room = |text: &str| text.width() + key.width();

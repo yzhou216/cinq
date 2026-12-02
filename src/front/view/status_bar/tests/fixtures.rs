@@ -139,6 +139,7 @@ pub(super) fn clipping(told: &str, cut: bool, workspace: Workspace) -> App {
             clipped: Some(Clipped {
                 told: told.to_owned(),
                 cut,
+                silent: false,
             }),
             ..Notices::default()
         },

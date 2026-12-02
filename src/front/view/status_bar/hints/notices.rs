@@ -64,9 +64,7 @@ pub(in crate::front::view::status_bar) fn clipped(app: &App) -> Option<String> {
 /// which notices outrank when the bar is short.
 pub(in crate::front::view::status_bar) fn notice(app: &App) -> Option<String> {
     let workspace = &app.workspace;
-    let (turn, change) = workspace.latest_change().filter(|(_, change)| {
-        !app.navigation.outputs_shown() || matches!(change, Change::Outputs { .. })
-    })?;
+    let (turn, change) = told_change(app)?;
     let told = format::change(workspace, change);
     let told = match (turn, change) {
         (Turn::Done, Change::Edited { cue, .. }) => stopping(app, told, &[*cue]),
@@ -113,4 +111,30 @@ fn stopping(app: &App, told: String, cues: &[CueId]) -> String {
         .filter(|cue| cues.contains(cue))
         .count();
     format::stopping(told, cues.len(), stopped)
+}
+
+/// Returns the latest change to the show that the bar tells, which is only a
+/// change to the outputs while the outputs show
+fn told_change(app: &App) -> Option<(Turn, &Change)> {
+    app.workspace.latest_change().filter(|(_, change)| {
+        !app.navigation.outputs_shown() || matches!(change, Change::Outputs { .. })
+    })
+}
+
+/// Returns whether what [`told`] tells is of a cue gone silent, which the
+/// operator cannot hear, so that it outlasts what Enter does.  A notice that
+/// an undo took back is not, as it brings the sound back.  This reads what the
+/// notice is of, never its words, which hold the names of cues and outputs.
+pub(in crate::front::view::status_bar) fn silent(app: &App) -> bool {
+    let asked = app.notices.clipped.as_ref().map(|clipped| clipped.silent);
+    let other = (app.notices.remark.is_some()
+        || app.notices.unapplied.is_some()
+        || app.notices.told.is_some())
+    .then_some(false);
+    !menu_open(app)
+        && asked.or(other).unwrap_or_else(|| {
+            told_change(app).is_some_and(|(turn, change)| {
+                turn != Turn::Undone && format::silences(&app.workspace, change)
+            })
+        })
 }

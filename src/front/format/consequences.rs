@@ -14,7 +14,7 @@ use itertools::Itertools;
 
 use super::count;
 use crate::{
-    back::{Change, Output, Workspace, one_line},
+    back::{Change, Edit, Output, Workspace, one_line},
     front::shorten::shortened,
 };
 
@@ -84,4 +84,25 @@ fn stranding(workspace: &Workspace, was: &[Output]) -> Option<String> {
         let verb = if now == 1 { "sends" } else { "send" };
         format!("{} now {verb} to no output", count(now, "cue"))
     })
+}
+
+/// Returns whether the change from `before` to `after` left cues sending to
+/// no output that sent to one before, which the operator cannot hear
+pub fn strands(workspace: &Workspace, before: &[Output], after: &[Output]) -> bool {
+    stranding(workspace, came_from(workspace, before, after)).is_some()
+}
+
+/// Returns whether `change`, as made or made again, leaves a cue that plays
+/// nowhere or sends to no output now, which the operator cannot see or hear,
+/// where an undo of it brings the sound back.  It reads what the change is,
+/// so that no name in the words of its notice can say it.
+pub fn silences(workspace: &Workspace, change: &Change) -> bool {
+    match change {
+        Change::Edited {
+            redo: Edit::Sends(Some(sends)),
+            ..
+        } => sends.is_empty(),
+        Change::Outputs { before, after, .. } => strands(workspace, before, after),
+        _ => false,
+    }
 }

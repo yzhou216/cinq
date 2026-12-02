@@ -44,6 +44,7 @@ impl App {
         let clipped = Clipped {
             told: format::clipped(verb, &cues),
             cut,
+            silent: false,
         };
         Self {
             clipboard: Clipboard {

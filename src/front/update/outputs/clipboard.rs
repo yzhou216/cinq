@@ -37,7 +37,7 @@ impl App {
                     .collect()
             })
             .unwrap_or_default();
-        self.registered(outputs, "copied", false, None)
+        self.registered(outputs, "copied", false, None, false)
     }
 
     /// Cuts as [`App::copied_outputs`] copies, and deletes the outputs
@@ -45,19 +45,22 @@ impl App {
     pub(in crate::front::update) fn cut_outputs(self, count: usize) -> Self {
         let before = self.workspace.outputs().to_vec();
         let (app, taken) = self.taking_outputs(count, Command::CutOutputs);
-        let told = format::consequences(&app.workspace, &before, app.workspace.outputs());
-        app.registered(taken, "cut", true, told)
+        let after = app.workspace.outputs();
+        let told = format::consequences(&app.workspace, &before, after);
+        let silent = format::strands(&app.workspace, &before, after);
+        app.registered(taken, "cut", true, told, silent)
     }
 
     /// Puts `outputs` in the register, if there are any, and tells what went
     /// there by the `verb`, in lower case, after `facts` of what it did to the
-    /// cues
+    /// cues, which `silent` says left some sending to no output
     fn registered(
         self,
         outputs: Vec<Output>,
         verb: &str,
         cut: bool,
         facts: Option<String>,
+        silent: bool,
     ) -> Self {
         if outputs.is_empty() {
             return self;
@@ -65,6 +68,7 @@ impl App {
         let clipped = Clipped {
             told: format::clipped_outputs(verb, &outputs, facts),
             cut,
+            silent,
         };
         Self {
             clipboard: Clipboard {

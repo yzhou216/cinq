@@ -10,7 +10,10 @@ mod warnings;
 use unicode_width::UnicodeWidthStr;
 
 use super::{
-    super::{hints::notices::notice, hints_in, name},
+    super::{
+        hints::notices::{notice, silent},
+        hints_in, name,
+    },
     cancel::COLUMNS,
     clipping, opened,
 };

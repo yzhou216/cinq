@@ -32,9 +32,20 @@ fn the_notice_of_a_cue_gone_silent_outlasts_what_enter_does_but_a_plain_one_does
 }
 
 #[test]
-fn only_a_notice_of_silence_that_an_undo_has_not_taken_back_silences() {
-    assert!(format::silences("changed cue 2 to play nowhere"));
-    assert!(format::silences("1 cue now sends to no output"));
-    assert!(!format::silences("undid: changed cue 2 to play nowhere"));
-    assert!(!format::silences("changed where cue 2 plays"));
+fn only_a_change_that_leaves_a_cue_silent_and_that_an_undo_has_not_taken_back_silences() {
+    let silences = |sends: Option<Sends>, undone: bool| {
+        let workspace = rain().apply(Command::Edit(CueId(1), Edit::Sends(sends)));
+        let workspace = if undone {
+            workspace.apply(Command::Undo)
+        } else {
+            workspace
+        };
+        silent(&App {
+            workspace,
+            ..App::default()
+        })
+    };
+    assert!(silences(Some(Sends::new()), false));
+    assert!(!silences(Some(Sends::new()), true));
+    assert!(!silences(None, false));
 }

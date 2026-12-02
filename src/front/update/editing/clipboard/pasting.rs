@@ -76,9 +76,11 @@ impl App {
         };
         let app = self.send(paste).showing(first, None);
         Self {
-            notices: app
-                .notices
-                .with_clipped(told.map(|told| Clipped { told, cut: true })),
+            notices: app.notices.with_clipped(told.map(|told| Clipped {
+                told,
+                cut: true,
+                silent: false,
+            })),
             ..app
         }
     }

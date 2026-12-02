@@ -83,7 +83,7 @@ fn hints_in(app: &App, room: usize) -> String {
     let told = hints::notices::told(app);
     // A cue gone silent is what the operator cannot hear, so that its notice
     // outlasts what Enter does, which only teaches
-    let silent = told.as_deref().is_some_and(format::silences);
+    let silent = hints::notices::silent(app);
     let outlasting = order::outlasting(app)
         .into_iter()
         .filter(|action| !(silent && *action == Action::Pick))
@@ -91,6 +91,7 @@ fn hints_in(app: &App, room: usize) -> String {
     fit::shown(
         |told| hints::hints_told(app, told),
         told,
+        silent,
         room,
         order::yielding(app),
         &outlasting,
