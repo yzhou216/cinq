@@ -109,8 +109,10 @@ last cue.  A number before the operator, before the motion, or both
 multiplies, so that \key{2d3j} cuts seven cues.  A key that does not
 continue the sequence cancels it and does nothing: cinq drops the keys typed
 so far without a sound or a message, so that a mistyped \key{dx} cuts nothing
-and the status bar goes back to its usual hints.  The keys for GO and Panic
-act immediately, even in the middle of a sequence.  \key{Control+c} cancels a
+and the status bar goes back to its usual hints.  A click or a turn of the
+wheel in the main window drops the keys typed so far in the same way.  The
+keys for GO and Panic act immediately, even in the middle of a sequence.
+\key{Control+c} cancels a
 sequence, as it does in Vim, and the status bar hints it while a sequence
 waits or a text field has the keyboard, so that no one reaches for
 \key{Escape}, which is Panic.
@@ -166,7 +168,9 @@ place for you, as Vimium does in a browser.
   no label is ignored, so that a slip never runs the next letters as commands.
   GO and Panic act as ever and leave too, and so does a cue that starts or ends
   in the Active list of the sidebar, since the labels would no longer lie on
-  their places.
+  their places.  A turn of the wheel, a resize of the window, a warning that
+  comes or goes, an OSC command that acts, and the opening of another show
+  leave it for the same reason.
 \end{enumerate}
 
 The help page takes labels on its links.  The rows of the cue list have their
