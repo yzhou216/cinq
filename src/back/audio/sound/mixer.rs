@@ -25,7 +25,7 @@ mod stream;
 #[cfg(test)]
 mod tests;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use rtrb::{Consumer, Producer};
 
@@ -68,4 +68,8 @@ pub(in crate::back::audio) struct Mixer {
     tells: Tells,
     /// Identity that the next sound takes
     next: u64,
+    /// Changes of gains and removals that the full ring of commands would not
+    /// take, which wait for a later sync, oldest first, one at most for each
+    /// sound
+    waiting: VecDeque<Command>,
 }

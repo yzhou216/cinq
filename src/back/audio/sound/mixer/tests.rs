@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod blocks;
 mod devices;
 mod fading;
+mod full;
 mod routing;
 mod samples;
 
@@ -11,6 +13,7 @@ use std::sync::Arc;
 
 use kira::{
     AudioManager, AudioManagerSettings, Frame,
+    backend::Renderer,
     sound::static_sound::{StaticSoundData, StaticSoundSettings},
 };
 use rtrb::{Consumer, Producer, RingBuffer};
@@ -67,23 +70,7 @@ impl Bench {
 
     /// Plays a second of [`SOUND`] at `gains`
     fn play(mut self, id: u64, gains: Gains) -> Self {
-        let rate = self.rate;
-        let Ok(mut manager) = AudioManager::<Feed>::new(AudioManagerSettings {
-            backend_settings: rate,
-            ..AudioManagerSettings::default()
-        });
-        manager
-            .play(StaticSoundData {
-                sample_rate: rate,
-                frames: Arc::from(vec![SOUND; rate as usize]),
-                settings: StaticSoundSettings::default(),
-                slice: None,
-            })
-            .expect("a sound plays");
-        let renderer = manager
-            .backend_mut()
-            .take()
-            .expect("kira starts the backend");
+        let (renderer, manager) = voice(self.rate);
         let sent = self.commands.push(Command::add(id, renderer, gains));
         assert!(sent.is_ok(), "the ring takes the sound");
         self._managers.push(manager);
@@ -109,6 +96,28 @@ impl Bench {
             })
             .collect()
     }
+}
+
+/// Returns the renderer of a second of [`SOUND`] at `rate`, with the manager
+/// that must live as long as the sound plays
+fn voice(rate: u32) -> (Renderer, AudioManager<Feed>) {
+    let Ok(mut manager) = AudioManager::<Feed>::new(AudioManagerSettings {
+        backend_settings: rate,
+        ..AudioManagerSettings::default()
+    });
+    manager
+        .play(StaticSoundData {
+            sample_rate: rate,
+            frames: Arc::from(vec![SOUND; rate as usize]),
+            settings: StaticSoundSettings::default(),
+            slice: None,
+        })
+        .expect("a sound plays");
+    let renderer = manager
+        .backend_mut()
+        .take()
+        .expect("kira starts the backend");
+    (renderer, manager)
 }
 
 /// Gains of a device of `channels` channels, which send left and right

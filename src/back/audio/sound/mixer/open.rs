@@ -4,6 +4,8 @@
 
 //! Opening of the device of a mixer, and the stream that plays it
 
+use std::collections::VecDeque;
+
 use kira::backend::cpal::cpal::{
     self, Device, I24, SampleFormat, Stream,
     traits::{HostTrait, StreamTrait},
@@ -82,6 +84,7 @@ impl Mixer {
             asked: channels,
             tells,
             next: 0,
+            waiting: VecDeque::new(),
         };
         Ok((mixer, stream))
     }

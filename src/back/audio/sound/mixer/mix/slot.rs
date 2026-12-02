@@ -44,6 +44,14 @@ impl Command {
             leaving: false,
         }))
     }
+
+    /// Returns the identity of the sound that the command is for
+    pub(in crate::back::audio::sound::mixer) fn id(&self) -> u64 {
+        match self {
+            Self::Add(slot) => slot.id,
+            Self::Route(id, _) | Self::Remove(id) => *id,
+        }
+    }
 }
 
 /// What the stream no longer needs, which the main thread frees

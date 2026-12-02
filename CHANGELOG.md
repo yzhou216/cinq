@@ -266,6 +266,13 @@ Major changes and improvements in each release of cinq, newest first.
 - A fragmented MP4 file, whose samples lie in `moof` boxes, reads `is a
   fragmented MP4 file, which cinq does not support`, and the cue reads BROKEN.
   Before, it read `holds no H.264 video`, which was untrue.
+- A send edited while the device of a sound cannot keep up, such as one with a
+  hung driver, reaches the sound once the device takes commands again.  Before,
+  the screen showed the new gains and the sound kept the old for good.
+- Escape or a stop on a device that cannot keep up, such as one with a hung
+  driver, ends the sound once the device takes commands again.  Before, the
+  stop was lost and the sound played on after the device recovered, with no cue
+  left to stop it.
 
 ## v0.1.8
 

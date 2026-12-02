@@ -5,7 +5,7 @@
 //! Mixer without a device, for tests that play through a mix that they
 //! render
 
-use std::sync::atomic::Ordering;
+use std::{collections::VecDeque, sync::atomic::Ordering};
 
 use rtrb::RingBuffer;
 
@@ -32,6 +32,7 @@ impl Mixer {
             asked,
             tells: Tells::new(),
             next: 0,
+            waiting: VecDeque::new(),
         };
         (mixer, mix)
     }
