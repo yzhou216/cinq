@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod labels;
+mod places;
 mod walk;
 
 use iced::{Point, Rectangle, Size};

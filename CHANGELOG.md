@@ -232,6 +232,8 @@ Major changes and improvements in each release of cinq, newest first.
 - A group shows the time left of the cues in it as they run now.  Before, a cue
   in it that GO fired again, or that a pause cue held, left the group counting
   down to 0 while the cue still played.
+- Shift+Backspace in hint mode takes the last letter back, as Backspace does.
+  Before, it left hint mode.
 
 ## v0.1.8
 

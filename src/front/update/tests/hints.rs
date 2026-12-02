@@ -4,6 +4,7 @@
 
 mod choosing;
 mod leaving;
+mod slips;
 mod toggling;
 
 use iced::{Point, Rectangle, Size};

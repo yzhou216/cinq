@@ -24,13 +24,15 @@ impl App {
         press: Press,
         repeat: bool,
     ) -> (Self, Task<Message>) {
-        let backspace = Press::from_key(&Key::Named(Named::Backspace), Modifiers::empty());
+        // Shift held still takes a letter back, as it does in Vim
+        let backspace = [Modifiers::empty(), Modifiers::SHIFT]
+            .map(|modifiers| Press::from_key(&Key::Named(Named::Backspace), modifiers));
         let typed = self.typing.hints().map_or("", Hints::typed).to_owned();
         match self.config.keymap.alone(press) {
             Some(action) if action.acts_at_once() => self.without_hints().typed(press, repeat),
             // Held letter would pick the labels that it begins in a row
             _ if repeat => (self, Task::none()),
-            _ if Some(press) == backspace => match typed.char_indices().next_back() {
+            _ if backspace.contains(&Some(press)) => match typed.char_indices().next_back() {
                 Some((last, _)) => self.hint_typed_as(typed[..last].to_owned()),
                 None => (self.without_hints(), Task::none()),
             },
