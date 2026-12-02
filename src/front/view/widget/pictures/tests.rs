@@ -81,3 +81,66 @@ fn picture_short_of_the_region_by_under_a_pixel_covers_it() {
     let layers = [layer(1, (16, 9), 1.0), layer(2, (1920, 1080), 1.0)];
     assert_eq!(uncovered(bounds, &layers).len(), 1);
 }
+
+fn region(width: f32, height: f32) -> Rectangle {
+    Rectangle::with_size(Size::new(width, height))
+}
+
+#[test]
+fn picture_in_a_region_of_any_size_fits_inside_it_in_finite_numbers() {
+    [
+        (0.0, 0.0),
+        (0.0, 900.0),
+        (1600.0, 0.0),
+        (1.0, 1.0),
+        (7680.0, 4320.0),
+        (1.0e7, 3.0),
+    ]
+    .into_iter()
+    .for_each(|(width, height)| {
+        [(1, 1), (16, 9), (1, 9000), (9000, 1), (u32::MAX, 1)]
+            .into_iter()
+            .for_each(|(across, down)| {
+                let bounds = region(width, height);
+                let fit = fitted(bounds, Size::new(across, down));
+                let numbers = [fit.x, fit.y, fit.width, fit.height];
+                assert!(numbers.iter().all(|number| number.is_finite()), "{fit:?}");
+                assert!(fit.width <= width + 0.01 && fit.height <= height + 0.01);
+            });
+    });
+}
+
+#[test]
+fn layers_that_cannot_draw_neither_cover_the_region_nor_go_unlisted() {
+    let short = Layer {
+        picture: image::Handle::from_rgba(1600, 900, vec![0; 4]),
+        ..layer(2, (1600, 900), 1.0)
+    };
+    assert_eq!(showing(&[layer(1, (16, 9), 1.0), short]), [1, 2]);
+    assert_eq!(showing(&[]), Vec::<u32>::new());
+}
+
+#[test]
+fn only_the_topmost_layer_that_covers_the_region_decides_what_shows() {
+    let layers = [
+        layer(1, (16, 9), 1.0),
+        layer(2, (16, 9), 1.0),
+        layer(3, (4, 3), 1.0),
+        layer(4, (16, 9), 1.0),
+        layer(5, (16, 9), 0.5),
+        layer(6, (16, 9), 0.0),
+    ];
+    assert_eq!(showing(&layers), [4, 5, 6]);
+}
+
+#[test]
+fn layer_whose_opacity_is_not_a_number_does_not_cover_the_region() {
+    let layers = [layer(1, (16, 9), 1.0), layer(2, (16, 9), f32::NAN)];
+    assert_eq!(showing(&layers), [1, 2]);
+}
+
+#[test]
+fn region_without_size_is_covered_by_the_topmost_whole_layer() {
+    let layers = [layer(1, (16, 9), 1.0), layer(2, (4, 3), 1.0)];
+    assert_eq!(uncovered(region(0.0, 0.0), &layers).len(), 1);
+}
