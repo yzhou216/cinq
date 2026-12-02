@@ -5,7 +5,7 @@
 use unicode_width::UnicodeWidthStr;
 
 use crate::{
-    back::{Command, Cue, CueId, Kind, Workspace, fresh, loaded, sound},
+    back::{Command, Cue, CueId, IdMap, Kind, Workspace, fresh, loaded, sound},
     front::view::sidebar::running::{entry, idle},
 };
 
@@ -91,7 +91,8 @@ fn a_fade_of_a_target_that_is_not_playing_says_so() {
         .apply(Command::Tick(1.0));
     let active = alone.active_of(CueId(2)).expect("the fade runs");
     let cue = alone.cue(CueId(2)).expect("the cue is there");
-    assert!(idle(&alone, active, cue));
+    let running: IdMap<()> = alone.active().iter().map(|run| (run.id, ())).collect();
+    assert!(idle(active, cue, alone.target(cue), &running));
     assert_eq!(
         entry(active, cue, Some(&rain), 40, false, true).1,
         "target not playing"

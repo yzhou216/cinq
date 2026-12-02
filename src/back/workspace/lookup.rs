@@ -5,7 +5,7 @@
 //! Finding the cue lists, the cues, and the running cues of a workspace
 
 use super::Workspace;
-use crate::back::{Active, Cue, CueId, CueList};
+use crate::back::{Active, Cue, CueId, CueList, IdMap};
 
 impl Workspace {
     pub fn lists(&self) -> &[CueList] {
@@ -44,6 +44,20 @@ impl Workspace {
         let number = number.trim();
         self.cues()
             .find(|cue| !number.is_empty() && cue.number.trim() == number)
+    }
+
+    /// Returns the cues of `ids` by identity, the first of those that share
+    /// one as `cue` finds it, in one pass over every cue, where a scan for
+    /// each of many identities would take as many passes
+    pub fn cues_of(&self, ids: impl IntoIterator<Item = CueId>) -> IdMap<&Cue> {
+        let wanted: IdMap<()> = ids.into_iter().map(|id| (id, ())).collect();
+        self.cues().filter(|cue| wanted.contains_key(&cue.id)).fold(
+            IdMap::default(),
+            |mut found, cue| {
+                found.entry(cue.id).or_insert(cue);
+                found
+            },
+        )
     }
 
     pub fn target(&self, cue: &Cue) -> Option<&Cue> {

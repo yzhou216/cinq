@@ -12,7 +12,7 @@ use unicode_width::UnicodeWidthStr;
 
 use super::super::{SPACING, button, char_width, format, widget::shortened};
 use crate::{
-    back::{Active, Cue, Kind, Phase, Workspace},
+    back::{Active, Cue, IdMap, Kind, Phase},
     front::Message,
 };
 
@@ -108,11 +108,9 @@ fn with_target(how: String, cue: &Cue, target: Option<&Cue>, columns: usize) -> 
 
 /// Returns whether a fade or devamp cue that is under way acts on a target
 /// that is not playing, which both leave alone, so that the cue runs its
-/// time out and changes nothing
-pub(super) fn idle(workspace: &Workspace, active: &Active, cue: &Cue) -> bool {
+/// time out and changes nothing.  The `running` cues are those that play.
+pub(super) fn idle(active: &Active, cue: &Cue, target: Option<&Cue>, running: &IdMap<()>) -> bool {
     matches!(cue.kind, Kind::Fade | Kind::Devamp)
         && matches!(active.phase(), Phase::Running { .. })
-        && workspace
-            .target(cue)
-            .is_some_and(|target| workspace.active_of(target.id).is_none())
+        && target.is_some_and(|target| !running.contains_key(&target.id))
 }
