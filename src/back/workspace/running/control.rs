@@ -70,6 +70,7 @@ impl Workspace {
         };
         let notice = RELEASE_NOTICE.max(ahead + MARGIN);
         self.with_active(target, |active| active.released(notice))
+            .respanned_around(target)
     }
 
     /// Carries out a GoTo cue, which moves the standby of the list that

@@ -7,6 +7,13 @@
 #[cfg(test)]
 mod tests;
 
+/// Returns the sum of two times, held at the longest time that `f32` can
+/// hold, so that waits that add past its range stay finite and no cue waits
+/// forever
+pub(in crate::back::cue) fn sum(first: f32, second: f32) -> f32 {
+    (first + second).min(f32::MAX)
+}
+
 /// Time in seconds as the operator typed it, along with its value
 ///
 /// Keeping the text lets the operator type intermediate input such as `1.`

@@ -674,6 +674,7 @@ holds:
 - *follow* fires it once the action of the group ends, which is when the
   last of the actions of the cues that it holds ends, each counted from the end
   of the pre-wait of the group.
+  A cue that GO skips, as a fade cue with no target, counts for nothing.
   A group never ends its action where a cue in it never ends, as a cue that
   loops, or a picture cue, never does, so that it fires nothing by *follow*.
 
@@ -681,6 +682,8 @@ The run of a group begins its action once its pre-wait is over, and lasts while
 any cue that the group holds runs.
 It ends once its action has begun and none of those runs, which happens when
 they all end or all stop, and its end stops nothing.
+Where the last of them stops, the cues that wait for the group are stopped as
+well, as they are for a cue that stops.
 The cue list and the sidebar show it as they show any run: the time that is
 left, while the group has an end, and _running_ while a cue in it never ends.
 

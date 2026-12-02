@@ -6,7 +6,7 @@
 //! action takes
 
 use super::Groups;
-use crate::back::{Cue, CueId, Kind};
+use crate::back::{Cue, CueId, Kind, cue::seconds::sum};
 
 impl<'a> Groups<'a> {
     /// Returns the cues one GO on `start` fires, each paired with its delay
@@ -23,7 +23,7 @@ impl<'a> Groups<'a> {
             let cue = self.list.cues.get(index)?;
             cue.next_delay_in(self)
                 .filter(|_| !inside)
-                .map(|gap| (self.extent(index).end, delay + gap))
+                .map(|gap| (self.extent(index).end, sum(delay, gap)))
         })
         .take_while(|&(index, _)| index < self.list.cues.len())
         .flat_map(|(index, delay)| self.fired_with(index, delay))
@@ -39,12 +39,12 @@ impl<'a> Groups<'a> {
             .scan(Vec::<(u8, f32)>::new(), |groups, row| {
                 let depth = self.depths[row];
                 groups.retain(|&(above, _)| above < depth);
-                let held: f32 = groups.iter().map(|(_, wait)| wait).sum();
+                let held = groups.iter().fold(0.0, |held, &(_, wait)| sum(held, wait));
                 let cue = &self.list.cues[row];
                 if cue.kind == Kind::Group {
                     groups.push((depth, cue.pre_wait.value()));
                 }
-                Some((cue, delay + held))
+                Some((cue, sum(delay, held)))
             })
             .collect()
     }
@@ -58,8 +58,21 @@ impl<'a> Groups<'a> {
             return cue.action();
         }
         self.held(cue)
-            .map(|held| held.pre_wait.value() + self.action_of(held))
+            .filter(|held| self.plays(held))
+            .map(|held| sum(held.pre_wait.value(), self.action_of(held)))
             .fold(0.0, f32::max)
+    }
+
+    /// Returns whether GO fires a cue to play, which it does not for a cue
+    /// that has no target, or one that cannot take the target that this list
+    /// holds.  A target in another list is taken as one the cue can take.
+    fn plays(&self, cue: &Cue) -> bool {
+        !cue.kind.has_target()
+            || cue.target.is_some_and(|target| {
+                self.position(target)
+                    .and_then(|row| self.list.cues.get(row))
+                    .is_none_or(|target| cue.can_target(target))
+            })
     }
 
     /// Returns whether the action of a cue has no end, as that of a group

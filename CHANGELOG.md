@@ -125,6 +125,16 @@ Major changes and improvements in each release of cinq, newest first.
 - A start cue that restarts a running video cue now clears its last picture
   from the stage until the new run decodes its first frame.  Before, the last
   frame of the old run stayed, long for a large picture or a slow decode.
+- A group lasts as long as the cues in it that play.  A fade cue with no
+  target, which GO skips, no longer adds its five seconds to the length of the
+  group, to the time it shows left, or to the wait of a cue that follows it.
+  Before, the group ran five seconds long.
+- A group shows the time it has left once a devamp cue lets the looping cue in
+  it go on, as the cue itself does.  Before, the group read *running* until it
+  ended.
+- Stopping the last cue that plays in a group also cancels the cue that the
+  group would have fired by follow, as stopping a cue by itself cancels the cue
+  that follows it.  Before, that cue still fired.
 
 ## v0.1.8
 
