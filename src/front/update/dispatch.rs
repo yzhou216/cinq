@@ -23,7 +23,7 @@ pub(super) fn passive(message: &Message) -> bool {
         // Keys typed halfway went by the bindings before, so a new
         // configuration drops them, as an operator's message does
         Message::Report(Report::Reconfigured(_)) => false,
-        Message::Report(_) | Message::ChooserClosed | Message::Wheeled => true,
+        Message::Report(_) | Message::ChooserClosed => true,
         _ => false,
     }
 }
@@ -81,7 +81,7 @@ impl App {
     pub(super) fn next(self, message: Message) -> (Self, Task<Message>) {
         let passive = passive(&message) || self.aimless(&message);
         let typing = passive || matches!(message, Message::Typed { .. });
-        let clicked = matches!(message, Message::Clicked);
+        let clicked = matches!(message, Message::Clicked | Message::Wheeled);
         // Typing into a field keeps its text, which the operator leaves with
         // anything else, Enter included
         let in_field = matches!(message, Message::SettingTyped(..) | Message::ClickedIn(..));

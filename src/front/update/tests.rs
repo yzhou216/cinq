@@ -53,6 +53,7 @@ mod titles;
 mod typed_levels;
 mod unapplied;
 mod viewing;
+mod waiting;
 
 use std::ops::RangeInclusive;
 

@@ -4,6 +4,7 @@
 
 mod cancel;
 mod clashes;
+mod consistent;
 mod dropping;
 mod file;
 mod manual;

@@ -98,6 +98,9 @@ impl Action {
                 | Action::TopRow
                 | Action::MiddleRow
                 | Action::BottomRow
+                | Action::RowToTop
+                | Action::RowToMiddle
+                | Action::RowToBottom
                 | Action::NextList
                 | Action::PreviousList
                 | Action::NextMatch

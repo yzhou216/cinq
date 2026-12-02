@@ -188,6 +188,11 @@ Major changes and improvements in each release of cinq, newest first.
   sign and no number, now reads as no level.  Before, every sign was cut off, so
   that `50%%` applied as 50 and `%` alone took the instrument out of the light
   cue.
+- A turn of the wheel in the main window drops the keys typed halfway, as a
+  click does and as cinq(5) says.  Before, `2 d`, a turn of the wheel, and
+  another `d` cut the selected cue, which could lie out of sight.
+- Keys that only scroll the list, such as `z z`, `z t`, and `z b`, keep the
+  hint to paste what a copy or cut took.  Before, they dropped it.
 
 ## v0.1.8
 
