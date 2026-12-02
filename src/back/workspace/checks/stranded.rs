@@ -16,7 +16,7 @@ impl Workspace {
     /// Returns whether `cue` plays a file and sends to outputs, none of which
     /// the show has
     pub fn sends_nowhere(&self, cue: &Cue) -> bool {
-        stranded(cue, &self.outputs)
+        is_stranded(cue, &self.outputs)
     }
 
     /// Returns whether `cue` plays a file on outputs of the show that all lie
@@ -39,11 +39,11 @@ impl Workspace {
     /// Counts the cues that would send to no output among `outputs`, which
     /// tells what a change to the outputs did to them
     pub fn stranded_among(&self, outputs: &[Output]) -> usize {
-        self.cues().filter(|cue| stranded(cue, outputs)).count()
+        self.cues().filter(|cue| is_stranded(cue, outputs)).count()
     }
 }
 
-fn stranded(cue: &Cue, outputs: &[Output]) -> bool {
+pub(in crate::back::workspace) fn is_stranded(cue: &Cue, outputs: &[Output]) -> bool {
     cue.kind.plays_file()
         && cue.sends.as_ref().is_some_and(|sends| {
             !sends.is_empty()

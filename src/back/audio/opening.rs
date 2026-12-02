@@ -107,9 +107,7 @@ impl Audio {
         // Dante Virtual Soundcard offers more channels once they are raised
         let short: Vec<Need> = rest
             .into_iter()
-            .filter(|need| {
-                channels_of(&self.mixers, &need.key).is_some_and(|have| have < need.channels)
-            })
+            .filter(|need| self.short(need))
             .filter(|need| self.probes.due(&need.key))
             .collect();
         short.iter().for_each(|need| {
@@ -119,6 +117,12 @@ impl Audio {
         if self.tried.elapsed() >= RETRY {
             self.reopened(failed, &[]);
         }
+    }
+
+    /// Returns whether the device of `need` is open with fewer channels
+    /// than its outputs need
+    pub(super) fn short(&self, need: &Need) -> bool {
+        channels_of(&self.mixers, &need.key).is_some_and(|have| have < need.channels)
     }
 
     /// Opens the devices of `needs` anew and closes those of the keys in

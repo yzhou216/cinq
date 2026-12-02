@@ -48,3 +48,31 @@ fn a_cue_that_sends_only_to_failing_outputs_is_silent_unless_its_file_holds_no_s
     let picture = show.apply(loaded(2, "movie.mp4", silent(10.0)));
     assert_eq!((lost(&picture, 1), lost(&picture, 2)), (true, false));
 }
+
+#[test]
+fn a_cue_that_sends_only_to_deleted_outputs_still_warns_after_a_save_and_a_load() {
+    let show = house_and_sub()
+        .apply(send_on(&[(2, 0.0)]))
+        .apply(delete_outputs(&[2]));
+    assert_eq!(show.stranded().count(), 1);
+    let read = Workspace::from_show(&show.show(None), "/").expect("the show reads back");
+    assert_eq!(read.stranded().count(), 1, "the cue plays on no output");
+}
+
+#[test]
+fn a_cue_marks_the_file_only_where_its_outputs_were_deleted_and_stays_so_when_saved_again() {
+    let house = house_and_sub().apply(send_on(&[(1, 0.0)]));
+    let marked = |show: &Workspace| show.show(None).contains("no_output = true");
+    assert!(!marked(&house));
+    let cleared = house
+        .clone()
+        .apply(Command::Edit(CueId(1), Edit::Sends(Some(Sends::new()))))
+        .apply(delete_outputs(&[2]));
+    assert!(!marked(&cleared), "cleared sends are a choice");
+    let gone = house.apply(delete_outputs(&[1]));
+    assert!(marked(&gone));
+    let read = |show: &Workspace| Workspace::from_show(&show.show(None), "/").expect("it reads");
+    let again = read(&read(&gone));
+    assert_eq!(again.stranded().count(), 1);
+    assert_eq!(read(&cleared).stranded().count(), 0);
+}

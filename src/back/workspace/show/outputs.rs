@@ -89,6 +89,18 @@ pub(super) fn sends_by_id(
         .collect()
 }
 
+/// Returns `sends`, or for a cue marked as having lost its outputs while it
+/// names none, a send to an output that no show has, so that the cue plays
+/// on none as it did, and a name that an output gets later does not take it
+/// back.  Identities from the file start at 1.
+pub(super) fn stranded(sends: Sends, no_output: bool) -> Sends {
+    if no_output && sends.is_empty() {
+        Sends::from([(OutputId(0), 0.0)])
+    } else {
+        sends
+    }
+}
+
 /// Returns `sends` by the names of the outputs, leaving out those to
 /// outputs that have gone
 pub(super) fn sends_by_name(sends: &Sends, outputs: &[Output]) -> BTreeMap<String, f32> {

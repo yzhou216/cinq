@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::outputs;
+use super::{super::checks::is_stranded, outputs};
 use crate::back::{Advance, Cue, CueId, InstrumentId, Kind, Output};
 
 /// Setting that is `None` stays out of the file, since TOML has no null,
@@ -46,6 +46,10 @@ pub(super) struct CueFile {
     notes: String,
     /// Levels at which the cue sends to outputs, by their names
     sends: Option<BTreeMap<String, f32>>,
+    /// Marks a cue whose outputs were all deleted, which an empty `sends`
+    /// alone would read back as a cue that plays nowhere by choice
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    no_output: bool,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     lights: BTreeMap<InstrumentId, f32>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -94,6 +98,7 @@ impl CueFile {
                 .as_ref()
                 .filter(|_| plays)
                 .map(|sends| outputs::sends_by_name(sends, outputs)),
+            no_output: is_stranded(cue, outputs),
             lights: if cue.kind == Kind::Light {
                 cue.lights.clone()
             } else {
@@ -108,7 +113,8 @@ impl CueFile {
         let sends = self
             .sends
             .map(|sends| outputs::sends_by_id(sends, outputs, self.id))
-            .transpose()?;
+            .transpose()?
+            .map(|sends| outputs::stranded(sends, self.no_output));
         Ok(Cue::new(CueId(self.id), self.number, self.kind, self.name)
             .file(self.file)
             .maybe_start(self.start)

@@ -9,4 +9,5 @@ mod problems;
 mod stranded;
 mod unlit;
 
+pub(super) use stranded::is_stranded;
 pub use unlit::Unlit;

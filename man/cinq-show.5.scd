@@ -348,6 +348,12 @@ Each cue is a table in the array *cue* of its list:
 	A cue without one sends to the first output at 0 dB, and one with an empty
 	table sends to no output.
 
+*no_output*
+	Set to true on a cue whose outputs were all deleted, which *cinq* writes
+	so that the cue still warns that it plays on none once the show is opened
+	again.
+	It matters only while *sends* is empty.
+
 *notes*
 	Notes of the cue, for the operator.
 

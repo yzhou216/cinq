@@ -98,3 +98,25 @@ fn channels_past_those_of_a_device_play_nowhere() {
         "a device that did not open plays nothing"
     );
 }
+
+#[test]
+fn a_device_keeps_the_name_that_any_of_its_outputs_gives_it() {
+    let desk = |id: u32| Output {
+        device: Device::Named {
+            id: "desk".to_owned(),
+            name: "Desk".to_owned(),
+        },
+        ..output(id, None, Channels::MAIN)
+    };
+    let names = |outputs: &[Output]| -> Vec<Option<String>> {
+        Patch::of(outputs, &key("desk"))
+            .needs()
+            .into_iter()
+            .map(|need| need.name)
+            .collect()
+    };
+    let desk_first = names(&[desk(1), output(2, None, Channels::MAIN)]);
+    let default_first = names(&[output(1, None, Channels::MAIN), desk(2)]);
+    assert_eq!(desk_first, [Some("Desk".to_owned())]);
+    assert_eq!(default_first, desk_first, "the order of outputs decides");
+}

@@ -81,7 +81,11 @@ impl Patch {
             .unique_by(|patched| &patched.key)
             .map(|first| Need {
                 key: first.key.clone(),
-                name: first.name.clone(),
+                name: self
+                    .0
+                    .iter()
+                    .filter(|patched| patched.key == first.key)
+                    .find_map(|patched| patched.name.clone()),
                 channels: self
                     .0
                     .iter()

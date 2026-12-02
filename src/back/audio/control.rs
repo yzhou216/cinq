@@ -68,9 +68,10 @@ impl Audio {
     }
 
     /// Returns how often the interface should look again while a device is
-    /// being opened or asked about, or has failed in a way that is tried
-    /// again, since only a sync takes in what the threads of the devices
-    /// answer and tries a device again, and an idle interface runs none.
+    /// being opened or asked about, has failed in a way that is tried again,
+    /// or is open with fewer channels than its outputs need, since only a
+    /// sync takes in what the threads of the devices answer, tries a device
+    /// again, and looks for more channels, and an idle interface runs none.
     /// A device that is fine, or that cannot be tried again, asks for no
     /// look.  A sound that GO waits for to open asks for a look every tick,
     /// which the clock gives while a cue runs, but not while all are paused.
@@ -79,7 +80,8 @@ impl Audio {
             Ok(mixer) => mixer.failure().is_some(),
             Err(fault) => fault.retried(),
         });
-        let slow = (failing || self.opener.busy()).then_some(RETRY);
+        let short = self.patch.needs().iter().any(|need| self.short(need));
+        let slow = (failing || short || self.opener.busy()).then_some(RETRY);
         self.preloader.hurrying().then_some(TICK).or(slow)
     }
 
