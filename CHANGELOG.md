@@ -164,6 +164,14 @@ Major changes and improvements in each release of cinq, newest first.
   `no_output = true`.  Before, the file kept nothing of its sends, so the cue
   read back as one that sends nowhere by choice and the warning was gone while
   the cue stayed silent.
+- GO that takes standby out of a collapsed group moves the selection on with
+  it when the group stood for standby.  Before, the group stayed selected
+  while the next cue lay further down, and the list did not scroll to it.
+- A click on a cue that is gone, as after an undo or a change from another
+  program, leaves the selection and the search line alone.  Before, it
+  selected a cue that no list holds.
+- Deleting or cutting every output, which a show refuses, leaves the cursor
+  on the output it was on.  Before, it jumped to the first output.
 
 ## v0.1.8
 

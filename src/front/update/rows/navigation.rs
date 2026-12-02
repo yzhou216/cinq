@@ -18,8 +18,9 @@ impl App {
     /// elsewhere stays where the operator put it.  The stage comes up for a
     /// GO that fires a picture or video cue, itself or through a start cue.
     pub(in crate::front::update) fn gone(self) -> Self {
-        let following = self.navigation.selected().is_some()
-            && self.navigation.selected() == self.current().standby;
+        let before = self.navigation.selected();
+        let on_standby = before.is_some() && before == self.current().standby;
+        let on_stand_in = before.is_some() && before == standing(self.current());
         let fired = self.workspace.next_go(self.current()).collect();
         let staged = self
             .workspace
@@ -30,10 +31,14 @@ impl App {
             list: self.navigation.list(),
         };
         let app = self.send(go);
+        // Standby itself moves the selection to the cue it lands on, which
+        // opens the groups that hide it, and a group that stood for standby
+        // gives way to the row that stands for the next
         let selected = app
             .current()
             .standby
-            .filter(|_| following)
+            .filter(|_| on_standby)
+            .or_else(|| standing(app.current()).filter(|_| on_stand_in))
             .or(app.navigation.selected());
         Self {
             typing: app.typing.with_help(false),
@@ -47,6 +52,10 @@ impl App {
     /// cue lists show in place of the outputs, a jump to another list or out
     /// of the outputs is remembered, and the row scrolls into view
     pub(in crate::front::update) fn picked(self, id: CueId) -> (Self, Task<Message>) {
+        // A click from before an undo or a remote change may name a cue that is gone
+        if self.workspace.list_of(id).is_none() {
+            return (self, Task::none());
+        }
         self.without_search()
             .crossing(|app| app.showing_cues().with_selection(id))
             .revealed()
@@ -65,12 +74,7 @@ impl App {
     /// collapsed, and its row tells where GO goes.
     pub(in crate::front::update) fn switched_to(self, list: usize) -> Self {
         let selected = self.workspace.lists().get(list).and_then(|cues| {
-            let standing = cues
-                .standby
-                .and_then(|id| cues.position(id))
-                .map(|index| cues.groups().shown_as()[index])
-                .map(|row| cues.cues[row].id);
-            standing
+            standing(cues)
                 .or(cues.standby)
                 .or_else(|| cues.cues.first().map(|cue| cue.id))
         });
@@ -111,4 +115,13 @@ impl App {
             list => self.showing_list(list),
         }
     }
+}
+
+/// Returns the row that stands for the standby cue of `cues`: the cue
+/// itself, or the outermost collapsed group that hides it
+fn standing(cues: &crate::back::CueList) -> Option<CueId> {
+    cues.standby
+        .and_then(|id| cues.position(id))
+        .map(|index| cues.groups().shown_as()[index])
+        .map(|row| cues.cues[row].id)
 }

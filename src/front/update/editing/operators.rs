@@ -34,8 +34,10 @@ impl App {
             return self;
         };
         let rows = span.end() - span.start() + 1;
+        let before = self.navigation.output();
+        let outputs = self.workspace.outputs().len();
         let app = self.at_row(span.start() + 1);
-        match (app.navigation.outputs_shown(), operator) {
+        let app = match (app.navigation.outputs_shown(), operator) {
             (false, Action::Copy) => app.with_copied(rows),
             (false, Action::Delete) => app.without_selected(rows),
             (false, Action::Indent) => app.regrouped(rows, Command::Indent),
@@ -44,6 +46,18 @@ impl App {
             (true, Action::Copy) => app.copied_outputs(rows),
             (true, Action::Delete) => app.without_outputs(rows),
             (true, _) => app.cut_outputs(rows),
+        };
+        // A refusal to remove every output changes nothing, the cursor included
+        let refused = app.navigation.outputs_shown()
+            && matches!(operator, Action::Delete | Action::Cut)
+            && app.workspace.outputs().len() == outputs;
+        if refused {
+            Self {
+                navigation: app.navigation.with_output(before),
+                ..app
+            }
+        } else {
+            app
         }
     }
 }
