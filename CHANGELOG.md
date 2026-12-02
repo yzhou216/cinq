@@ -111,6 +111,10 @@ Major changes and improvements in each release of cinq, newest first.
   several devices is made ready on each of them, so that GO still starts them
   together, and a device that comes back during a run joins in step with the
   others.
+- An integer argument in a network cue message that does not fit 32 bits now
+  goes out as a string of its digits as typed.  Before, it went out as a
+  decimal number that rounded it, so that 123456789012 arrived as
+  123456790528.
 
 ## v0.1.8
 

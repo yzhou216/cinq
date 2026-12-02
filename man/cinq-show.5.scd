@@ -545,6 +545,9 @@ it reads as a number.
 A string cannot hold a double quote itself, and a message with a double quote
 left open, as in _/scene "Act 1_, reads as no message, and the warning says that
 the quote is open.
+An integer too large for 32 bits goes out as a string of its digits as typed,
+since as a number it would be rounded, and many receivers lack the 64-bit
+kind.
 
 A network cue whose destination or message does not read as one cannot play.
 A message that cannot go out within a second of its cue starting is lost,

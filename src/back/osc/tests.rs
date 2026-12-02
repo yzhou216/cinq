@@ -118,3 +118,19 @@ fn host_with_a_null_is_not_a_destination() {
     assert_eq!(Destination::parse("udp://\0:9000"), None);
     assert!(!Destination::port_is_bad("con\0sole:0"));
 }
+
+#[test]
+fn integer_beyond_thirty_two_bits_is_not_rounded_on_its_way() {
+    use super::incoming::{self, Argument};
+    let sent = incoming::packet(&packet("/x 123456789012").unwrap()).unwrap();
+    assert!(
+        matches!(sent[0].arguments[..], [Argument::Other]),
+        "{:?}",
+        sent[0].arguments
+    );
+}
+
+#[test]
+fn empty_quotes_are_an_empty_string_argument() {
+    assert_eq!(packet(r#"/x """#).unwrap()[4..], *b",s\0\0\0\0\0\0");
+}

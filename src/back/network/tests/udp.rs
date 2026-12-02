@@ -84,3 +84,41 @@ fn a_message_on_its_way_goes_out_before_the_network_is_dropped() {
     socket.set_nonblocking(true).unwrap();
     assert_eq!(datagram(&socket), [9; 4]);
 }
+
+static LOOKUPS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn counted(address: &str) -> std::io::Result<std::net::SocketAddr> {
+    LOOKUPS.fetch_add(1, Ordering::Relaxed);
+    ipv4_address(address)
+}
+
+#[test]
+fn a_host_is_looked_up_again_for_the_first_message_after_a_quiet_spell() {
+    let socket = receiving();
+    let shared = std::sync::Arc::new(crate::back::network::Shared::default());
+    let patience = Patience {
+        quiet: Duration::from_millis(50),
+        ..PATIENT
+    };
+    let (queue, messages) = std::sync::mpsc::channel();
+    let worker = {
+        let shared = std::sync::Arc::clone(&shared);
+        thread::spawn(move || {
+            crate::back::network::worker::work("test", &messages, &shared, patience, counted);
+        })
+    };
+    let send = |byte| {
+        shared.pending.fetch_add(1, Ordering::Relaxed);
+        queue
+            .send((Instant::now(), message(udp_to(&socket), byte).remove(0)))
+            .unwrap();
+        datagram(&socket)
+    };
+    assert_eq!(send(1), [1; 4]);
+    // Longer than the quiet spell, which a loaded machine only stretches
+    thread::sleep(Duration::from_millis(150));
+    assert_eq!(send(2), [2; 4]);
+    drop(queue);
+    worker.join().unwrap();
+    assert_eq!(LOOKUPS.load(Ordering::Relaxed), 2);
+}

@@ -80,6 +80,8 @@ fn argument(word: Word) -> (char, Vec<u8>) {
     let Word { text, quoted } = word;
     match (quoted, text.parse::<i32>(), text.parse::<f32>()) {
         (false, Ok(integer), _) => ('i', integer.to_be_bytes().to_vec()),
+        // A wider integer would round as a float, and many receivers lack int64
+        (false, _, _) if text.parse::<i64>().is_ok() => ('s', padded(&text)),
         // Words such as `inf` and `nan` stay strings
         (false, _, Ok(float)) if float.is_finite() => ('f', float.to_be_bytes().to_vec()),
         _ => ('s', padded(&text)),
