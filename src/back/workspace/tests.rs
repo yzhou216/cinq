@@ -4,6 +4,8 @@
 
 mod adding;
 mod collapsed_editing;
+mod collapsed_model;
+mod collapsed_saved;
 mod collapsing;
 mod controls;
 mod cues;
@@ -44,6 +46,7 @@ mod releases;
 mod remote;
 mod revision;
 mod roundtrip;
+mod sequences;
 mod show;
 mod show_files;
 mod show_keys;

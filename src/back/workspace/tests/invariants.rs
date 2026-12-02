@@ -18,7 +18,7 @@ fn members(workspace: &Workspace, id: CueId) -> Vec<CueId> {
         .collect()
 }
 
-fn check_state(after: &Workspace, what: &str) {
+pub(super) fn check_state(after: &Workspace, what: &str) {
     let active = after.active();
     let ids: HashSet<CueId> = active.iter().map(|run| run.id).collect();
     let runs: HashSet<u32> = active.iter().map(|run| run.run).collect();
