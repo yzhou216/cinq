@@ -83,8 +83,10 @@ impl App {
         let typing = passive || matches!(message, Message::Typed { .. });
         let clicked = matches!(message, Message::Clicked | Message::Wheeled);
         // Typing into a field keeps its text, which the operator leaves with
-        // anything else, Enter included
-        let in_field = matches!(message, Message::SettingTyped(..) | Message::ClickedIn(..));
+        // anything else, Enter included, but for a command from the network
+        // that moves neither the selection nor the keyboard
+        let in_field = matches!(message, Message::SettingTyped(..) | Message::ClickedIn(..))
+            || matches!(&message, Message::Remote(_, remote) if remote.leaves_field_alone());
         // Click in the field being typed in, as to mend a typo, leaves nothing
         let inside = clicked && self.typing.pressed_in_typed();
         let kept = passive || clicked || in_field;

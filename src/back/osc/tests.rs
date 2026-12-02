@@ -123,11 +123,8 @@ fn host_with_a_null_is_not_a_destination() {
 fn integer_beyond_thirty_two_bits_is_not_rounded_on_its_way() {
     use super::incoming::{self, Argument};
     let sent = incoming::packet(&packet("/x 123456789012").unwrap()).unwrap();
-    assert!(
-        matches!(sent[0].arguments[..], [Argument::Other]),
-        "{:?}",
-        sent[0].arguments
-    );
+    let arguments = &sent[0].as_ref().unwrap().arguments;
+    assert!(matches!(arguments[..], [Argument::Other]), "{arguments:?}");
 }
 
 #[test]

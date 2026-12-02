@@ -5,6 +5,7 @@
 mod listening;
 mod playing;
 mod selecting;
+mod typing;
 
 use std::net::{IpAddr, Ipv4Addr};
 

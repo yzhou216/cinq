@@ -243,6 +243,15 @@ Major changes and improvements in each release of cinq, newest first.
 - Undo of a level edit made while a fade cue fades a cue out leaves the cue as
   the edit did, even once the fade cue is stopped.  Before, the cue moved by the
   edit's change on undo, from -15 dB to -9 dB after an edit from 0 dB to -6 dB.
+- An OSC command that moves neither the selection nor the cue list in view,
+  as a pause, a resume, a stop of a cue, or a start, leaves the text that the
+  operator is typing into a level field waiting until the field is left.
+  Before, it applied the half-typed text, so that a playing cue jumped to the
+  `-2` of `-25`.  GO and Panic still apply it at once.
+- An OSC bundle with an element that does not read, as one with a type tag that
+  cinq does not know, still gives the commands beside it, and warns of that
+  element alone.  Before, the whole packet was dropped as not OSC, so that a GO
+  beside an odd message did nothing.
 
 ## v0.1.8
 

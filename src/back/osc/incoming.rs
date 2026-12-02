@@ -45,20 +45,26 @@ impl Argument {
     }
 }
 
-/// Returns the messages that `bytes` holds, or none if it is not a valid
-/// OSC packet
-pub fn packet(bytes: &[u8]) -> Option<Vec<Message>> {
+/// Returns what `bytes` holds, one entry for each message, none where an
+/// element of a bundle does not read, so that the others still do, or none
+/// at all if it is not an OSC packet
+pub fn packet(bytes: &[u8]) -> Option<Vec<Option<Message>>> {
     contents(bytes, NESTING)
 }
 
-fn contents(bytes: &[u8], nesting: usize) -> Option<Vec<Message>> {
+fn contents(bytes: &[u8], nesting: usize) -> Option<Vec<Option<Message>>> {
     match bytes.strip_prefix(b"#bundle\0") {
         // Eight bytes of time tag
-        Some(bundle) => elements(bundle.get(8..)?)
-            .map(|element| contents(element?, nesting.checked_sub(1)?))
-            .collect::<Option<Vec<_>>>()
-            .map(|messages| messages.concat()),
-        None => message(bytes).map(|message| vec![message]),
+        Some(bundle) => Some(
+            elements(bundle.get(8..)?)
+                .flat_map(|element| {
+                    element
+                        .and_then(|element| contents(element, nesting.checked_sub(1)?))
+                        .unwrap_or_else(|| vec![None])
+                })
+                .collect(),
+        ),
+        None => message(bytes).map(|message| vec![Some(message)]),
     }
 }
 

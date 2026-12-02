@@ -84,3 +84,31 @@ fn datagram_that_panics_is_heard_as_nothing_and_the_next_is_heard() {
     assert!(super::super::heard(|| panic!("odd datagram")).is_empty());
     assert_eq!(super::super::heard(|| vec![Heard::Listening]).len(), 1);
 }
+
+#[test]
+fn bundle_with_an_unreadable_element_still_gives_the_commands_beside_it() {
+    let from = LOOPBACK.into();
+    let go = osc::packet("/go").unwrap();
+    // Type tag that cinq does not know, whose argument cannot be sized
+    let odd = b"/x\0\0,Z\0\0".as_slice();
+    assert!(matches!(
+        commands(&bundle(&[&go, odd]), from).first(),
+        Some(Heard::Command(_, Remote::Go))
+    ));
+}
+
+#[test]
+fn unreadable_element_is_noted_as_that_part_and_not_as_the_packet() {
+    let from = LOOPBACK.into();
+    let go = osc::packet("/go").unwrap();
+    let odd = b"/x\0\0,Z\0\0".as_slice();
+    assert_eq!(
+        commands(&bundle(&[odd, &go]), from),
+        [
+            Heard::Ignored(format!(
+                "OSC from {from}: part of the packet that is not OSC, ignored"
+            )),
+            Heard::Command(from, Remote::Go)
+        ]
+    );
+}

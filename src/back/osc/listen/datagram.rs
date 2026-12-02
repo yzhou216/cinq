@@ -35,10 +35,15 @@ pub(super) fn commands(datagram: &[u8], sender: IpAddr) -> Vec<Heard> {
     messages
         .iter()
         .take(MESSAGES)
-        .filter_map(|message| match message.reading() {
-            Reading::Command(remote) => Some(Heard::Command(sender, remote)),
-            Reading::Released => None,
-            Reading::Unknown => Some(ignored(format!("unknown {}", address(message)))),
+        .filter_map(|message| match message {
+            Some(message) => match message.reading() {
+                Reading::Command(remote) => Some(Heard::Command(sender, remote)),
+                Reading::Released => None,
+                Reading::Unknown => Some(ignored(format!("unknown {}", address(message)))),
+            },
+            None => Some(ignored(
+                "part of the packet that is not OSC, ignored".to_owned(),
+            )),
         })
         .chain(dropped)
         .collect()

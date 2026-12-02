@@ -2,8 +2,13 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{Argument, Message, NESTING, packet};
+use super::{Argument, Message, NESTING};
 use crate::back::osc::{self, tests::bundle};
+
+/// Returns the messages of `bytes` if every element of it reads
+fn packet(bytes: &[u8]) -> Option<Vec<Message>> {
+    super::packet(bytes)?.into_iter().collect()
+}
 
 fn message(address: &str, arguments: Vec<Argument>) -> Message {
     Message {
@@ -173,4 +178,13 @@ fn datagrams_of_the_largest_size_or_of_none_are_refused() {
     assert_eq!(packet(&vec![0xFF; 65_507]), None);
     assert_eq!(packet(&vec![0; 65_507]), None);
     assert_eq!(packet(&[]), None);
+}
+
+#[test]
+fn bundle_gives_the_messages_that_read_and_none_for_each_that_does_not() {
+    let go = osc::packet("/go").unwrap();
+    let odd = b"/x\0\0,Z\0\0".as_slice();
+    let read = super::packet(&bundle(&[odd, &go, &bundle(&[odd])])).unwrap();
+    assert_eq!(read, [None, Some(message("/go", vec![])), None]);
+    assert_eq!(super::packet(odd), None);
 }

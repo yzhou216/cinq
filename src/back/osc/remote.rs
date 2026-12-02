@@ -42,6 +42,12 @@ impl Remote {
             Self::Go | Self::Panic | Self::Pause | Self::Resume => None,
         }
     }
+
+    /// Returns whether the command leaves the selection and the list in view
+    /// where they are, so that a field that has the keyboard stays as it is
+    pub fn leaves_field_alone(&self) -> bool {
+        !matches!(self, Self::Go | Self::Panic | Self::Playhead(_))
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
