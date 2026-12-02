@@ -252,6 +252,20 @@ Major changes and improvements in each release of cinq, newest first.
   cinq does not know, still gives the commands beside it, and warns of that
   element alone.  Before, the whole packet was dropped as not OSC, so that a GO
   beside an odd message did nothing.
+- A video file whose track declares a timescale of zero reads `holds a damaged
+  H.264 track`, and the cue reads BROKEN.  Before, it played as a cue of 100
+  seconds or more, since the track counted one unit a second.
+- A video file with several H.264 tracks plays the enabled track with the
+  lowest ID, and one that is disabled only where none is enabled.  Before, the
+  lowest ID played whether its track was enabled or not, so that a disabled
+  alternate played in place of the picture.
+- A QuickTime file whose track declares its colors in an `nclc` box, as a
+  `.mov` often does, shows them in the matrix that it names.  The range comes
+  from the H.264 stream, as the box holds none.  Before, the box was ignored,
+  so that a picture tagged BT.709 below 1280 by 720 played in BT.601 colors.
+- A fragmented MP4 file, whose samples lie in `moof` boxes, reads `is a
+  fragmented MP4 file, which cinq does not support`, and the cue reads BROKEN.
+  Before, it read `holds no H.264 video`, which was untrue.
 
 ## v0.1.8
 

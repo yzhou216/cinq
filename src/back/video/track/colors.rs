@@ -39,19 +39,27 @@ pub(super) fn declared(trak: &Trak, sets: &[NalUnit<'_>]) -> Declared {
 }
 
 fn resolved(colr: &[Colr], sps: Option<SpsInfo>) -> Declared {
+    // Matrix and range of the box, though the nclc box of QuickTime holds no
+    // range, which then comes from the set
     let file = colr.iter().find_map(|colr| match *colr {
         Colr::Nclx {
             matrix_coefficients,
             full_range_flag,
             ..
-        } => Some((matrix_coefficients, full_range_flag)),
+        } => Some((matrix_coefficients, Some(full_range_flag))),
+        Colr::Nclc {
+            matrix_coefficients,
+            ..
+        } => Some((matrix_coefficients, None)),
         _ => None,
     });
     Declared {
         matrix: file
             .and_then(|(matrix, _)| standard(matrix))
             .or_else(|| sps.and_then(|sps| standard(sps.matrix.into()))),
-        full_range: file.map_or_else(|| sps.is_some_and(|sps| sps.full_range), |(_, full)| full),
+        full_range: file
+            .and_then(|(_, full)| full)
+            .unwrap_or_else(|| sps.is_some_and(|sps| sps.full_range)),
     }
 }
 

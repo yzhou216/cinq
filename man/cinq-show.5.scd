@@ -378,10 +378,14 @@ files ending in _.mp4_, _.m4v_, or _.mov_ hold it, along with the sound of its
 AAC track, in mono or stereo.
 A picture that the header of its track turns by a quarter, half, or three
 quarters of a turn, as a phone that films on its side writes it, shows upright.
+A file with several H.264 tracks plays the one with the lowest track ID of those
+that are enabled, or of all where none is.
 A file without a sound track plays its picture alone.
 The colors of a picture follow what its file declares: the colr box of the
-track, else the parameter sets of the H.264 stream, give the matrix, as BT.601
-or BT.709, and whether the range is the full range of a byte.
+track, in its QuickTime form too, else the parameter sets of the H.264 stream,
+give the matrix, as BT.601 or BT.709, and whether the range is the full range of
+a byte.
+A QuickTime colr box declares no range, so that the parameter sets give it.
 A file that declares no matrix gets BT.709 where the picture is at least 1280
 pixels wide or 720 lines high and BT.601 where it is smaller, and one that
 declares no range has the limited range.
@@ -391,6 +395,8 @@ reads _is cut short, or is not an MP4 file_, and one that holds an index but no
 H.264 track reads _holds no H.264 video_.
 One in another profile reads _holds H.264 video of a profile other than
 Baseline, Main, or High_.
+A fragmented MP4 file, whose samples lie in moof boxes after its index, reads
+_is a fragmented MP4 file, which cinq does not support_.
 A track whose parameter sets may lie in its samples, as one of the kind _avc3_
 allows, plays as one whose description holds them.
 A file whose pictures are larger than any level of H.264 allows, as a damaged

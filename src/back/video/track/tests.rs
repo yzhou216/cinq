@@ -82,3 +82,15 @@ fn decoding_starts_at_the_sync_sample_before_the_picture_that_shows_first() {
     assert_eq!((from, to), (8, 14));
     assert!((first * 30.0 - 10.0).abs() < 1e-9, "{first}");
 }
+
+#[test]
+fn sync_samples_listed_out_of_order_still_start_decoding() {
+    let (samples, _) = timeline([1; 5].into_iter(), [].into_iter(), Some(&[4, 1]), 1);
+    let syncs: Vec<usize> = samples
+        .iter()
+        .enumerate()
+        .filter(|(_, sample)| sample.sync)
+        .map(|(index, _)| index)
+        .collect();
+    assert_eq!(syncs, [0, 3]);
+}

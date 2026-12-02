@@ -42,6 +42,9 @@ use timing::Sample;
 
 const NO_VIDEO: &str = "holds no H.264 video";
 
+/// The samples lie in fragments after the moov box, which cinq does not read
+const FRAGMENTED: &str = "is a fragmented MP4 file, which cinq does not support";
+
 /// No index fits in a copy that stopped short, or in a file that is not MP4
 const NO_INDEX: &str = "is cut short, or is not an MP4 file";
 
@@ -101,7 +104,7 @@ pub(in crate::back) fn probe(path: &Path) -> Result<(f32, bool), String> {
 
 impl Track {
     /// Opens the video file at `path` and reads the tables of the H.264
-    /// track with the lowest track ID, or tells why it cannot be played
+    /// track that plays first, or tells why it cannot be played
     pub(super) fn open(path: &Path) -> Result<Self, String> {
         let file = File::open(path).map_err(unreadable)?;
         let length = file.metadata().map_err(|error| error.to_string())?.len();
@@ -120,8 +123,15 @@ impl Track {
         if oversized(&sets) {
             return Err(TOO_LARGE.to_owned());
         }
+        // No time can be counted in units of which none make a second
+        if trak.mdia.mdhd.timescale == 0 {
+            return Err(DAMAGED.to_owned());
+        }
         let stbl = &trak.mdia.minf.stbl;
         let places = places(stbl, length).ok_or(DAMAGED)?;
+        if movie.fragmented && places.is_empty() {
+            return Err(FRAGMENTED.to_owned());
+        }
         let colors = colors::declared(trak, &sets);
         let (samples, duration) = timed(stbl, places.len(), trak.mdia.mdhd.timescale);
         if samples.is_empty() || duration <= 0.0 {

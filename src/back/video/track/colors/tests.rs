@@ -73,3 +73,31 @@ fn a_color_box_of_a_profile_declares_nothing() {
         (Some(YuvStandardMatrix::Bt709), true)
     );
 }
+
+#[test]
+fn a_quicktime_color_box_declares_its_matrix() {
+    let nclc = Colr::Nclc {
+        colour_primaries: 1,
+        transfer_characteristics: 1,
+        matrix_coefficients: 1,
+    };
+    let declared = resolved(&[nclc], None);
+    assert_eq!(
+        (declared.matrix, declared.full_range),
+        (Some(YuvStandardMatrix::Bt709), false)
+    );
+}
+
+#[test]
+fn a_quicktime_color_box_leaves_the_range_to_the_set() {
+    let nclc = Colr::Nclc {
+        colour_primaries: 1,
+        transfer_characteristics: 1,
+        matrix_coefficients: 6,
+    };
+    let declared = resolved(&[nclc], Some(sps(1, true)));
+    assert_eq!(
+        (declared.matrix, declared.full_range),
+        (Some(YuvStandardMatrix::Bt601), true)
+    );
+}

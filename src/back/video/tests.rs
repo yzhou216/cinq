@@ -17,6 +17,7 @@ mod replaced;
 mod runs;
 mod skipped;
 mod still;
+mod tracks;
 mod vanished;
 
 use std::{cell::Cell, iter, ops::RangeInclusive, path::Path, sync::Arc};

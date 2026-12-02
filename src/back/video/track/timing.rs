@@ -11,7 +11,7 @@
 //! it, and refer to the group before it, so that decoding them has to start
 //! at an earlier sync sample.
 
-use std::iter;
+use std::{collections::BTreeSet, iter};
 
 #[derive(Debug, PartialEq)]
 pub(in crate::back::video) struct Sample {
@@ -52,7 +52,10 @@ pub(super) fn timeline(
     let first = shown.iter().map(|&(shows, _)| shows).min().unwrap_or(0);
     let end = shown.iter().map(|&(_, ends)| ends).max().unwrap_or(0);
     let seconds = |time: i64| (time - first) as f64 / f64::from(timescale.max(1));
-    let sync = |number: u32| syncs.is_none_or(|syncs| syncs.binary_search(&number).is_ok());
+    // A crafted file can list the sync samples out of order, which a binary
+    // search would lose
+    let syncs: Option<BTreeSet<u32>> = syncs.map(|syncs| syncs.iter().copied().collect());
+    let sync = |number: u32| syncs.as_ref().is_none_or(|syncs| syncs.contains(&number));
     let samples = shown
         .iter()
         .zip(1..)
