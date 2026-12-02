@@ -54,8 +54,15 @@ pub enum Change {
         after: Vec<(CueId, u8)>,
     },
     /// One setting of a cue edited, with the edit that takes it back and
-    /// the edit that makes it again
-    Edited { cue: CueId, undo: Edit, redo: Edit },
+    /// the edit that makes it again.  Where the edit was of a level, `held`
+    /// is the dB of its change that the running cue did not follow, which
+    /// undo and redo leave out of the move of the run as well.
+    Edited {
+        cue: CueId,
+        undo: Edit,
+        redo: Edit,
+        held: f32,
+    },
     /// Standby of a list moved by the operator
     Standby(Standby),
     /// Cue lists, outputs, and light patch kept from before put in place of

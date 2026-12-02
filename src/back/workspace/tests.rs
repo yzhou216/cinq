@@ -12,6 +12,7 @@ mod devamping;
 mod edges;
 mod editing;
 mod effects;
+mod fades;
 mod files;
 mod fixtures;
 mod going;

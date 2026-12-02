@@ -234,6 +234,15 @@ Major changes and improvements in each release of cinq, newest first.
   down to 0 while the cue still played.
 - Shift+Backspace in hint mode takes the last letter back, as Backspace does.
   Before, it left hint mode.
+- A picture cue that a fade cue leaves playing, as a fade that does not stop it
+  changes nothing of a picture, does not read *fading*.  Before, the *State*
+  column and the list of running cues said *fading* until the fade ended.
+- Undo of a level edit that the loudest level, +12 dB, held back gives a playing
+  cue back the level that it had.  Before, a cue at +6 dB that an edit to +12 dB
+  took to the loudest level fell to 0 dB on undo, below where it began.
+- Undo of a level edit made while a fade cue fades a cue out leaves the cue as
+  the edit did, even once the fade cue is stopped.  Before, the cue moved by the
+  edit's change on undo, from -15 dB to -9 dB after an edit from 0 dB to -6 dB.
 
 ## v0.1.8
 

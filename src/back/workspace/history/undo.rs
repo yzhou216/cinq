@@ -93,7 +93,9 @@ impl Workspace {
             }
             Change::Moved { cue, from, .. } => self.with_cue_moved(cue, from),
             Change::Regrouped { list, before, .. } => self.with_arrangement(list, &before),
-            Change::Edited { cue, undo, .. } => self.changed(cue, undo),
+            Change::Edited {
+                cue, undo, held, ..
+            } => self.changed_by(cue, undo, held),
             Change::Standby(standby) => self.with_standby_moved(standby.reversed()),
             Change::Restored { before, .. } => self.with_kept(before),
             Change::Outputs { before, .. } => self.with_outputs(before),
@@ -110,7 +112,9 @@ impl Workspace {
             Change::Deleted { cues, .. } => self.removed(cues.iter().map(|placed| placed.cue.id)),
             Change::Moved { cue, to, .. } => self.with_cue_moved(cue, to),
             Change::Regrouped { list, after, .. } => self.with_arrangement(list, &after),
-            Change::Edited { cue, redo, .. } => self.changed(cue, redo),
+            Change::Edited {
+                cue, redo, held, ..
+            } => self.changed_by(cue, redo, -held),
             Change::Standby(standby) => self.with_standby_moved(standby),
             Change::Restored { after, .. } => self.with_kept(after),
             Change::Outputs { after, .. } => self.with_outputs(after),

@@ -18,12 +18,27 @@ impl Workspace {
             .map(|cue| cue.reverting(&edit))
             .filter(|undo| *undo != edit);
         match undo {
-            Some(undo) => self.changed(id, edit.clone()).recorded(Change::Edited {
-                cue: id,
-                undo,
-                redo: edit,
-            }),
+            Some(undo) => {
+                let held = self.unfollowed(id, &edit);
+                self.changed(id, edit.clone()).recorded(Change::Edited {
+                    cue: id,
+                    undo,
+                    redo: edit,
+                    held,
+                })
+            }
             None => self,
+        }
+    }
+
+    /// Returns the dB of the change that `edit` makes to the level of cue
+    /// `id` which its running cue does not follow
+    fn unfollowed(&self, id: CueId, edit: &Edit) -> f32 {
+        match (edit, self.cue(id)) {
+            (Edit::Level(level), Some(cue)) if cue.kind.plays_file() => self
+                .active_of(id)
+                .map_or(0.0, |active| active.held(level - cue.level)),
+            _ => 0.0,
         }
     }
 
@@ -39,13 +54,20 @@ impl Workspace {
     /// is making, which turn from where they are toward it in the time they
     /// have left, and of its runs that have yet to act.
     pub(in crate::back::workspace) fn changed(self, id: CueId, edit: Edit) -> Self {
+        self.changed_by(id, edit, 0.0)
+    }
+
+    /// Edits a cue as [`changed`](Self::changed) does, and moves its running
+    /// cue `slack` dB more than its level changes, which undo and redo use
+    /// to leave out the part of a level change that the run did not follow
+    pub(in crate::back::workspace) fn changed_by(self, id: CueId, edit: Edit, slack: f32) -> Self {
         let Some(cue) = self.cue(id) else {
             return self;
         };
         let (path, plays) = (self.path(cue), cue.kind.plays_file());
         let workspace = match edit {
             Edit::Level(level) if plays => {
-                let by = level - cue.level;
+                let by = level - cue.level + slack;
                 self.with_active(id, |active| match active.fade {
                     Some(fade) if fade.then_stop => active,
                     _ => active.moved(by),

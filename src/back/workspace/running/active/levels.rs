@@ -13,6 +13,25 @@ impl Active {
             .is_some_and(|fade| fade.then_stop && fade.remaining <= 0.0)
     }
 
+    /// Returns whether `fade` acts on the run: it is playing, no fade that
+    /// `fade` must not take over from is on it, and a picture, which has no
+    /// level, is under no fade but one that stops it
+    pub(in crate::back::workspace::running) fn fadable_by(&self, fade: &Fade) -> bool {
+        self.playing()
+            && (fade.then_stop || self.effect != Effect::Picture)
+            && self.fade.is_none_or(|current| current.yields_to(fade))
+    }
+
+    /// Returns how many of `by` dB the run does not follow when its level is
+    /// edited by `by`: all of them while it fades out, as the edit leaves it,
+    /// and what [`LOUDEST`] holds back otherwise
+    pub(in crate::back::workspace) fn held(&self, by: f32) -> f32 {
+        match self.fade {
+            Some(fade) if fade.then_stop => by,
+            _ => (self.level + by - LOUDEST).max(0.0),
+        }
+    }
+
     /// Returns the run with its level moved by `by` dB, as far up as
     /// [`LOUDEST`] and without a limit down, and with any fade left to go on
     /// from there

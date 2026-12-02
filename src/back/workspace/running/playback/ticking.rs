@@ -57,7 +57,7 @@ impl Workspace {
         };
         match fired.effect {
             Effect::Fade { target, fade } => self.with_active(target, |active| {
-                if active.playing() && active.fade.is_none_or(|current| current.yields_to(&fade)) {
+                if active.fadable_by(&fade) {
                     active.under(fade).faded(fired.played())
                 } else {
                     active
