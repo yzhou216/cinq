@@ -332,6 +332,15 @@ Major changes and improvements in each release of cinq, newest first.
   cue list in which some rows wrap onto a second line.  Before, they took every
   row to be as tall as the average, so that `zb` could leave the selected row
   below the view and `zt` far from the top.
+- A cue whose file is still loading is no warning.  The sidebar does not list
+  it and the status bar does not count it, as the State column, the inspector,
+  and the OSC check already treat it, and it warns once the file fails to
+  load.  Before, opening a large show listed each such cue as "file not
+  loaded" and counted it until its file loaded.
+- A video cue whose file holds no sound, and which sends only to outputs that
+  were deleted, is no warning, since its picture still shows, as it is for
+  outputs whose devices failed.  Before, the cue list read *NO OUTPUT* and the
+  sidebar warned that it sent to no output.
 
 ## v0.1.8
 

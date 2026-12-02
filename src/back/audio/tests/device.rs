@@ -59,6 +59,28 @@ fn output_on_a_named_device_goes_by_its_name_where_the_id_finds_none() {
 }
 
 #[test]
+fn outputs_on_one_device_fail_for_one_fault_whatever_their_channels() {
+    let desk = Device::Named {
+        id: "cinq:desk".to_owned(),
+        name: "Desk".to_owned(),
+    };
+    let on_desk = |workspace: Workspace, id, channels| {
+        workspace
+            .apply(Command::EditOutput(id, OutputEdit::Device(desk.clone())))
+            .apply(Command::EditOutput(id, OutputEdit::Channels(channels)))
+    };
+    let workspace = on_desk(Workspace::default(), MAIN, Channels::Stereo(0, 1))
+        .apply(Command::add_output(1, 1));
+    let other = workspace.outputs()[1].id;
+    let found = problems(
+        &mut Audio::open(None),
+        on_desk(workspace, other, Channels::Stereo(8, 9)),
+    );
+    let fault = missing("Desk")[0].1.clone();
+    assert_eq!(found, [(MAIN, fault.clone()), (other, fault)]);
+}
+
+#[test]
 fn devices_that_only_record_or_discard_are_not_listed() {
     use crate::back::audio::devices::device::plays;
     assert!(plays("alsa:hw:CARD=1,DEV=0", false));

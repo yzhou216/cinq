@@ -48,9 +48,10 @@ impl Workspace {
         cue.problem_with(find, |target| groups.holds(target.id, cue.id))
     }
 
-    /// Returns the cues that cannot play, each with why, as `problem` tells.
-    /// The cues that cues target and the groups of each list are worked out
-    /// once, and only when a cue needs them, rather than once for each cue.
+    /// Returns the cues that cannot play, each with why, as `problem` tells,
+    /// but not those whose file only waits to load, which is no fault.  The
+    /// cues that cues target and the groups of each list are worked out once,
+    /// and only when a cue needs them, rather than once for each cue.
     pub fn problems(&self) -> impl Iterator<Item = (&Cue, Problem<'_>)> {
         // Where several cues share an identity, the first is the one found
         let by_id = LazyCell::new(|| {
@@ -72,6 +73,7 @@ impl Workspace {
                             |id| by_id.get(&id).copied(),
                             |target| groups.holds(target.id, cue.id),
                         )
+                        .filter(|problem| *problem != Problem::NotLoaded)
                         .map(|problem| (cue, problem))
                     })
                     .collect::<Vec<_>>()

@@ -76,3 +76,13 @@ fn a_cue_marks_the_file_only_where_its_outputs_were_deleted_and_stays_so_when_sa
     assert_eq!(again.stranded().count(), 1);
     assert_eq!(read(&cleared).stranded().count(), 0);
 }
+
+#[test]
+fn a_video_cue_with_no_sound_has_nothing_to_send_to_a_deleted_output() {
+    let show = workspace(vec![video(1)])
+        .apply(loaded(1, "movie.mp4", silent(10.0)))
+        .apply(Command::add_output(1, 1))
+        .apply(send_on(&[(2, 0.0)]))
+        .apply(delete_outputs(&[2]));
+    assert_eq!(show.stranded().count(), 0, "its picture still shows");
+}

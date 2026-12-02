@@ -15,16 +15,22 @@ use super::{
     clipping, opened,
 };
 use crate::{
-    back::{Command, Cue, CueId, Edit, Kind, OutputEdit, OutputId, Sends, Workspace, fresh},
+    back::{
+        Command, Cue, CueId, Edit, Kind, Media, OutputEdit, OutputId, Sends, Workspace, fresh,
+        loaded,
+    },
     front::{App, app::Notices, format},
 };
 
-/// Returns a show of one cue that plays a file, with a second output
+/// Returns a show of one cue that plays a file, which failed to load so that
+/// the status carries a warning, with a second output
 fn rain() -> Workspace {
     let cue = Cue::new(CueId(1), "1", Kind::Audio, "Rain")
         .file("rain.ogg")
         .build();
-    fresh(vec![cue]).apply(Command::add_output(1, 1))
+    fresh(vec![cue])
+        .apply(loaded(1, "rain.ogg", Media::Failed("gone".to_owned())))
+        .apply(Command::add_output(1, 1))
 }
 
 fn rename(id: u32, name: &str) -> Command {

@@ -4,6 +4,7 @@
 
 mod problems;
 mod running;
+mod truth;
 
 use super::{
     LEAST, SIDEBAR,
