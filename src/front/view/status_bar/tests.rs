@@ -5,6 +5,7 @@
 mod adding;
 mod cancel;
 mod changes;
+mod dead_keys;
 mod fields;
 mod fixtures;
 mod hint_mode;

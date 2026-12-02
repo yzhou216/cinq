@@ -65,6 +65,16 @@ impl Show {
         }
     }
 
+    /// Returns the show as it stands once its cues are those of `workspace`,
+    /// which leaves it with unsaved changes when they differ from the file
+    #[cfg(test)]
+    pub(in crate::front) fn revised_by(self, workspace: &crate::back::Workspace) -> Self {
+        Self {
+            revision: workspace.revision(),
+            ..self
+        }
+    }
+
     pub fn has_file(&self) -> bool {
         self.file.is_some()
     }

@@ -15,7 +15,7 @@ impl Action {
 
     /// Returns whether a key of the action acts while a menu is open, where
     /// every other key is kept from acting
-    pub(in crate::front::keymap) fn acts_in_menu(self) -> bool {
+    pub fn acts_in_menu(self) -> bool {
         self.acts_at_once()
             || matches!(
                 self,

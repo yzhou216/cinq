@@ -44,7 +44,7 @@ pub(super) fn hints_told(app: &App, told: Option<String>) -> Vec<(Option<Action>
     let back = going(app, Action::Back, app.back_to());
     let forward = going(app, Action::Forward, app.forward_to());
     let save = keys
-        .key(Action::Save, Action::Save.name())
+        .here(Action::Save, Action::Save.name())
         .filter(|_| app.show.unsaved());
     typed
         .into_iter()

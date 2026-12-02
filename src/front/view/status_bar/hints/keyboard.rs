@@ -100,6 +100,12 @@ pub(in crate::front::view::status_bar) fn acts_here(app: &App, action: Action) -
     if app.stage.has_keyboard() {
         return !action.stays_in_main_window();
     }
+    if app.typing.help() {
+        return action.acts_over_help();
+    }
+    if menu_open(app) {
+        return action.acts_in_menu();
+    }
     match (
         app.typing.keyboard().held.text,
         app.typing.keyboard().held.any,

@@ -193,6 +193,13 @@ Major changes and improvements in each release of cinq, newest first.
   another `d` cut the selected cue, which could lie out of sight.
 - Keys that only scroll the list, such as `z z`, `z t`, and `z b`, keep the
   hint to paste what a copy or cut took.  Before, they dropped it.
+- The status bar no longer hints the key of undo or redo over the help page,
+  which ignores it.  Before, the notice of a change named a key that did
+  nothing.
+- The status bar no longer hints the key of save over the help page, which
+  ignores it.  Before, it hinted save whenever a show had unsaved changes.
+- The status bar no longer hints the key of save while a drop-down menu is
+  open, which keeps every key but its own.  Before, it hinted save there.
 
 ## v0.1.8
 
