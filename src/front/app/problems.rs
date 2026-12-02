@@ -106,15 +106,6 @@ impl Problems {
         }
     }
 
-    /// Returns the problems with `failed` as why the keeper failed to keep
-    /// changes, if it did, which replaces an older reason
-    pub(in crate::front) fn with_keep(self, failed: Option<String>) -> Self {
-        Self {
-            keep: failed.or(self.keep),
-            ..self
-        }
-    }
-
     /// Returns the problems of the address of `osc_listen` as they stand
     /// after the setting changed or stayed, where `same` tells that it
     /// stayed

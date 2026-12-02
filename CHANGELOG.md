@@ -273,6 +273,18 @@ Major changes and improvements in each release of cinq, newest first.
   driver, ends the sound once the device takes commands again.  Before, the
   stop was lost and the sound played on after the device recovered, with no cue
   left to stop it.
+- Opening a show removes the changes kept for it when they equal the file, as
+  a crash right after a save leaves them.  Before, they stayed and came back
+  over an edit of the file by another program, which opened as that edit undone.
+- The sidebar line `Cannot keep the unsaved changes` goes once keeping works
+  again, as when the disk that was full has room.  Before, it stayed until the
+  next save or until another show opened.
+- Opening a show while the unsaved changes of the one on screen could not be
+  kept tells that failure in the status bar.  Before, it said that the changes
+  were kept.
+- Saving a show into a directory that is gone, as with a drive taken out, fails
+  and says why, and creates no directory.  Before, cinq made the directory
+  again on the system disk and said that the show was saved.
 
 ## v0.1.8
 

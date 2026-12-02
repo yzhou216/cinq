@@ -89,10 +89,10 @@ fn files_set_aside_one_after_another_are_all_kept() {
     let (directory, file, kept, keeper) = on_disk();
     let reader = keeper.reader().expect("the keeper has a directory");
     kept_in(&kept, b"\xFFfirst");
-    assert!(reader.read(Some(&file), directory.path()).is_err());
+    assert!(reader.read(Some(&file), directory.path(), None).is_err());
     kept_in(&kept, b"\xFFsecond");
     let reason = reader
-        .read(Some(&file), directory.path())
+        .read(Some(&file), directory.path(), None)
         .expect_err("the file is damaged");
     assert!(reason.ends_with("set aside as storm.cinq.toml.unreadable.2"));
     let aside = |name: &str| fs::read(kept.with_file_name(name)).ok();
@@ -104,7 +104,7 @@ fn files_set_aside_one_after_another_are_all_kept() {
         aside("storm.cinq.toml.unreadable.2"),
         Some(b"\xFFsecond".to_vec())
     );
-    assert_eq!(reader.read(Some(&file), directory.path()), Ok(None));
+    assert_eq!(reader.read(Some(&file), directory.path(), None), Ok(None));
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn kept_file_that_is_a_show_stays_in_place_as_it_comes_back() {
     kept_in(&kept, SHOW.as_bytes());
     let reader = keeper.reader().expect("the keeper has a directory");
     assert!(matches!(
-        reader.read(Some(&file), directory.path()),
+        reader.read(Some(&file), directory.path(), None),
         Ok(Some(_))
     ));
     assert!(kept.exists());

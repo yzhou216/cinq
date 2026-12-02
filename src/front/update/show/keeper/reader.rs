@@ -27,12 +27,15 @@ impl Reader {
     /// show without one, or none when nothing is kept.  Waits for the
     /// thread of the keeper, so it belongs on a thread of its own.  The
     /// changes must read as a show whose cue files go from `directory`.
+    /// Changes that equal the `saved` text of the show file are removed and
+    /// read as none.
     pub(in crate::front::update::show) fn read(
         &self,
         file: Option<&Path>,
         directory: &Path,
+        saved: Option<&str>,
     ) -> Result<Option<String>, String> {
-        self.asked(file, directory)
+        self.asked(file, directory, saved)
             .recv()
             .unwrap_or_else(|_| Err("the keeper of unsaved changes has stopped".to_owned()))
     }
@@ -40,17 +43,20 @@ impl Reader {
     /// Asks the thread for the changes kept for the show in `file`, and
     /// returns the way to its answer.  The thread checks that they read as
     /// a show, since no later change may replace the kept file between the
-    /// check and the setting aside of a file that fails it.
+    /// check and the setting aside of a file that fails it, and likewise
+    /// between the check that they equal `saved` and their removal.
     pub(in crate::front::update::show) fn asked(
         &self,
         file: Option<&Path>,
         directory: &Path,
+        saved: Option<&str>,
     ) -> mpsc::Receiver<Result<Option<String>, String>> {
         let kept = kept_file(&self.unsaved_directory, file);
         let directory = directory.to_owned();
+        let saved = saved.map(str::to_owned);
         let (reply, answer) = mpsc::channel();
         let _ = self.jobs.send(Job::After(Box::new(move || {
-            let _ = reply.send(read_kept(&kept, &directory));
+            let _ = reply.send(read_kept(&kept, &directory, saved.as_deref()));
         })));
         answer
     }

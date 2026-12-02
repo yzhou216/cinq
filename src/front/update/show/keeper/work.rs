@@ -17,7 +17,11 @@ use crate::survive;
 /// Each turn takes every job that waits, makes only the newest change to
 /// each file, in the order of those changes, and then runs what is to run
 /// after them.
-pub(super) fn work(jobs: &mpsc::Receiver<Job>, failed: &mpsc::Sender<String>, waiting: &Waiting) {
+pub(super) fn work(
+    jobs: &mpsc::Receiver<Job>,
+    outcomes: &mpsc::Sender<Result<(), String>>,
+    waiting: &Waiting,
+) {
     jobs.iter().for_each(|first| {
         let (changes, afters): (Vec<_>, Vec<_>) = iter::once(first)
             .chain(jobs.try_iter())
@@ -33,9 +37,9 @@ pub(super) fn work(jobs: &mpsc::Receiver<Job>, failed: &mpsc::Sender<String>, wa
         newest
             .into_iter()
             .rev()
-            .filter_map(|change| change.made(waiting).err())
-            .for_each(|failure| {
-                let _ = failed.send(failure);
+            .map(|change| change.made(waiting))
+            .for_each(|outcome| {
+                let _ = outcomes.send(outcome);
             });
         // A job that panics leaves the later ones to run, and whoever waits
         // on its answer finds the way to it closed

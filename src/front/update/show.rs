@@ -24,7 +24,7 @@ mod tests;
 use std::{
     borrow::Cow,
     env,
-    path::{Path, PathBuf},
+    path::{self, Path, PathBuf},
 };
 
 use iced::Task;
@@ -34,7 +34,7 @@ use crate::{
     back::Revision,
     front::{App, Message, files::read},
 };
-pub use keeper::{Keeper, Reader};
+pub use keeper::{Keeper, Keeping, Reader};
 use names::{EXTENSION, chooser, named, with_extension};
 
 #[derive(Default)]
@@ -122,14 +122,21 @@ pub struct Read {
 
 impl Read {
     /// A new show finds the files of its cues from the directory that cinq
-    /// started in.
+    /// started in.  A file given by a relative path is taken by its absolute
+    /// path from that directory, here once for every way of opening a show,
+    /// so that the kept file and the directory of the show do not depend on
+    /// where cinq is later.
     fn new(file: Option<PathBuf>, reader: Option<&Reader>) -> Self {
+        let file = file.map(|file| path::absolute(&file).unwrap_or(file));
         let directory = file
             .as_deref()
             .and_then(Path::parent)
             .map_or_else(|| env::current_dir().unwrap_or_default(), Path::to_owned);
         let text = file.as_deref().map_or(Ok(None), read);
-        let kept = reader.map_or(Ok(None), |reader| reader.read(file.as_deref(), &directory));
+        let saved = text.as_ref().ok().and_then(Option::as_deref);
+        let kept = reader.map_or(Ok(None), |reader| {
+            reader.read(file.as_deref(), &directory, saved)
+        });
         Self {
             file,
             directory,

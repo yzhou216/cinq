@@ -40,7 +40,11 @@ fn file_with_a_key_that_is_not_known_is_told_by_the_key_in_one_short_line() {
 
 #[test]
 fn failure_to_keep_outlasts_a_problem_of_opening_until_a_show_opens_or_saves() {
-    let failed = || storm().with_keep_problem(Some("Cannot keep the unsaved changes".to_owned()));
+    let failed = || {
+        storm().with_keep_problem(Some(Keeping::Failed(
+            "Cannot keep the unsaved changes".to_owned(),
+        )))
+    };
     let broken = found(Some("/shows/broken.cinq.toml"), Some("[[list"), None);
     let app = failed().opened(broken);
     assert!(app.problems.file.is_some() && app.problems.keep.is_some());
@@ -58,7 +62,9 @@ fn failure_to_keep_takes_back_the_note_that_changes_were_kept() {
     assert!(app.with_keep_problem(None).notices.told.is_some());
     let app = renamed(storm(), "Cue").opened(found(Some(CALM), Some(SHOW), None));
     assert_eq!(
-        app.with_keep_problem(Some("late".to_owned())).notices.told,
+        app.with_keep_problem(Some(Keeping::Failed("late".to_owned())))
+            .notices
+            .told,
         None
     );
 }

@@ -4,6 +4,7 @@
 
 use std::{
     fs, io,
+    path::Path,
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc,
@@ -118,5 +119,36 @@ fn older_write_that_finishes_last_leaves_the_newer_text() -> io::Result<()> {
         1,
         "no temporary file stays"
     );
+    Ok(())
+}
+
+#[test]
+fn ordered_write_into_a_directory_that_is_gone_fails_and_creates_nothing() -> io::Result<()> {
+    let home = TempDir::new()?;
+    // As a show on a drive that was taken out
+    let gone = home.path().join("drive");
+    let refused = write_ordered(&gone.join("show.cinq.toml"), "text", false, 1);
+    assert!(refused.is_err());
+    assert!(!gone.exists());
+    Ok(())
+}
+
+#[test]
+fn write_to_a_bare_relative_name_lands_in_the_current_directory() -> io::Result<()> {
+    let name = format!("r28-probe-{}.cinq.toml", std::process::id());
+    let file = Path::new(&name);
+    write(file, "text", false)?;
+    let text = fs::read_to_string(file);
+    fs::remove_file(file)?;
+    assert_eq!(text?, "text");
+    Ok(())
+}
+
+#[test]
+fn write_creates_the_directory_that_is_not_there() -> io::Result<()> {
+    let home = TempDir::new()?;
+    let file = home.path().join("a").join("b").join("config.toml");
+    write(&file, "text", false)?;
+    assert_eq!(fs::read_to_string(&file)?, "text");
     Ok(())
 }

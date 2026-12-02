@@ -9,23 +9,34 @@ use std::path::Path;
 
 use iced::Task;
 
-use super::{Read, Show, chooser, named, open};
+use super::{Keeping, Read, Show, chooser, named, open};
 use crate::{
     back::{Command, Workspace},
     front::{App, History, Message, Notices, Problems, keymap::Action, texts::answered},
 };
 
 impl App {
-    /// Takes in why the keeper failed to keep changes, if it did, which
-    /// replaces an older reason.  A failure also takes back the note that
-    /// changes were kept, which it contradicts.
-    pub(in crate::front::update) fn with_keep_problem(self, failed: Option<String>) -> Self {
+    /// Takes in what the keeper tells of keeping, if it does: why it failed,
+    /// which replaces an older reason, or that it works again, which takes
+    /// the reason back.  A failure also takes back the note that changes
+    /// were kept, which it contradicts.
+    pub(in crate::front::update) fn with_keep_problem(self, news: Option<Keeping>) -> Self {
         Self {
             notices: Notices {
-                told: self.notices.told.filter(|_| failed.is_none()),
+                told: self
+                    .notices
+                    .told
+                    .filter(|_| !matches!(news, Some(Keeping::Failed(_)))),
                 ..self.notices
             },
-            problems: self.problems.with_keep(failed),
+            problems: Problems {
+                keep: match news {
+                    Some(Keeping::Failed(why)) => Some(why),
+                    Some(Keeping::Mended) => None,
+                    None => self.problems.keep,
+                },
+                ..self.problems
+            },
             ..self
         }
     }
@@ -98,12 +109,17 @@ impl App {
         opened.with_kept(kept, &name, &saved).starting(told)
     }
 
+    /// Returns the note for the show that goes with unsaved changes: that
+    /// they were kept, or the failure to keep them, which the sidebar drops
+    /// with the opening and a note of keeping would deny
     fn kept_note(&self) -> String {
-        let kept = format!("Kept the unsaved changes to {}", self.show.name());
-        match self.show.file {
-            Some(_) => answered(kept, &self.config.keymap, Action::Open),
-            None => kept,
-        }
+        self.problems.keep.clone().unwrap_or_else(|| {
+            let kept = format!("Kept the unsaved changes to {}", self.show.name());
+            match self.show.file {
+                Some(_) => answered(kept, &self.config.keymap, Action::Open),
+                None => kept,
+            }
+        })
     }
 
     /// Brings back the kept changes only when they differ from the `saved`

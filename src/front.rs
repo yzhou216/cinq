@@ -29,10 +29,7 @@ mod update;
 mod view;
 mod warnings;
 
-use std::{
-    env,
-    path::{self, PathBuf},
-};
+use std::{env, path::PathBuf};
 
 use iced::{Size, window};
 
@@ -52,7 +49,6 @@ pub fn run(config_dir: Option<PathBuf>, show: Option<PathBuf>) -> iced::Result {
         return Err(missing);
     }
     let config = config::file(config_dir.as_deref());
-    let show = show.map(|show| path::absolute(&show).unwrap_or(show));
     config::guard();
     let ran = iced::daemon(
         move || Cinq::new(config.as_deref(), show.clone()),

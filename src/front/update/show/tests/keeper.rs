@@ -85,9 +85,8 @@ fn keeper_tells_at_its_next_turn_why_a_change_failed() {
     keeper.settled();
     let failed = kept_by(&mut keeper, &changed);
     assert!(
-        failed.as_deref().is_some_and(
-            |why| why.starts_with("Cannot keep the unsaved changes to storm.cinq.toml: ")
-        ),
+        matches!(&failed, Some(Keeping::Failed(why))
+            if why.starts_with("Cannot keep the unsaved changes to storm.cinq.toml: ")),
         "{failed:?}"
     );
 }

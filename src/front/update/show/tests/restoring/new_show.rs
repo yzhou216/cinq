@@ -21,7 +21,7 @@ fn kept_changes_of_a_new_show_keep_the_relative_names_of_its_files() {
     keeper.settled();
     let reader = keeper.reader().expect("the keeper has a directory");
     let kept = reader
-        .read(None, Path::new("/shows"))
+        .read(None, Path::new("/shows"), None)
         .expect("the kept file reads")
         .expect("the changes are kept");
     let back = Workspace::from_show(&kept, "/shows").expect("the kept file is a show");

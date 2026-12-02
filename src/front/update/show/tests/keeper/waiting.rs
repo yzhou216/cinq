@@ -11,13 +11,13 @@ fn reading_kept_changes_waits_for_the_newest_change_sent_before_the_asking() {
     let (mut keeper, _directory) = keeper();
     let reader = keeper.reader().expect("the keeper has a directory");
     let file = Some(Path::new(STORM));
-    assert_eq!(reader.read(file, Path::new("/shows")), Ok(None));
+    assert_eq!(reader.read(file, Path::new("/shows"), None), Ok(None));
     let release = stalled(&keeper);
     let changed = renamed(storm(), "Cue");
     kept_by(&mut keeper, &changed);
     let later = renamed(changed, "Later");
     kept_by(&mut keeper, &later);
-    let answer = reader.asked(file, Path::new("/shows"));
+    let answer = reader.asked(file, Path::new("/shows"), None);
     drop(release);
     assert_eq!(answer.recv(), Ok(Ok(Some(text_of(&later)))));
 }

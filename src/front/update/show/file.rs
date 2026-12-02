@@ -50,12 +50,27 @@ fn drive(prefix: PrefixComponent<'_>) -> String {
 /// cannot be read, or that does not read as a show whose cue files go from
 /// `directory`, is set aside, since the next change kept would replace it
 /// and with it the only copy of the changes that it holds, and the reason
-/// says where it went.
-pub(super) fn read_kept(file: &Path, directory: &Path) -> Result<Option<String>, String> {
+/// says where it went.  A file that holds the show as the `saved` text of
+/// its file does, which a crash after a save leaves, is removed and read as
+/// none, since it would undo a later edit of the show file by another
+/// program.  A file that differs in any way stays.
+pub(super) fn read_kept(
+    file: &Path,
+    directory: &Path,
+    saved: Option<&str>,
+) -> Result<Option<String>, String> {
+    let saved = saved.and_then(|text| Workspace::from_show(text, directory).ok());
     read(file)
         .and_then(|kept| {
-            kept.map(|text| Workspace::from_show(&text, directory).map(|_| text))
+            kept.map(|text| Workspace::from_show(&text, directory).map(|kept| (text, kept)))
                 .transpose()
+        })
+        .map(|kept| {
+            kept.and_then(|(text, kept)| {
+                let same = saved
+                    .is_some_and(|saved| saved.show(Some(directory)) == kept.show(Some(directory)));
+                (!(same && discarded(file))).then_some(text)
+            })
         })
         .map_err(|reason| match set_aside(file) {
             Ok(aside) => {
@@ -71,6 +86,14 @@ pub(super) fn read_kept(file: &Path, directory: &Path) -> Result<Option<String>,
                 format!("{reason}, and cannot set it aside: {}", warn::words(&error))
             }
         })
+}
+
+/// Removes `file` and returns whether it is gone, with standard error told
+/// why not
+fn discarded(file: &Path) -> bool {
+    remove(file)
+        .inspect_err(|error| warn::once(&format!("cannot remove {}: {error}", file.display())))
+        .is_ok()
 }
 
 /// Renames `file` to its own name followed by `.unreadable`, or by

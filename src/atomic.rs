@@ -20,10 +20,12 @@ use std::{
 /// Writes `text` to a file next to `file`, which then takes its place, so
 /// that a failure halfway leaves the file as it was.  The file keeps its
 /// permissions, and a link to it stays a link, since the text goes to the
-/// file that the link names.  A new file gets the permissions of any file
-/// that the program creates.  Waiting for the disk, as saving a show does,
-/// makes the text outlast a power cut as well.
+/// file that the link names.  The directory of the file is created when it
+/// is not there.  A new file gets the permissions of any file that the
+/// program creates.  Waiting for the disk, as saving a show does, makes the
+/// text outlast a power cut as well.
 pub fn write(file: &Path, text: &str, wait_for_disk: bool) -> io::Result<()> {
+    target(file).parent().map_or(Ok(()), fs::create_dir_all)?;
     let (temporary, file) = staged(file, text, wait_for_disk)?;
     temporary.persist(file).map(drop).map_err(io::Error::from)
 }
@@ -36,7 +38,9 @@ static RENAMED: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
 /// by a newer one, and its rename must not follow the newer rename, which
 /// would bring the older text back.  A write that finds a newer one in place
 /// leaves its file alone and returns without an error, since the file
-/// already holds newer text.
+/// already holds newer text.  A directory that is gone is an error and stays
+/// gone, since a show whose drive was taken out must not be written to the
+/// disk of the system as saved.
 pub fn write_ordered(file: &Path, text: &str, wait_for_disk: bool, serial: u64) -> io::Result<()> {
     write_ordered_after(file, text, wait_for_disk, serial, || ())
 }
@@ -71,7 +75,6 @@ fn staged(
 ) -> io::Result<(tempfile::NamedTempFile, PathBuf)> {
     let file = target(file);
     let directory = file.parent().unwrap_or(Path::new("."));
-    fs::create_dir_all(directory)?;
     let temporary = created_in(directory)?;
     if let Ok(metadata) = fs::metadata(&file) {
         temporary

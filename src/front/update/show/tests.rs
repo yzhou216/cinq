@@ -8,6 +8,7 @@ mod keeper;
 mod opening;
 mod restoring;
 mod saving;
+mod stale;
 
 use std::{fs, sync::mpsc};
 
@@ -86,7 +87,7 @@ fn text_of(app: &App) -> String {
     app.workspace.show(app.show.directory())
 }
 
-fn kept_by(keeper: &mut Keeper, app: &App) -> Option<String> {
+fn kept_by(keeper: &mut Keeper, app: &App) -> Option<Keeping> {
     keeper.keep(&app.show, &app.workspace)
 }
 

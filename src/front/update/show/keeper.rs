@@ -7,6 +7,7 @@
 
 mod change;
 mod drafts;
+mod news;
 mod reader;
 mod settling;
 mod work;
@@ -23,6 +24,7 @@ use super::{Show, file::kept_file};
 use crate::back::{Draft, Workspace};
 use change::{Change, Job};
 use drafts::{Slot, Waiting, locked};
+pub use news::Keeping;
 pub use reader::Reader;
 use work::work;
 
@@ -43,8 +45,12 @@ pub struct Keeper {
     /// Way to the thread that makes the changes to the kept files, which
     /// closes when the keeper and its readers go, so that the thread ends
     jobs: mpsc::Sender<Job>,
-    /// Why the changes that failed did, in the order that they failed
-    failures: mpsc::Receiver<String>,
+    /// How the changes that the thread made ended, in the order that it made
+    /// them
+    outcomes: mpsc::Receiver<Result<(), String>>,
+    /// Whether the keeper last told a failure, which only a later success
+    /// takes back
+    failing: bool,
     /// Newest draft that waits to be written, for each file, so that a disk
     /// that hangs holds one draft per file whatever the changes
     waiting: Waiting,
@@ -55,18 +61,19 @@ pub struct Keeper {
 impl Keeper {
     pub fn new(unsaved_directory: Option<PathBuf>) -> Self {
         let (jobs, waiting) = mpsc::channel();
-        let (failed, failures) = mpsc::channel();
+        let (ended, outcomes) = mpsc::channel();
         let drafts = Waiting::default();
         thread::spawn({
             let drafts = Arc::clone(&drafts);
-            move || work(&waiting, &failed, &drafts)
+            move || work(&waiting, &ended, &drafts)
         });
         Self {
             unsaved_directory,
             seen: None,
             kept: None,
             jobs,
-            failures,
+            outcomes,
+            failing: false,
             waiting: drafts,
             started: 0,
         }
@@ -79,12 +86,14 @@ impl Keeper {
     /// the thread writes out from a copy, so that only the newest of the
     /// changes that wait costs the time of writing it out.  The kept file of
     /// another show stays, for that show to bring back.  Returns why keeping
-    /// failed, if it did.  A change that fails on the thread is told at a
-    /// later call, once the thread has tried it.
-    pub fn keep(&mut self, show: &Show, workspace: &Workspace) -> Option<String> {
-        let failed = self.failures.try_iter().last();
+    /// failed, if it did, or that it works again once the changes that the
+    /// thread has made since succeed after a failure told earlier.  A change
+    /// that fails on the thread is told at a later call, once the thread has
+    /// tried it.
+    pub fn keep(&mut self, show: &Show, workspace: &Workspace) -> Option<Keeping> {
+        let news = self.news();
         if self.seen == Some((show.id, show.version)) {
-            return failed;
+            return news;
         }
         let same_show = self.seen.is_some_and(|(id, _)| id == show.id);
         self.seen = Some((show.id, show.version));
@@ -118,9 +127,12 @@ impl Keeper {
             );
         }
         self.kept = wanted.map(|wanted| (show.id, wanted));
-        failed.or_else(|| {
-            (self.unsaved_directory.is_none() && show.unsaved())
-                .then(|| "Cannot keep the unsaved changes: there is no state directory".to_owned())
+        news.or_else(|| {
+            (self.unsaved_directory.is_none() && show.unsaved()).then(|| {
+                Keeping::Failed(
+                    "Cannot keep the unsaved changes: there is no state directory".to_owned(),
+                )
+            })
         })
     }
 

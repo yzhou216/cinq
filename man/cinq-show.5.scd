@@ -807,6 +807,10 @@ takes back to the show as saved.
 Saving the show, or taking back each of its changes, removes them.
 Saving the show over another file removes the changes kept for that file as
 well, so that they do not come back as changes to what the save wrote.
+Opening a show removes the changes kept for it when they equal the file, as
+a crash right after a save leaves them, so that they cannot undo a later edit of
+the file by another program.
+Changes that differ from the file in any way stay.
 
 A kept file that cannot be read, as one that a damaged disk leaves is, or that
 is not a show, as one cut short by a crash is, does not come back, and the

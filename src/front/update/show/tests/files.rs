@@ -55,10 +55,10 @@ fn kept_file_leads_with_the_drive_or_the_share() {
 fn kept_file_that_reads_as_a_show_is_returned_and_a_missing_one_is_none() {
     let directory = temporary();
     let file = directory.path().join("kept.cinq.toml");
-    assert_eq!(read_kept(&file, directory.path()), Ok(None));
+    assert_eq!(read_kept(&file, directory.path(), None), Ok(None));
     fs::write(&file, SHOW).expect("the file can be written");
     assert_eq!(
-        read_kept(&file, directory.path()),
+        read_kept(&file, directory.path(), None),
         Ok(Some(SHOW.to_owned()))
     );
     assert!(file.exists(), "a good file stays");
@@ -70,14 +70,14 @@ fn kept_file_that_is_no_show_is_set_aside_without_losing_an_earlier_one() {
     let file = directory.path().join("kept.cinq.toml");
     let aside = |suffix: &str| directory.path().join(format!("kept.cinq.toml{suffix}"));
     fs::write(&file, "not [a show").expect("the file can be written");
-    let reason = read_kept(&file, directory.path()).expect_err("the file is no show");
+    let reason = read_kept(&file, directory.path(), None).expect_err("the file is no show");
     assert!(
         reason.ends_with(", set aside as kept.cinq.toml.unreadable"),
         "{reason}"
     );
     assert!(!file.exists());
     fs::write(&file, "again [bad").expect("the file can be written");
-    let reason = read_kept(&file, directory.path()).expect_err("the file is no show");
+    let reason = read_kept(&file, directory.path(), None).expect_err("the file is no show");
     assert!(reason.ends_with("kept.cinq.toml.unreadable.2"), "{reason}");
     assert_eq!(
         fs::read_to_string(aside(".unreadable")).ok().as_deref(),
@@ -131,4 +131,12 @@ fn revision_counts_only_a_change_of_the_show() {
     let changed = renamed(app, "Cue");
     assert_eq!(changed.show.version, version + 1);
     assert_eq!(changed.with_revision().show.version, version + 1);
+}
+
+#[test]
+fn show_given_by_a_relative_path_is_read_by_its_absolute_path_from_the_start_directory() {
+    let start = env::current_dir().expect("the program has a directory");
+    let read = Read::new(Some(PathBuf::from("storm.cinq.toml")), None);
+    assert_eq!(read.file, Some(start.join("storm.cinq.toml")));
+    assert_eq!(read.directory, start);
 }
