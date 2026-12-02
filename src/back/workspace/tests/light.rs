@@ -4,7 +4,9 @@
 
 mod levels;
 mod patch;
+mod running;
 mod show_file;
+mod typing;
 
 use super::*;
 use crate::back::{Instrument, InstrumentId};

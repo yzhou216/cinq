@@ -87,3 +87,37 @@ fn terminated_packet_sets_the_terminated_option_of_its_framing_layer() {
     assert!(framing(true));
     assert!(!framing(false));
 }
+
+#[test]
+fn art_net_packet_lays_out_its_header_and_the_highest_universe_as_its_last_port_address() {
+    let packet = artnet::packet(1, &[9; 512]).expect("universe 1 has a Port-Address");
+    assert_eq!(&packet[..8], b"Art-Net\0");
+    // Opcode of ArtDmx goes out low byte first, the protocol version and the
+    // length high byte first
+    assert_eq!(&packet[8..10], [0x00, 0x50]);
+    assert_eq!(&packet[10..12], [0, 14]);
+    assert_eq!(&packet[16..18], [0x02, 0x00]);
+    assert_eq!((packet.len(), &packet[18..]), (530, [9; 512].as_slice()));
+    let last = artnet::packet(32_768, &[0; 512]).expect("the Port-Address fits");
+    assert_eq!(port_address(&last), 32_767);
+    assert_eq!(artnet::packet(32_769, &[0; 512]), None);
+}
+
+#[test]
+fn sacn_groups_of_the_first_and_the_last_universe_follow_the_universe_in_their_last_two_bytes() {
+    let group = |universe| sacn::group(universe).map(|group| group.to_string());
+    assert_eq!(group(1).as_deref(), Some("239.255.0.1:5568"));
+    assert_eq!(group(32_768).as_deref(), Some("239.255.128.0:5568"));
+    assert_eq!(group(0), None);
+}
+
+#[test]
+fn sacn_packet_of_the_last_universe_names_it_and_carries_the_terminated_option_only_when_asked() {
+    let packet = sacn::packet(Uuid::nil(), 32_768, 255, &[0; 512], false);
+    let word = |at: usize| u16::from_be_bytes([packet[at], packet[at + 1]]);
+    assert_eq!((word(113), packet[111]), (32_768, 255));
+    // Options byte of the framing layer, whose bit 6 is the terminated option
+    assert_eq!(packet[112] & 0x40, 0);
+    let ended = sacn::packet(Uuid::nil(), 1, 0, &[0; 512], true);
+    assert_eq!(ended[112] & 0x40, 0x40);
+}
