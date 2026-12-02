@@ -4,6 +4,8 @@
 
 mod devamped;
 mod looping;
+mod paused;
+mod short;
 
 use std::{thread, time::Duration};
 

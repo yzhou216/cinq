@@ -67,11 +67,11 @@ impl Active {
     /// [`Clip::released`](crate::back::Clip::released) tells, `notice`
     /// seconds ahead at the least, and with its action lasting until the
     /// clip ends.  A run whose clip stays as it was keeps its length.
-    pub(in crate::back::workspace::running) fn released(self, notice: f64) -> Self {
+    pub(in crate::back::workspace::running) fn released(self, notice: f64, ahead: f64) -> Self {
         let effect = match self.effect {
-            Effect::Sound(clip) => Effect::Sound(clip.released(self.played(), notice)),
+            Effect::Sound(clip) => Effect::Sound(clip.released(self.played(), notice, ahead)),
             Effect::Video { clip, sound } => Effect::Video {
-                clip: clip.released(self.played(), notice),
+                clip: clip.released(self.played(), notice, ahead),
                 sound,
             },
             effect => effect,

@@ -10,9 +10,10 @@ impl Clip {
     /// Returns the clip let go on from its loop at the first end of a pass
     /// that lies more than `notice` seconds after `played` seconds of it,
     /// so that its sound leaves the loop there and plays on to the end of
-    /// the clip.  A clip that does not loop, or that has been let go on
-    /// already, stays as it is.
-    pub(in crate::back) fn released(self, played: f64, notice: f64) -> Self {
+    /// the clip.  The sound reads `ahead` seconds past where it plays, which
+    /// [`Clip::unlooped_from`] tells.  A clip that does not loop, or that has
+    /// been let go on already, stays as it is.
+    pub(in crate::back) fn released(self, played: f64, notice: f64, ahead: f64) -> Self {
         let Some(section) = self.looping.filter(|section| section.released.is_none()) else {
             return self;
         };
@@ -22,6 +23,7 @@ impl Clip {
         Self {
             looping: Some(Loop {
                 released: Some(lead + passes * length),
+                ahead,
                 ..section
             }),
             ..self
@@ -35,6 +37,7 @@ impl Clip {
         Self {
             looping: self.looping.map(|section| Loop {
                 released: None,
+                ahead: 0.0,
                 ..section
             }),
             ..self
@@ -46,6 +49,19 @@ impl Clip {
     pub(in crate::back) fn last_pass(&self) -> Option<f64> {
         let section = self.looping?;
         Some(section.released? - section.length())
+    }
+
+    /// Returns how many seconds of the clip will have played when its sound
+    /// is to lose its loop, once a devamp cue has let it go on.  The decoder
+    /// of the sound is `ahead` seconds into the clip by then, so that a loop
+    /// shorter than that goes as the decoder is half way through the last
+    /// pass, a pass early or late at worst.  A pass of twice that or more has
+    /// its loop go as it begins, since a decoder less far ahead than
+    /// expected would still be in the pass before.
+    pub(in crate::back) fn unlooped_from(&self) -> Option<f64> {
+        let section = self.looping?;
+        let reach = (section.ahead - section.length() / 2.0).max(0.0);
+        Some(self.last_pass()? - reach)
     }
 
     /// Returns pass `index` through the clip, counted from zero, or none

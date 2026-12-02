@@ -285,6 +285,13 @@ Major changes and improvements in each release of cinq, newest first.
 - Saving a show into a directory that is gone, as with a drive taken out, fails
   and says why, and creates no directory.  Before, cinq made the directory
   again on the system disk and said that the show was saved.
+- A loop of exactly one millisecond, such as 2 to 2.001, plays.  Before, cinq
+  warned that the loop was shorter than a millisecond and the cue played
+  nothing, as times are kept in single precision and 2.001 falls a hair short.
+- A devamp cue lets a loop shorter than what the decoder of its sound reads
+  ahead, which is about a third of a second, go round once more at most.
+  Before, such a loop of a tenth of a second went round three times more, and
+  one of a fiftieth of a second twenty times.
 
 ## v0.1.8
 

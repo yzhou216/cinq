@@ -27,6 +27,7 @@ fn sectioned(released: Option<f64>) -> Clip {
             start: 0.2,
             end: 0.5,
             released,
+            ahead: 0.0,
         }),
     }
 }
@@ -145,4 +146,20 @@ fn run_devamped_in_its_pre_wait_shows_the_pass_from_the_end_of_the_loop() {
         },
     );
     assert_rising_to_the_last(&seen);
+}
+
+#[test]
+fn pass_through_a_loop_shorter_than_a_picture_shows_the_picture_that_covers_it() {
+    let (_directory, path) = movie(24, 4);
+    let brief = Clip {
+        start: 0.0,
+        end: 0.8,
+        looping: Some(Loop {
+            start: 0.21,
+            end: 0.22,
+            released: None,
+            ahead: 0.0,
+        }),
+    };
+    assert_pictures(&decoded(&path, brief, 1), &from_at(6..=6, 6.6));
 }

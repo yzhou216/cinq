@@ -85,6 +85,7 @@ fn clip(start: f64, end: f64, looping: bool) -> Clip {
             start,
             end,
             released: None,
+            ahead: 0.0,
         }),
     }
 }

@@ -88,6 +88,7 @@ impl Cue {
                 .time()
                 .map_or(end, |time| f64::from(time).min(end)),
             released: None,
+            ahead: 0.0,
         }
     }
 

@@ -44,7 +44,7 @@ fn clip_plays_to_the_end_of_its_loop_then_goes_round_the_loop() {
 fn devamp_lets_a_loop_go_on_at_the_end_of_the_pass_under_way() {
     let clip = sectioned();
     let released = |played| {
-        clip.released(played, 0.5)
+        clip.released(played, 0.5, 0.0)
             .looping
             .and_then(|loop_| loop_.released)
     };
@@ -52,7 +52,7 @@ fn devamp_lets_a_loop_go_on_at_the_end_of_the_pass_under_way() {
     assert_eq!(released(4.2), Some(6.0));
     // Too near the end of the pass for the sound to leave the loop there
     assert_eq!(released(5.7), Some(8.0));
-    let free = clip.released(4.2, 0.5);
+    let free = clip.released(4.2, 0.5, 0.0);
     assert_eq!(free.lasts(), Some(10.0));
     assert_eq!(free.last_pass(), Some(4.0));
     assert_eq!(free.position(5.0), 4.0);
@@ -60,7 +60,7 @@ fn devamp_lets_a_loop_go_on_at_the_end_of_the_pass_under_way() {
     assert_eq!(free.played_at(6.5, 7.4), 7.5);
     // Sound still in its last pass while the clock has passed its end
     assert_eq!(free.played_at(4.9, 6.2), 5.9);
-    assert_eq!(free.released(4.9, 0.5), free);
+    assert_eq!(free.released(4.9, 0.5, 0.0), free);
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn clip_makes_passes_through_its_loop_and_then_to_its_end() {
     assert_eq!(clip.pass(0), pass(1.0, 5.0, 0.0));
     assert_eq!(clip.pass(1), pass(3.0, 5.0, 4.0));
     assert_eq!(clip.pass(7), pass(3.0, 5.0, 16.0));
-    let free = clip.released(4.2, 0.5);
+    let free = clip.released(4.2, 0.5, 0.0);
     assert_eq!(free.pass(1), pass(3.0, 5.0, 4.0));
     assert_eq!(free.pass(2), pass(5.0, 9.0, 6.0));
     assert_eq!(free.pass(3), None);
@@ -87,8 +87,18 @@ fn clip_makes_passes_through_its_loop_and_then_to_its_end() {
 
 #[test]
 fn sound_in_the_last_pass_has_played_to_that_pass_whatever_the_clock_says() {
-    let free = sectioned().released(4.2, 0.5);
+    let free = sectioned().released(4.2, 0.5, 0.0);
     assert_eq!(free.played_at(4.9, 100.0), 5.9);
     assert_eq!(free.played_at(3.0, 100.0), 4.0);
     assert_eq!(free.played_at(3.0, 0.0), 2.0);
+}
+
+#[test]
+fn sound_loses_its_loop_early_for_a_pass_shorter_than_its_decoder_reads_ahead() {
+    let unlooped = |ahead| sectioned().released(4.2, 0.5, ahead).unlooped_from();
+    // A pass of 2 seconds, which the decoder is half way through at 1
+    assert_eq!(unlooped(1.75), Some(3.25));
+    assert_eq!(unlooped(0.75), Some(4.0));
+    assert_eq!(unlooped(0.0), Some(4.0));
+    assert_eq!(sectioned().unlooped_from(), None);
 }

@@ -9,7 +9,7 @@
 use std::iter;
 
 use super::active::Effect;
-use crate::back::{Active, Cue, CueId, Media, Workspace};
+use crate::back::{Active, Cue, CueId, Media, TICK, Workspace};
 
 /// Fewest seconds before the end of a pass through its loop that a devamp
 /// cue has to act for its target to leave the loop there, rather than at
@@ -21,6 +21,10 @@ const RELEASE_NOTICE: f64 = 0.5;
 /// Seconds that a devamp cue acts before the decoder of its target can have
 /// reached the end of the pass
 const MARGIN: f64 = 0.15;
+
+/// Seconds that the decoder of a sound reads on before it takes the command
+/// that removes the loop, which waits for the next callback of the device
+const COMMAND_LAG: f64 = TICK.as_secs_f64();
 
 impl Workspace {
     /// Carries out a start cue.  A target that is paused resumes together
@@ -69,7 +73,9 @@ impl Workspace {
             _ => 0.0,
         };
         let notice = RELEASE_NOTICE.max(ahead + MARGIN);
-        self.with_active(target, |active| active.released(notice))
+        self.with_active(target, |active| {
+            active.released(notice, ahead + COMMAND_LAG)
+        })
     }
 
     /// Carries out a GoTo cue, which moves the standby of the list that

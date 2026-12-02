@@ -32,6 +32,10 @@ pub(in crate::back) struct Loop {
     /// loop for the last time, at the end of a pass, once a devamp cue has
     /// let it go on
     pub(in crate::back) released: Option<f64>,
+    /// Seconds of the clip that the decoder of its sound will have read ahead
+    /// of the sound by the time that it loses its loop, as a devamp cue lets
+    /// the clip go on, which may be several passes of a short loop
+    pub(in crate::back) ahead: f64,
 }
 
 /// Stretch of a file that one pass through a clip plays, from `from` to
@@ -61,8 +65,10 @@ impl Loop {
         self.end - self.start
     }
 
+    /// Returns whether the loop lasts a millisecond, as typed: times are
+    /// single precision, so a loop of 2 to 2.001 lasts a hair less
     fn plays(&self) -> bool {
-        self.length() >= SHORTEST_LOOP
+        self.length() >= SHORTEST_LOOP - self.end * f64::from(f32::EPSILON)
     }
 }
 

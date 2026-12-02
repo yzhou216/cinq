@@ -24,23 +24,24 @@ const GLIDE: Duration = TICK.saturating_mul(2);
 
 impl Voice {
     /// Sends the sounds any change in the level or pause state of their
-    /// run, and takes away their loop once their run, which a devamp cue
-    /// has let go on, begins its last pass through the loop.  Kira decodes a
-    /// sound about 16384 frames ahead of where it plays and applies a new
-    /// loop as it decodes, so the sound leaves the loop at the end of the
-    /// pass that the decoder is in.  Before the last pass begins, the
-    /// decoder may still be in the pass before it, and the sound would leave
-    /// the loop a pass too early.  After the last pass has begun, the
-    /// decoder is in it, unless the pass is shorter than the sound decodes
-    /// ahead, and the sound leaves the loop at its end, as planned.  The
-    /// clock of the run lies a buffer of the device ahead of its sound at
-    /// most, far less than the sound decodes ahead, so the loop goes the
-    /// moment that the clock reaches the start of the last pass.
+    /// run, and takes away their loop once the decoder of their sound,
+    /// which a devamp cue has let go on, begins its last pass through the
+    /// loop.  Kira decodes a sound about 16384 frames ahead of where it
+    /// plays and applies a new loop as it decodes, so the sound leaves the
+    /// loop at the end of the pass that the decoder is in.  Before the
+    /// decoder reaches the last pass, the sound would leave the loop a pass
+    /// too early, and after it has left the pass, too late, which a loop
+    /// shorter than the sound decodes ahead would bring about if the loop
+    /// went as the clock reaches the last pass.  The clock of the run lies a
+    /// buffer of the device ahead of its sound at most, far less than the
+    /// sound decodes ahead, so the loop goes as the clock reaches the start
+    /// of the last pass less what the sound decodes ahead.
     pub(in crate::back::audio) fn followed(self, active: &Active) -> Self {
         let leaving = self.looped
-            && active
-                .sound()
-                .is_some_and(|clip| clip.last_pass().is_some_and(|last| active.played() >= last));
+            && active.sound().is_some_and(|clip| {
+                clip.unlooped_from()
+                    .is_some_and(|from| active.played() >= from)
+            });
         let plays = self
             .plays
             .into_iter()

@@ -74,6 +74,7 @@ fn loop_lies_within_the_clip_of_its_cue() {
             start,
             end,
             released: None,
+            ahead: 0.0,
         })
     };
     assert_eq!(section(vamp(3.0, 5.0)), within(3.0, 5.0));
@@ -114,4 +115,11 @@ fn loop_shorter_than_a_millisecond_plays_nothing_as_kira_would_spin_on_it() {
     assert!(!vamp(2.0, 2.002).loops_briefly());
     assert!(vamp(2.0, 2.002).clip().is_some());
     assert!(!vamp(5.0, 3.0).loops_briefly());
+}
+
+#[test]
+fn loop_of_exactly_a_millisecond_is_not_shorter_than_a_millisecond() {
+    let exact = vamp(2.0, 2.001);
+    assert!(!exact.loops_briefly(), "a loop of 2 to 2.001 plays nothing");
+    assert!(exact.clip().is_some());
 }
