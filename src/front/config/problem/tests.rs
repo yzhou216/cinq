@@ -119,9 +119,8 @@ fn keymap_that_starts_from_itself_lies_where_the_loop_closes() {
     assert_eq!(config.problems[0].span, closing);
 }
 
-#[test]
-fn thousands_of_chained_keymaps_with_problems_read_without_copying_them_again() {
-    let count = 20_000;
+/// Text of `count` keymaps that start each from the next, each with a problem
+fn chained(count: usize) -> String {
     let keymaps: String = (0..count)
         .map(|index| {
             let from = if index + 1 < count {
@@ -132,8 +131,33 @@ fn thousands_of_chained_keymaps_with_problems_read_without_copying_them_again() 
             format!("[keymaps.k{index}]\nfrom = \"{from}\"\nnonesuch = [\"F5\"]\n")
         })
         .collect();
-    let start = std::time::Instant::now();
-    let config = read(&format!("keymap = \"k0\"\n{keymaps}"));
-    assert_eq!(config.problems.len(), count);
-    assert!(start.elapsed() < std::time::Duration::from_secs(5));
+    format!("keymap = \"k0\"\n{keymaps}")
+}
+
+/// Returns the shortest of a few readings of `count` chained keymaps, which
+/// a busy machine slows by a share that the shortest leaves out
+fn reading(count: usize) -> std::time::Duration {
+    let text = chained(count);
+    (0..5)
+        .map(|_| {
+            let start = std::time::Instant::now();
+            let config = read(&text);
+            let taken = start.elapsed();
+            assert_eq!(config.problems.len(), count);
+            taken
+        })
+        .min()
+        .unwrap_or_default()
+}
+
+#[test]
+fn chained_keymaps_with_problems_read_in_time_that_grows_with_their_number() {
+    let (few, many) = (1_000, 4_000);
+    let (small, large) = (reading(few), reading(many));
+    // Four times the keymaps take about four times as long, and sixteen times
+    // as long when each keymap copies the problems of those after it
+    assert!(
+        large < small * 8,
+        "{many} keymaps took {large:?}, {few} took {small:?}"
+    );
 }

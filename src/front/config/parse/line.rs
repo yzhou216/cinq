@@ -5,7 +5,10 @@
 //! Keymaps of the file's own that start each from another, and the keys
 //! that a line of them comes to
 
-use std::ops::{ControlFlow, Range};
+use std::{
+    collections::HashSet,
+    ops::{ControlFlow, Range},
+};
 
 use toml::{
     Spanned,
@@ -50,6 +53,7 @@ fn line<'a, 'de>(
     keymaps: &'a DeTable<'de>,
 ) -> (Vec<(&'a str, &'a DeTable<'de>)>, Start) {
     let mut line = Vec::new();
+    let mut seen = HashSet::new();
     let mut next = (name, named_at);
     loop {
         let (name, named_at) = next;
@@ -57,7 +61,7 @@ fn line<'a, 'de>(
             ControlFlow::Continue(entries) => entries,
             ControlFlow::Break(root) => return (line, root),
         };
-        if line.iter().any(|&(seen, _)| seen == name) {
+        if !seen.insert(name) {
             let looped = format!("keymap {name} starts from itself");
             return (line, Err(Problem::at(named_at, looped)));
         }
