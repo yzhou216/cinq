@@ -115,6 +115,10 @@ Major changes and improvements in each release of cinq, newest first.
   goes out as a string of its digits as typed.  Before, it went out as a
   decimal number that rounded it, so that 123456789012 arrived as
   123456790528.
+- A paste that drops the target of a fade or another cue, because the cue it
+  targeted was cut or deleted since the copy, says so in the status bar, as in
+  *Pasted 1 cue, dropped 1 target*.  Before, the status bar said only
+  *Pasted cue 4*, and the lost target showed only in the sidebar.
 
 ## v0.1.8
 

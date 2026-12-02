@@ -31,11 +31,20 @@ impl App {
     ) -> Self {
         let copies = &self.clipboard.cues;
         let elsewhere = self.clipboard.show != self.show.id();
-        let copied_ids: HashSet<CueId> = copies.iter().map(|cue| cue.id).collect();
+        let kept: HashSet<CueId> = copies
+            .iter()
+            .map(|cue| cue.id)
+            .chain(
+                (!elsewhere)
+                    .then(|| self.workspace.cues().map(|cue| cue.id))
+                    .into_iter()
+                    .flatten(),
+            )
+            .collect();
         let (cues, lost): (Vec<Cue>, Vec<(usize, usize)>) = (0..count.min(PASTE_LIMIT))
             .flat_map(|_| copies.iter().cloned())
             .take(PASTE_LIMIT)
-            .map(|cue| self.adapted(cue, elsewhere, &copied_ids))
+            .map(|cue| self.adapted(cue, elsewhere, &kept))
             .unzip();
         if cues.is_empty() {
             return Self {
@@ -72,11 +81,10 @@ impl App {
 
     /// Returns `cue` as it pastes into this show, with the number of sends
     /// and of targets that it lost on the way, `elsewhere` telling that the
-    /// clipboard comes from another show, of which `copied` holds the cues
-    fn adapted(&self, cue: Cue, elsewhere: bool, copied: &HashSet<CueId>) -> (Cue, (usize, usize)) {
-        let target = cue
-            .target
-            .filter(|target| !elsewhere || copied.contains(target));
+    /// clipboard comes from another show, and `kept` holds the cues that a
+    /// target may keep, those copied and, in the same show, those it has
+    fn adapted(&self, cue: Cue, elsewhere: bool, kept: &HashSet<CueId>) -> (Cue, (usize, usize)) {
+        let target = cue.target.filter(|target| kept.contains(target));
         let had = cue.sends.as_ref().map_or(0, Sends::len);
         let sends = match cue.sends {
             Some(sends) if elsewhere && !sends.is_empty() => {

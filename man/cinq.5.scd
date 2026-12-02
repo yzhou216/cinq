@@ -579,8 +579,9 @@ more than move the selection or switch lists, so that a paste into the other
 list keeps its hint, and until the view crosses between the cue lists and the
 outputs, which keep registers apart.
 A paste into another show drops the sends to outputs that have no namesake
-there and the targets outside the cues pasted, and the status bar says how
-many, as in *Pasted 3 cues, dropped 2 sends*, with the key of undo.
+there and the targets outside the cues pasted, and a paste into the same show
+drops the targets of cues that were cut or deleted since.  The status bar says
+how many, as in *Pasted 3 cues, dropped 2 sends*, with the key of undo.
 It also counts the light cues that name instruments which the patch of that
 show lacks, as in *Pasted 3 cues, 2 unpatched*.
 Show mode locks *d*, *>*, and *<* with a motion as it locks *cut*, *delete*,
