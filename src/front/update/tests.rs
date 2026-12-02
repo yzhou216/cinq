@@ -32,6 +32,7 @@ mod new_kind;
 mod operators;
 mod output_editing;
 mod output_moves;
+mod output_names;
 mod output_places;
 mod output_rows;
 mod output_stranded;

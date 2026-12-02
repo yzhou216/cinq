@@ -21,15 +21,17 @@ fn left(app: App) -> App {
 }
 
 #[test]
-fn typed_names_apply_once_they_read_and_show_as_typed_meanwhile() {
+fn typed_names_apply_once_the_field_is_left_and_show_as_typed_meanwhile() {
     let main = OutputId(1);
     let app = typed_setting(outputs_shown(), Setting::OutputName(main), "House");
-    assert_eq!(app.workspace.outputs()[0].name, "House");
+    assert_eq!(app.workspace.outputs()[0].name, "Main");
     assert_eq!(
         app.typing.typed().cloned(),
         Some((Setting::OutputName(main), "House".to_owned()))
     );
-    let app = typed_setting(app, Setting::OutputName(main), "");
+    let app = left(app);
+    assert_eq!(app.workspace.outputs()[0].name, "House");
+    let app = left(typed_setting(app, Setting::OutputName(main), ""));
     assert_eq!(app.workspace.outputs()[0].name, "House", "no name reads");
 }
 

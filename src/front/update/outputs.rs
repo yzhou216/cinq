@@ -78,22 +78,21 @@ impl App {
             .and_then(|id| outputs.iter().position(|output| output.id == id))
     }
 
-    /// Applies the text typed into a field that waits, once the operator has
-    /// left it, and forgets the text, so that the field shows the value that
-    /// holds.  A field waits where each prefix that reads would cost
-    /// something: the `2` of `-25` would move a playing cue, the first key of
-    /// a file would stop one and every prefix of a path names no file, the
-    /// `1` and `12` of `12-13` would each open a device, and a prefix of an
-    /// address would move an instrument on the stage.  Names apply as they
-    /// read, for they cost nothing.
+    /// Applies the text typed into a field once the operator has left it, and
+    /// forgets the text, so that the field shows the value that holds.  Every
+    /// field waits, since each prefix that reads would cost something: the
+    /// `2` of `-25` would move a playing cue, the first key of a file would
+    /// stop one and every prefix of a path names no file, the `1` and `12` of
+    /// `12-13` would each open a device, a prefix of an address would move an
+    /// instrument on the stage, and the `Output ` of `Output 1` would name an
+    /// output, which the last letter then fails to name again.
     pub(super) fn settled(self) -> Self {
         let command = self
             .typing
             .typed()
-            .filter(|(setting, _)| setting.waits())
             .and_then(|(setting, text)| self.applying(*setting, text));
         Self {
-            typing: self.typing.unwaiting(),
+            typing: self.typing.with_typed(None),
             ..self
         }
         .send_all(command)
@@ -125,17 +124,12 @@ impl App {
     }
 
     /// Keeps the text typed into the field of `setting` for the field to
-    /// show, and applies it as soon as it reads as a value, unless the field
-    /// waits until it is left
+    /// show, until the operator leaves the field and `settled` applies it
     pub(super) fn typed_setting(self, setting: Setting, text: String) -> Self {
-        let command = (!setting.waits())
-            .then(|| self.applying(setting, &text))
-            .flatten();
         Self {
             typing: self.typing.with_typed(Some((setting, text))),
             ..self
         }
-        .send_all(command)
     }
 
     /// Returns the command that gives `setting` the value that `text` reads
@@ -154,20 +148,7 @@ impl App {
             Setting::Level(cue) => {
                 parse_level(text).map(|level| Command::Edit(cue, Edit::Level(level)))
             }
-            Setting::Send(cue, output) => level().and_then(|level| {
-                // Start from the sends as the cue holds them, which keep the
-                // sends to outputs that have gone for an undo to bring back
-                let cue = self.workspace.cue(cue)?;
-                let sends = cue
-                    .sends
-                    .clone()
-                    .unwrap_or_else(|| self.workspace.sends(cue))
-                    .into_iter()
-                    .filter(|(id, _)| *id != output)
-                    .chain(level.map(|level| (output, level)))
-                    .collect();
-                Some(Command::Edit(cue.id, Edit::Sends(Some(sends))))
-            }),
+            Setting::Send(cue, output) => level().and_then(|level| self.sent(cue, output, level)),
             Setting::OutputName(id) => {
                 Some(Command::EditOutput(id, OutputEdit::Name(text.to_owned())))
             }

@@ -18,6 +18,7 @@ mod leaving;
 mod lifecycle;
 mod opener;
 mod opening;
+mod output_edits;
 mod patch;
 mod preloading;
 mod retry;

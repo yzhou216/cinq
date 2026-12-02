@@ -39,7 +39,7 @@ fn command_that_leaves_the_field_alone_does_not_apply_the_half_typed_level_of_a_
 fn command_for_a_cue_that_no_cue_has_leaves_the_half_typed_level_waiting() {
     let typed = typed_setting(playing(), Setting::Level(CUE), "-2");
     let app = remote(typed, Remote::Stop("99".into()));
-    assert!(app.typing.waiting());
+    assert!(app.typing.typed().is_some());
     assert_eq!(run_level(&app), Some(-30.0));
 }
 
@@ -47,7 +47,7 @@ fn command_for_a_cue_that_no_cue_has_leaves_the_half_typed_level_waiting() {
 fn command_that_leaves_the_field_alone_keeps_the_text_waiting_until_the_field_is_left() {
     let typed = typed_setting(playing(), Setting::Level(CUE), "-2");
     let app = remote(typed, Remote::Pause);
-    assert!(app.typing.waiting());
+    assert!(app.typing.typed().is_some());
     let left = after(app, [Message::Clicked]);
     assert_eq!(run_level(&left), Some(-2.0));
 }

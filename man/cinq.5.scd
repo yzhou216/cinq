@@ -806,7 +806,10 @@ A text field of the inspector, a drop-down list, or a check box
 	The address of an instrument applies the same way, so that the
 	instrument does not move through the prefixes of the address on its way
 	to the rig, and text that is no address leaves the old address as it was.
-	Names apply as they are typed.
+	The name of a cue applies as it is typed.
+	The name of an output applies when the field is left, as one change, so
+	that a name that another output has leaves the old name as it was and no
+	prefix of it names the output on the way.
 
 The help page
 	The page fills the main window, while the stage window keeps showing the
@@ -895,10 +898,12 @@ line tells that no output matches.
 *first* and *last*, and the searches, are jumps there, as they are for cues.
 The inspector of an output has a line of help beside each field, which says
 what the field takes and what it does, and which turns red and says why where
-the value typed is not applied, as for a name that another output has,
-channels that are neither one nor two, or a level out of range.
+the value typed is not applied, as for a name that another output has, channels
+that are neither one nor two, or a level out of range.
 Where the keyboard or a click leaves a field that holds such a value, the
 status bar tells the reason, since the field shows the value that holds again.
+Two names are the same where they differ only by spaces around them, so that
+*House* and *House * cannot both be names.
 The actions that edit cues edit the outputs in the same way while they show.
 *edit*, *edit_start*, and *change_name* enter the Name field of the output
 with the caret at its end, at its start, or with all of it selected.
@@ -948,6 +953,8 @@ shows.
 A cue whose sends were all cleared plays nowhere by choice, and gets no
 warning, but the status bar says *Changed cue 6 to play nowhere* where the last
 send was cleared, so that the edit tells what it did.
+That holds too where the sends left were to outputs that were deleted, since
+clearing the last send to an output that the show has is the choice.
 *undo* and *redo* select the output that the change touched, or the neighbor
 of one that it took away, except that undoing an addition or a paste selects
 the output that was selected when it was made, as the cursor of Vim returns to

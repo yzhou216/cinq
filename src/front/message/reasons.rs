@@ -27,7 +27,7 @@ pub(in crate::front) fn name(app: &App, output: &Output, name: &str) -> Option<S
     app.workspace
         .outputs()
         .iter()
-        .any(|other| other.id != output.id && other.name == name)
+        .any(|other| other.id != output.id && other.is_named(name))
         .then(|| "another output has this name".to_owned())
 }
 

@@ -151,6 +151,12 @@ impl Output {
         }
     }
 
+    /// Returns whether the output goes by `name`, which is the same name with
+    /// or without spaces around it
+    pub fn is_named(&self, name: &str) -> bool {
+        self.name.trim() == name.trim()
+    }
+
     pub(super) fn edited(self, edit: OutputEdit) -> Self {
         match edit {
             OutputEdit::Name(name) => Self { name, ..self },

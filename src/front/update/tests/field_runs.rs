@@ -45,13 +45,18 @@ fn between() -> [Message; 4] {
 
 #[test]
 fn two_visits_to_the_name_of_an_output_undo_as_two_steps() {
-    between().into_iter().for_each(|leaving| {
-        let first = into_output(on(3), "Sub-one");
-        let second = into_output(after(first, [leaving.clone()]), "Sub-two");
-        let once = after(second, [Message::Undo(1)]);
-        assert_eq!(output_name(&once), "Sub-one", "{leaving:?}");
-        assert_eq!(output_name(&after(once, [Message::Undo(1)])), "Sub");
-    });
+    // A report that the keyboard left the field is passive and applies
+    // nothing, so only the messages of the operator leave it
+    between()
+        .into_iter()
+        .filter(|leaving| !matches!(leaving, Message::Report(_)))
+        .for_each(|leaving| {
+            let first = into_output(on(3), "Sub-one");
+            let second = into_output(after(first, [leaving.clone()]), "Sub-two");
+            let once = after(second, [Message::Undo(1)]);
+            assert_eq!(output_name(&once), "Sub-one", "{leaving:?}");
+            assert_eq!(output_name(&after(once, [Message::Undo(1)])), "Sub");
+        });
 }
 
 #[test]

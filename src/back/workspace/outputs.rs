@@ -100,7 +100,7 @@ impl Workspace {
                 || self
                     .outputs
                     .iter()
-                    .any(|output| output.id != id && output.name == name)
+                    .any(|output| output.id != id && output.is_named(name))
         };
         if matches!(&edit, OutputEdit::Name(name) if taken(name)) {
             return self;

@@ -4,6 +4,7 @@
 
 mod files;
 mod lifecycle;
+mod names;
 mod silencing;
 
 use super::*;

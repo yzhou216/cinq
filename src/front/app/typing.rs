@@ -58,14 +58,6 @@ impl Typing {
             .is_some_and(|((typed, _), pressed)| *typed == pressed)
     }
 
-    /// Returns whether the text typed is that of a field that waits until the
-    /// operator leaves it
-    pub(in crate::front) fn waiting(&self) -> bool {
-        self.typed
-            .as_ref()
-            .is_some_and(|(setting, _)| setting.waits())
-    }
-
     pub(in crate::front) fn search(&self) -> Option<&Search> {
         self.search.as_ref()
     }
@@ -93,15 +85,6 @@ impl Typing {
         Self {
             keys: if waiting { self.keys } else { Vec::new() },
             typed: self.typed.filter(|_| kept),
-            ..self
-        }
-    }
-
-    /// Returns the typing with the text of the fields that wait forgotten,
-    /// since it applies once the operator leaves them
-    pub(in crate::front) fn unwaiting(self) -> Self {
-        Self {
-            typed: self.typed.filter(|(setting, _)| !setting.waits()),
             ..self
         }
     }

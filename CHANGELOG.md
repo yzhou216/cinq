@@ -341,6 +341,17 @@ Major changes and improvements in each release of cinq, newest first.
   were deleted, is no warning, since its picture still shows, as it is for
   outputs whose devices failed.  Before, the cue list read *NO OUTPUT* and the
   sidebar warned that it sent to no output.
+- An output cannot take a name that another output has but for spaces around
+  it, as the list, the sends, and the sidebar show both as `House`.  Before,
+  both were accepted and read the same.
+- Clearing the last send of a cue to an output that exists makes the cue play
+  nowhere by choice, though it still holds a send to an output that was
+  deleted.  Before, that send kept the cue stranded, so the sidebar said it
+  sends to no output and the show file marked it `no_output = true`.
+- The name typed over an output applies once the field is left, as one change.
+  Before, each key applied the prefix typed so far, so a name that another
+  output has, such as Output 1, left the output named Output while the status
+  bar said that the name was not applied.
 
 ## v0.1.8
 

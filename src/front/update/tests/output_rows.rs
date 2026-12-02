@@ -13,7 +13,7 @@ use super::{
 };
 use crate::{
     back::Place,
-    front::{App, Message, Setting},
+    front::{App, Focus, Message, Setting},
 };
 
 /// Names of the ten outputs of [`outputs`], from House L to Booth
@@ -41,7 +41,10 @@ pub(super) fn outputs() -> App {
     );
     let named = ALL.iter().enumerate().fold(added, |app, (row, name)| {
         let id = app.workspace.outputs()[row].id;
-        typed_setting(app, Setting::OutputName(id), name)
+        after(
+            typed_setting(app, Setting::OutputName(id), name),
+            [Message::Focus(Focus::Cues)],
+        )
     });
     after(named, [Message::Row(1)])
 }

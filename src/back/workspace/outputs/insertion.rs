@@ -17,7 +17,7 @@ impl Workspace {
                 self.outputs
                     .iter()
                     .chain(also)
-                    .all(|output| output.name != *name)
+                    .all(|output| !output.is_named(name))
             })
             .expect("the outputs run out before the names do")
     }

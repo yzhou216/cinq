@@ -9,7 +9,7 @@ use super::{
 };
 use crate::{
     back::{Command, CueId, Edit, OutputId, Sends},
-    front::{App, Message, Setting},
+    front::{App, Focus, Message, Setting},
 };
 
 fn sending_to_the_house() -> App {
@@ -63,7 +63,10 @@ fn a_delete_counts_them_too_and_undo_and_redo_tell_only_what_they_bring_about() 
 fn cues_that_were_stranded_already_are_not_told_again() {
     let cut = typed(sending_to_the_house(), "2dd");
     let id = cut.workspace.outputs()[0].id;
-    let renamed = typed_setting(cut, Setting::OutputName(id), "Sub 2");
+    let renamed = after(
+        typed_setting(cut, Setting::OutputName(id), "Sub 2"),
+        [Message::Focus(Focus::Cues)],
+    );
     assert_eq!(noticed(&renamed), "Renamed Sub to Sub 2");
     assert!(!noticed(&renamed).contains("nowhere"));
 }
