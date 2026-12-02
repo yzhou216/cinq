@@ -7,6 +7,7 @@
 
 mod focus_order;
 mod holder;
+mod leaving;
 mod reveal_focused;
 mod reveal_list;
 #[cfg(test)]

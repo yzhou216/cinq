@@ -748,6 +748,9 @@ A text field of the inspector, a drop-down list, or a check box
 	of them gives the keyboard back to the cue list, so that the labels of hint
 	mode take letters and the cue that was added has the keys.
 	A check box and a button do the same.
+	An *undo* or *redo*, a *delete*, or a *paste_below* or *paste_above* that
+	selects another cue takes the keyboard from any of them, so that what is typed
+	next cannot edit that cue.
 	The check boxes of the inspector, *Loop until stopped or devamped* and
 	*Stop target when done*, are stops of these keys as well, and show the same
 	border around their label.

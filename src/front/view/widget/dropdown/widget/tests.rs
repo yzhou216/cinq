@@ -4,6 +4,7 @@
 
 mod changing;
 mod drawing;
+mod holding;
 mod opening;
 mod parts;
 

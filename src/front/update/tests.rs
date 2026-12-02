@@ -18,6 +18,7 @@ mod devices;
 mod entering;
 mod field_runs;
 mod file_choosing;
+mod focused_cue;
 mod folding;
 mod grouping;
 mod help_page;

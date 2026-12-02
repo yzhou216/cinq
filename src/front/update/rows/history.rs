@@ -15,7 +15,7 @@ mod places;
 
 use iced::Task;
 
-use crate::front::{App, Message, Spot, update::focus::unfocus};
+use crate::front::{App, Message, Spot};
 pub(in crate::front) use places::History;
 use places::alive;
 
@@ -98,14 +98,7 @@ impl App {
         self,
         walk: impl FnOnce(Self) -> Self,
     ) -> (Self, Task<Message>) {
-        let from = self.spot();
-        let (app, revealing) = walk(self.without_search()).revealed();
-        let leaving = if app.spot() == from {
-            Task::none()
-        } else {
-            unfocus()
-        };
-        (app, Task::batch([revealing, leaving]))
+        self.unfocusing(|app| walk(app.without_search()).revealed())
     }
 
     /// Goes back along the places that jumps have left.  The outputs view has

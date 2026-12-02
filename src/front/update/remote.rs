@@ -9,7 +9,7 @@ use std::net::IpAddr;
 
 use iced::Task;
 
-use super::{App, focus::unfocus};
+use super::App;
 use crate::{
     back::{Command, CueId, Problem, Remote},
     front::Message,
@@ -37,13 +37,14 @@ impl App {
             warn::once(&line);
             return (self.with_ignored(line), Task::none());
         }
-        let here = (self.navigation.selected(), self.navigation.list());
+        let from = self.spot();
         let (app, task) = Self {
             problems: self.problems.with_osc_ignored(None),
             ..self
         }
         .carried_out(remote);
-        if (app.navigation.selected(), app.navigation.list()) == here {
+        let task = Task::batch([task, app.leaving(from)]);
+        if app.spot() == from {
             (app, task)
         } else {
             // A menu of the inspector leaves with its cue and never tells that it closed
@@ -51,7 +52,7 @@ impl App {
             let typing = app
                 .typing
                 .with_keyboard_changed(|keyboard| keyboard.with_menu(false));
-            (Self { typing, ..app }, Task::batch([task, unfocus()]))
+            (Self { typing, ..app }, task)
         }
     }
 

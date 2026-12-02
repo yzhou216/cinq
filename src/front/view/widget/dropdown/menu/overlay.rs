@@ -149,7 +149,7 @@ impl Overlay<Message, Theme, Renderer> for Menu<'_> {
             return;
         }
         match key_pressed(event) {
-            Some(KeyPress { key, press, .. }) => self.choice.press(key, press, shell),
+            Some(KeyPress { key, press, repeat }) => self.choice.press(key, press, repeat, shell),
             None if pressed(event) && !cursor.is_over(layout.bounds()) => {
                 self.choice.click_beside(cursor.is_over(self.target), shell);
             }

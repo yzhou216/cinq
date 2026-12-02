@@ -113,13 +113,13 @@ impl Widget<Message, Theme, Renderer> for Dropdown<'_> {
         }
         let choice = Choice::new(self, &state.shared);
         match key_pressed(event) {
-            Some(KeyPress { key, press, .. }) if state.shared.is_open() => {
-                choice.press(key, press, shell);
+            Some(KeyPress { key, press, repeat }) if state.shared.is_open() => {
+                choice.press(key, press, repeat, shell);
             }
             Some(KeyPress {
                 key: Key::Named(Named::Enter),
                 press,
-                ..
+                repeat: false,
             }) if state.focused && !press.is_some_and(|press| self.keymap.acts_at_once(press)) => {
                 state.focused = false;
                 choice.open(shell);

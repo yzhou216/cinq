@@ -17,6 +17,7 @@ impl Choice<'_> {
         &self,
         key: &Key,
         press: Option<Press>,
+        repeat: bool,
         shell: &mut Shell<'_, Message>,
     ) {
         let keymap = self.dropdown.keymap;
@@ -27,6 +28,11 @@ impl Choice<'_> {
         let reply = match (reply(keymap, key, press), motion.and_then(Reply::moving)) {
             (Reply::Keep, Some(moved)) => moved,
             (reply, _) => reply,
+        };
+        // A held Enter that opened the menu must not pick on its repeats
+        let reply = match reply {
+            Reply::Pick if repeat => Reply::Keep,
+            reply => reply,
         };
         match reply {
             Reply::Step(offset) => self.highlight(self.stepped(offset), shell),
