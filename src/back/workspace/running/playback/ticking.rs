@@ -13,6 +13,7 @@ impl Workspace {
         let held = self.active_where(|active| active.paused);
         self.with_each_active(|active| active.advanced_unless_held(seconds, &held))
             .started()
+            .respanned()
             .dimmed()
             .without_finished()
     }

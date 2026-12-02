@@ -7,12 +7,11 @@
 
 use std::{cell::LazyCell, collections::HashMap};
 
-use crate::back::{Cue, CueId, Destination, Groups, Kind, Media, Problem, Workspace, osc};
+use crate::back::{Cue, CueId, Groups, Media, Problem, Workspace};
 
 impl Workspace {
     pub fn problem<'a>(&self, cue: &'a Cue) -> Option<Problem<'a>> {
-        Self::problem_with(
-            cue,
+        cue.problem_with(
             |id| self.cue(id),
             |target| {
                 self.list_holding(cue.id)
@@ -26,8 +25,7 @@ impl Workspace {
     /// and the group that holds `cue`, without a scan of every cue, which a
     /// view of a long list needs for each of its cues.
     pub fn problem_in<'a>(&self, groups: &Groups, cue: &'a Cue) -> Option<Problem<'a>> {
-        Self::problem_with(
-            cue,
+        cue.problem_with(
             |id| {
                 groups
                     .position(id)
@@ -47,60 +45,7 @@ impl Workspace {
         cue: &'a Cue,
         find: impl Fn(CueId) -> Option<&'t Cue>,
     ) -> Option<Problem<'a>> {
-        Self::problem_with(cue, find, |target| groups.holds(target.id, cue.id))
-    }
-
-    /// Returns why `cue` cannot play, finding the cue that it targets with
-    /// `find` and telling with `within` whether it lies in the group `target`,
-    /// so that a pass over all cues can look both up once for all of them.  A
-    /// start cue that lies in the group that it starts cannot play, since the
-    /// group would fire it again.
-    fn problem_with<'a, 't>(
-        cue: &'a Cue,
-        find: impl Fn(CueId) -> Option<&'t Cue>,
-        within: impl Fn(&Cue) -> bool,
-    ) -> Option<Problem<'a>> {
-        match cue.kind {
-            Kind::Audio | Kind::Video | Kind::Picture => cue.file_problem(),
-            Kind::Fade | Kind::Start | Kind::Stop | Kind::Pause | Kind::Devamp | Kind::GoTo => {
-                match cue.target.and_then(find) {
-                    Some(target) if !cue.can_target(target) => {
-                        Some(if cue.kind == Kind::Devamp && target.id != cue.id {
-                            Problem::NotAudioOrVideo
-                        } else {
-                            Problem::WrongTarget
-                        })
-                    }
-                    Some(target)
-                        if cue.kind == Kind::Start
-                            && target.kind == Kind::Group
-                            && within(target) =>
-                    {
-                        Some(Problem::InTarget)
-                    }
-                    Some(target) if cue.kind == Kind::Devamp && !target.loops() => {
-                        Some(Problem::NotLooping)
-                    }
-                    Some(_) => None,
-                    None => Some(Problem::NoTarget),
-                }
-            }
-            Kind::Network if Destination::parse(&cue.destination).is_none() => {
-                Some(if Destination::port_is_bad(&cue.destination) {
-                    Problem::BadPort
-                } else {
-                    Problem::NoDestination
-                })
-            }
-            Kind::Network if osc::packet(&cue.message).is_none() => {
-                Some(if osc::has_open_quote(&cue.message) {
-                    Problem::OpenQuote
-                } else {
-                    Problem::NoMessage
-                })
-            }
-            Kind::Light | Kind::Network | Kind::Group | Kind::Wait | Kind::Memo => None,
-        }
+        cue.problem_with(find, |target| groups.holds(target.id, cue.id))
     }
 
     /// Returns the cues that cannot play, each with why, as `problem` tells.
@@ -123,8 +68,7 @@ impl Workspace {
                 list.cues
                     .iter()
                     .filter_map(|cue| {
-                        Self::problem_with(
-                            cue,
+                        cue.problem_with(
                             |id| by_id.get(&id).copied(),
                             |target| groups.holds(target.id, cue.id),
                         )

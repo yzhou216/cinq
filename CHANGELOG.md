@@ -225,6 +225,13 @@ Major changes and improvements in each release of cinq, newest first.
 - `--audio-devices` prints a tab, line break, or backslash in a device name as
   `\t`, `\n`, `\r`, or `\\`.  Before, it printed them as they were, and a name
   with one broke the line of two fields that a script cuts at the tab.
+- A group that follows counts nothing for a cue in it that GO skips for any
+  problem, such as an audio cue with no file or a start cue that lies in its own
+  target.  Before, it counted the pre-wait of such a cue, so the cue after the
+  group waited for a cue that never played.
+- A group shows the time left of the cues in it as they run now.  Before, a cue
+  in it that GO fired again, or that a pause cue held, left the group counting
+  down to 0 while the cue still played.
 
 ## v0.1.8
 

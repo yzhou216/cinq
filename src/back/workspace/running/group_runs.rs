@@ -15,14 +15,15 @@ impl Workspace {
             .map_or_else(|| vec![id], |list| list.with_members(&[id]))
     }
 
-    /// Sets the span of each run of a group that holds the cue `id`, at any
-    /// depth, by the runs of the cues that the group holds as they are now.
-    /// A cue in no group changes nothing.
-    pub(super) fn respanned_around(self, id: CueId) -> Self {
+    /// Sets the span of each run of a group by the runs of the cues that
+    /// the group holds, at any depth, as they are now, so that a group
+    /// reads the time left of a cue in it that GO fired again, that a pause
+    /// holds, or that a devamp cue let go on
+    pub(super) fn respanned(self) -> Self {
         let respanned: Vec<Active> = self
             .active
             .iter()
-            .filter(|group| group.holds() && self.with_members(group.id).contains(&id))
+            .filter(|group| group.holds())
             .map(|group| {
                 let members: Vec<&Active> = self
                     .with_members(group.id)

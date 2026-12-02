@@ -11,6 +11,7 @@ mod kind;
 mod levels;
 mod list;
 mod media;
+mod problem;
 mod seconds;
 #[cfg(test)]
 mod tests;

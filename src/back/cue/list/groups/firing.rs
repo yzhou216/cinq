@@ -64,15 +64,21 @@ impl<'a> Groups<'a> {
     }
 
     /// Returns whether GO fires a cue to play, which it does not for a cue
-    /// that has no target, or one that cannot take the target that this list
-    /// holds.  A target in another list is taken as one the cue can take.
+    /// with a problem, as [`Cue::problem_with`] tells, such as a missing
+    /// file or a target that the cue cannot take.  A target in another list
+    /// is taken as one the cue can take.
     fn plays(&self, cue: &Cue) -> bool {
-        !cue.kind.has_target()
-            || cue.target.is_some_and(|target| {
-                self.position(target)
-                    .and_then(|row| self.list.cues.get(row))
-                    .is_none_or(|target| cue.can_target(target))
-            })
+        let elsewhere = cue.kind.has_target()
+            && cue
+                .target
+                .is_some_and(|target| self.position(target).is_none());
+        elsewhere
+            || cue
+                .problem_with(
+                    |id| self.position(id).and_then(|row| self.list.cues.get(row)),
+                    |target| self.holds(target.id, cue.id),
+                )
+                .is_none()
     }
 
     /// Returns whether the action of a cue has no end, as that of a group

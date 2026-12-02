@@ -22,6 +22,7 @@ mod groups_deleting;
 mod groups_moving;
 mod groups_pasting;
 mod groups_playing;
+mod groups_timing;
 mod history;
 mod holding;
 mod invariants;
