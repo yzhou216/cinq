@@ -32,7 +32,7 @@ pub struct Active {
     pub id: CueId,
     /// Serial number of this firing, which tells a cue that GO fired again
     /// apart from one that kept running
-    pub(in crate::back) run: u32,
+    pub(crate) run: u32,
     /// Run of the cue whose start, or whose end for an auto-follow, starts
     /// this one, or `None` for the cue that GO itself starts.  A group
     /// starts the cues that it holds directly, and the cue that follows it

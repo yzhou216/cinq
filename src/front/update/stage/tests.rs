@@ -5,6 +5,7 @@
 mod editing;
 mod fullscreen;
 mod keys;
+mod restarting;
 mod search;
 mod starting;
 

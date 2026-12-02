@@ -14,7 +14,8 @@
 //! opens it anew, fullscreen wherever the platform puts it, while closing
 //! the main window quits cinq.  Each picture that the video output hands on
 //! becomes an image for iced once, as it comes due, and stays until a newer
-//! picture of its cue takes its place or the cue stops.
+//! picture of its cue takes its place, the cue stops, or a restart gives it
+//! a new run.
 //!
 //! Each picture costs a whole update, as each tick of the clock does, which
 //! builds the view of the main window again along with that of the stage.
@@ -48,8 +49,8 @@ pub struct Stage {
     /// went fullscreen for one, which makes it go fullscreen
     cued: bool,
     /// Newest picture of each picture and video cue that runs, as iced
-    /// draws it
-    pictures: HashMap<CueId, image::Handle>,
+    /// draws it, with the serial number of the run that it belongs to
+    pictures: HashMap<CueId, (u32, image::Handle)>,
     /// Seconds of the show clock until the next picture of a video cue
     /// that plays comes due, once that picture has arrived
     due: Option<f64>,
@@ -98,7 +99,7 @@ impl Stage {
     }
 
     pub fn picture(&self, cue: CueId) -> Option<&image::Handle> {
-        self.pictures.get(&cue)
+        self.pictures.get(&cue).map(|(_, image)| image)
     }
 
     pub(super) fn with_pictures(
@@ -106,15 +107,21 @@ impl Stage {
         workspace: &Workspace,
         pictures: Vec<(CueId, Picture)>,
     ) -> Self {
-        let due = pictures.into_iter().map(|(cue, picture)| {
+        let due = pictures.into_iter().filter_map(|(cue, picture)| {
             let image = image::Handle::from_rgba(picture.width, picture.height, picture.pixels);
-            (cue, image)
+            Some((cue, (workspace.active_of(cue)?.run, image)))
         });
+        // A restart gives the cue a new run, whose first picture has yet to
+        // decode, so that the last picture of the old run goes at once
         let pictures = self
             .pictures
             .into_iter()
+            .filter(|(cue, (run, _))| {
+                workspace
+                    .active_of(*cue)
+                    .is_some_and(|active| active.run == *run)
+            })
             .chain(due)
-            .filter(|(cue, _)| workspace.active_of(*cue).is_some())
             .collect();
         Self { pictures, ..self }
     }

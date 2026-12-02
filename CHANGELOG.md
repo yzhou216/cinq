@@ -119,6 +119,12 @@ Major changes and improvements in each release of cinq, newest first.
   targeted was cut or deleted since the copy, says so in the status bar, as in
   *Pasted 1 cue, dropped 1 target*.  Before, the status bar said only
   *Pasted cue 4*, and the lost target showed only in the sidebar.
+- A picture or video cue that was made ready ahead is made again once its
+  file is replaced, as the watch over the media files notices, so that GO
+  shows the new file.  Before, GO showed the picture of the old file.
+- A start cue that restarts a running video cue now clears its last picture
+  from the stage until the new run decodes its first frame.  Before, the last
+  frame of the old run stayed, long for a large picture or a slow decode.
 
 ## v0.1.8
 

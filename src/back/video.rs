@@ -34,7 +34,9 @@ use std::{collections::HashMap, path::PathBuf};
 
 use itertools::{Either, Itertools};
 
-use super::{Active, CueId, Problem, Shown, Workspace, failure::unplayable, items::taken};
+use super::{
+    Active, Cue, CueId, Problem, Shown, Stamp, Workspace, failure::unplayable, items::taken,
+};
 pub use decoder::Picture;
 use player::{Advanced, Player};
 pub(super) use still::probe as probe_still;
@@ -51,19 +53,34 @@ pub const PICTURE_FILES: [&str; 3] = ["jpeg", "jpg", "png"];
 struct Showing {
     path: PathBuf,
     shown: Shown,
+    /// Stamp of the file as its cue last read it, which changes once the
+    /// media watch has found the file replaced
+    seen: Option<Stamp>,
 }
 
 impl Showing {
+    fn of(cue: &Cue, path: PathBuf, shown: Shown) -> Self {
+        Self {
+            path,
+            shown,
+            seen: cue.seen,
+        }
+    }
+
     /// Returns whether a player made ready for `self` decodes `other` as
     /// well, which it does when the two differ in no more than a devamp cue
     /// letting the clip go on, as one in the pre-wait of the run does, since
-    /// the player moves on to the new clip once it is taken
+    /// the player moves on to the new clip once it is taken.  A player of a
+    /// file that has been replaced since goes, so that the next sync makes
+    /// it anew from the file as it is.
     fn matches(&self, other: &Self) -> bool {
         let unreleased = |shown| match shown {
             Shown::Clip(clip) => Shown::Clip(clip.unreleased()),
             Shown::Still => Shown::Still,
         };
-        self.path == other.path && unreleased(self.shown) == unreleased(other.shown)
+        self.path == other.path
+            && self.seen == other.seen
+            && unreleased(self.shown) == unreleased(other.shown)
     }
 }
 
@@ -89,7 +106,9 @@ impl Video {
             .filter_map(|active| {
                 let cue = workspace.cue(active.id)?;
                 let shown = active.shown()?;
-                let showing = workspace.path(cue).map(|path| Showing { path, shown });
+                let showing = workspace
+                    .path(cue)
+                    .map(|path| Showing::of(cue, path, shown));
                 let player = taken(&mut ended, &cue.id, |run| *run == active.run).or_else(|| {
                     taken(&mut ready, &cue.id, |made| {
                         showing
@@ -110,10 +129,7 @@ impl Video {
         self.ready = workspace
             .upcoming()
             .filter_map(|(cue, path)| {
-                let showing = Showing {
-                    path,
-                    shown: cue.shown()?,
-                };
+                let showing = Showing::of(cue, path, cue.shown()?);
                 let player = taken(&mut ready, &cue.id, |made| made.matches(&showing))
                     .unwrap_or_else(|| Player::start(showing.path.clone(), showing.shown));
                 Some((cue.id, (showing, player)))
