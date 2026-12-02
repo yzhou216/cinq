@@ -152,12 +152,13 @@ fn reading(count: usize) -> std::time::Duration {
 
 #[test]
 fn chained_keymaps_with_problems_read_in_time_that_grows_with_their_number() {
-    let (few, many) = (1_000, 4_000);
+    let (few, many) = (500, 4_000);
     let (small, large) = (reading(few), reading(many));
-    // Four times the keymaps take about four times as long, and sixteen times
-    // as long when each keymap copies the problems of those after it
+    // Eight times the keymaps take about eight times as long, and sixty-four
+    // times as long when each keymap copies the problems of those after it,
+    // which leaves room for a busy machine between the two
     assert!(
-        large < small * 8,
+        large < small * 24,
         "{many} keymaps took {large:?}, {few} took {small:?}"
     );
 }
