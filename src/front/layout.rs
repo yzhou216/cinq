@@ -2,13 +2,16 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Identities of widgets and the metrics of text, which the view lays out
-//! with and the update scrolls and focuses by, so that neither depends on
-//! the other
+//! Identities of widgets, the metrics of text, and where the rows of a list
+//! lie, which the view lays out with and the update scrolls and focuses by,
+//! so that neither depends on the other
 
 mod ids;
+mod tops;
 
 use iced::{Font, Pixels, widget::text::LineHeight};
+
+pub use tops::Tops;
 
 pub use ids::{
     ADDRESS, BUTTON, CHECK, CUES, CURRENT_LIST, FILE, FORMS, HELP, INSPECTOR, NAME, OUTPUT_NAME,

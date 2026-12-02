@@ -33,19 +33,17 @@ impl App {
         let kept = self
             .measures
             .rows
-            .filter(|kept| self.fits(*kept) && !self.measures.moved);
+            .clone()
+            .filter(|kept| self.fits(kept) && !self.measures.moved);
         let app = self.remeasured();
         let measure = app.measure_rows();
         let Some(kept) = kept else {
             return (app, measured(id, arrive, land).chain(measure));
         };
-        let Some(landing) = land(kept.shape) else {
+        let Some(landing) = land(kept.shape.clone()) else {
             return (app, Task::none());
         };
-        let shape = Shape {
-            scrolled: landing.offset,
-            ..kept.shape
-        };
+        let shape = kept.shape.at(landing.offset);
         let (app, _) = app
             .with_measures(|measures| Measures {
                 rows: Some(Kept { shape, ..kept }),

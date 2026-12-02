@@ -315,6 +315,23 @@ Major changes and improvements in each release of cinq, newest first.
   the whole file.  Before, cinq read no edit list, so that a trim played from
   the pictures and the sound before its first keyframe, and the sound of an
   AAC file came a few hundredths of a second late.
+- A row taller than the view of the cue list, as a window shorter than a wrapped
+  row makes, shows its top when the selection reaches it, and stays there while
+  the view lies within it.  Before, each move of the selection to it, or other
+  scroll that revealed it, flipped the view between its top and its bottom.
+- `H`, `M`, and `L` select the rows that are in view of a cue list in which
+  some rows wrap onto a second line, as rows with a long file name do.  Before,
+  they took every row to be as tall as the average, so that `L` could select a
+  row below the view.
+- Control+f, Control+b, and the half pages count each row at its own height in
+  a cue list in which some rows wrap onto a second line.  Before, they took
+  every row to be as tall as the average, so that a page down could select a
+  row that lies above or below the first row in view, and scrolled by too much
+  or too little.
+- `zt`, `zz`, and `zb` put the selected row at the top, middle, or bottom of a
+  cue list in which some rows wrap onto a second line.  Before, they took every
+  row to be as tall as the average, so that `zb` could leave the selected row
+  below the view and `zt` far from the top.
 
 ## v0.1.8
 

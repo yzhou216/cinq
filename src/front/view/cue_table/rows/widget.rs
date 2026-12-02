@@ -102,6 +102,8 @@ impl Widget<Message, Theme, Renderer> for Rows<'_> {
         if let Some(bounds) = self.marked(layout.bounds()) {
             operation.container(Some(&Id::new(self.id)), bounds);
         }
+        let origin = layout.bounds();
+        operation.custom(None, origin, &mut self.heights.tops(origin.y));
         self.content.as_widget_mut().operate(
             &mut tree.children[0],
             Self::table(layout),

@@ -48,7 +48,9 @@ pub(in crate::front::update) struct Landing {
 /// that the list scrolls, so that it keeps its place on the screen, while a
 /// whole page puts it on the first row in view going down, or the last going
 /// up.  When the list cannot scroll as far as the page asks, the view stops
-/// and the selection goes on to the last cue, or the first.
+/// and the selection goes on to the last cue, or the first.  The rows have
+/// the heights that the list tells, since a row that a long name wraps is
+/// taller than the rest.
 pub(in crate::front::update) fn landing(
     page: Page,
     count: Option<usize>,
@@ -58,21 +60,13 @@ pub(in crate::front::update) fn landing(
     current: Option<usize>,
 ) -> Option<Landing> {
     let last = cues.checked_sub(1)?;
-    let row_height = shape.content / cues as f32;
-    let fit = rows_fitting(shape.view, shape.content, cues);
-    let moved = rows(page, count, scroll, fit);
-    let wanted = shape.scrolled + page.sign() as f32 * moved as f32 * row_height;
+    let moved = rows(page, count, scroll, shape.fitting(cues));
+    let by = isize::try_from(moved).unwrap_or(isize::MAX);
+    let wanted = shape.scrolled_by(page.sign() * by, cues);
     let offset = wanted.clamp(0.0, (shape.content - shape.view).max(0.0));
-    let (first_row, last_row) = Shape {
-        scrolled: offset,
-        ..shape
-    }
-    .rows_in_view(cues)?;
+    let (first_row, last_row) = shape.at(offset).rows_in_view(cues)?;
     let row = match page {
-        Page::HalfDown | Page::HalfUp => {
-            let by = isize::try_from(moved).unwrap_or(isize::MAX);
-            step(current, page.sign() * by, cues)?
-        }
+        Page::HalfDown | Page::HalfUp => step(current, page.sign() * by, cues)?,
         Page::WholeDown if wanted >= shape.content - shape.view => last,
         Page::WholeUp if wanted <= 0.0 => 0,
         Page::WholeDown => first_row.max(current.unwrap_or(0)),
@@ -100,14 +94,4 @@ pub(in crate::front::update) fn rows(
             .max(1)
             .saturating_mul(count.unwrap_or(1))
     }
-}
-
-/// Returns how many rows of `cues` fit in a view `view` tall over content
-/// `content` tall, taking the average height of a row, since the rows that
-/// a long file name wraps are taller than the rest
-pub(in crate::front::update) fn rows_fitting(view: f32, content: f32, cues: usize) -> usize {
-    if cues == 0 || content <= 0.0 {
-        return 0;
-    }
-    (view / (content / cues as f32)) as usize
 }

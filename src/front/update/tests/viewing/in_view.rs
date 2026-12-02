@@ -49,7 +49,7 @@ fn a_list_shorter_than_its_view_has_its_middle_among_its_rows() {
         content: 140.0,
         ..shaped(0.0)
     };
-    let row = |height| in_view(height, None, shape, 7).map(|landing| landing.row);
+    let row = |height| in_view(height, None, shape.clone(), 7).map(|landing| landing.row);
     assert_eq!(
         [Height::Top, Height::Middle, Height::Bottom].map(row),
         [Some(0), Some(3), Some(6)]

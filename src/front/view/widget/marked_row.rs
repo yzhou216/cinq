@@ -11,7 +11,9 @@
 //! the whole row instead, across every column and from the top of its cells
 //! to the bottom of the tallest.  It reports the area of the row under an
 //! identity as well, through which an operation finds the row, as scrolling
-//! it into view does.
+//! it into view does, and tells where every row starts.
+
+use std::sync::Arc;
 
 use iced::{
     Element, Rectangle, Renderer, Theme,
@@ -23,7 +25,7 @@ use iced::{
 };
 
 use super::wrap::{Intercept, wrap};
-use crate::front::{Message, view::theme};
+use crate::front::{Message, layout::Tops, view::theme};
 
 /// Returns `table` with the row at index `row`, counted below its header,
 /// marked and reported under the identity `id`
@@ -59,6 +61,20 @@ impl Mark {
             ..cells
         })
     }
+
+    /// Returns where each row below the header starts, which an operation
+    /// that measures the list pages by, since a row that wraps is taller than
+    /// the rest
+    fn tops(&self, layout: Layout<'_>) -> Tops {
+        let table = layout.bounds().y;
+        let tops: Arc<[f32]> = layout
+            .children()
+            .skip(self.columns)
+            .step_by(self.columns.max(1))
+            .map(|cell| cell.bounds().y - table)
+            .collect();
+        Tops::of(table, tops)
+    }
 }
 
 impl Intercept for Mark {
@@ -78,5 +94,6 @@ impl Intercept for Mark {
         if let Some(bounds) = self.bounds(layout) {
             operation.container(Some(&Id::new(self.id)), bounds);
         }
+        operation.custom(None, layout.bounds(), &mut self.tops(layout));
     }
 }

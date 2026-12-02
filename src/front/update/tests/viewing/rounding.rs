@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::front::{
+    layout::Tops,
     message::Height,
     update::rows::{
         paging::viewport::Shape,
@@ -17,6 +18,7 @@ fn runner(scrolled: f32) -> Shape {
         view: 400.0,
         content: 60.0 * 31.8,
         scrolled,
+        tops: Tops::default(),
     }
 }
 

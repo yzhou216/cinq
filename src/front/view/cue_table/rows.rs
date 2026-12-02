@@ -18,7 +18,9 @@
 //! does before it draws the next frame.  It draws the mark of the selected
 //! row and reports its area under an identity as the table of
 //! [`marked_row`](crate::front::view::marked_row) does, whether the row is
-//! built or not, so that the list scrolls to a row that is out of sight.
+//! built or not, so that the list scrolls to a row that is out of sight.  It
+//! tells where every row starts as well, so that the keys that page through
+//! the list count each row at its own height.
 
 use std::ops::Range;
 

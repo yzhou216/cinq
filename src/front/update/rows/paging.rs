@@ -9,19 +9,22 @@
 //! measures the list as it is laid out, and the app keeps the measure for
 //! the keys that follow at once.  The list then scrolls by the rows that the
 //! selection moves, as Vim scrolls the window with its cursor, so that the
-//! selection keeps its place on the screen.  The help page scrolls by the
-//! same measure, in lines.
+//! selection keeps its place on the screen.  The measure holds where each row
+//! starts, which the list tells, so that the rows that a long name wraps count
+//! for their own height, and a search finds the row at a place, whatever the
+//! number of rows.  The help page scrolls by the same measure, in lines.
 
 mod geometry;
 pub(super) mod kept;
+mod shape;
 pub(in crate::front::update) mod viewport;
 
 use iced::{Task, advanced::widget::operate, widget::operation};
 
 use crate::front::{App, MAIN_SIZE, Message, Report, layout, message::Page};
-pub(in crate::front::update) use geometry::{Landing, help_offset, landing};
 #[cfg(test)]
-pub(in crate::front::update) use geometry::{rows, rows_fitting};
+pub(in crate::front::update) use geometry::rows;
+pub(in crate::front::update) use geometry::{Landing, help_offset, landing};
 use kept::Measured;
 use viewport::{Shape, Viewport};
 

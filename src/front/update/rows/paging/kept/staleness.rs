@@ -42,7 +42,11 @@ impl App {
     pub(in crate::front::update) fn unmeasured(&self) -> bool {
         self.main.is_some()
             && !self.typing.help()
-            && !self.measures.rows.is_some_and(|kept| self.fits(kept))
+            && !self
+                .measures
+                .rows
+                .as_ref()
+                .is_some_and(|kept| self.fits(kept))
     }
 
     pub(in crate::front::update) fn with_help_measure(self, view: f32) -> Self {

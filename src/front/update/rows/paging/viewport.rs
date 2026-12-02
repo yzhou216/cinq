@@ -4,6 +4,8 @@
 
 //! Operation that measures a scrollable as it is laid out
 
+use std::any::Any;
+
 use iced::{
     Rectangle, Vector,
     advanced::widget::{
@@ -12,8 +14,10 @@ use iced::{
     },
 };
 
+use crate::front::layout::Tops;
+
 /// How a scrollable sits in its view
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct Shape {
     /// Height of the part in view
     pub view: f32,
@@ -21,33 +25,27 @@ pub struct Shape {
     pub content: f32,
     /// How far the content has scrolled
     pub scrolled: f32,
-}
-
-impl Shape {
-    /// Returns the first and the last row, counted from zero, that are in
-    /// view in a list of `rows` rows, or `None` for no rows.  A row is in
-    /// view when more than half of it shows, so that the scroll offset, which
-    /// the list reports in whole pixels, never decides the rows that a key
-    /// moves between.  The rows are as tall as the average, since the rows
-    /// that a long name wraps are taller than the rest.  Not even one row
-    /// fitting leaves the first row as both.
-    pub(in crate::front::update) fn rows_in_view(self, rows: usize) -> Option<(usize, usize)> {
-        let last_row = rows.checked_sub(1)?;
-        let row_height = self.content / rows as f32;
-        let first = ((self.scrolled / row_height + 0.5).floor() as usize).min(last_row);
-        let bottom = ((self.scrolled + self.view) / row_height - 0.5).ceil() as usize;
-        Some((first, bottom.saturating_sub(1).clamp(first, last_row)))
-    }
+    /// Where each row of the content starts, when the rows tell it, and
+    /// none otherwise, when the rows are as tall as the average
+    pub tops: Tops,
 }
 
 pub(super) struct Viewport {
     id: &'static str,
     found: Option<Shape>,
+    /// Whether the visit is within the scrollable that `id` names
+    within: bool,
+    content: f32,
 }
 
 impl Viewport {
     pub(super) fn of(id: &'static str) -> Self {
-        Self { id, found: None }
+        Self {
+            id,
+            found: None,
+            within: false,
+            content: 0.0,
+        }
     }
 }
 
@@ -64,16 +62,29 @@ impl Operation<Shape> for Viewport {
         translation: Vector,
         _state: &mut dyn Scrollable,
     ) {
-        if id == Some(&Id::new(self.id)) {
+        self.within = id == Some(&Id::new(self.id));
+        if self.within {
+            self.content = content_bounds.y;
             self.found = Some(Shape {
                 view: bounds.height,
                 content: content_bounds.height,
                 scrolled: translation.y,
+                tops: Tops::default(),
             });
         }
     }
 
+    fn custom(&mut self, _id: Option<&Id>, _bounds: Rectangle, state: &mut dyn Any) {
+        let Some(tops) = state.downcast_ref::<Tops>().filter(|_| self.within) else {
+            return;
+        };
+        self.found = self.found.take().map(|shape| Shape {
+            tops: tops.clone().counted_from(self.content),
+            ..shape
+        });
+    }
+
     fn finish(&self) -> Outcome<Shape> {
-        self.found.map_or(Outcome::None, Outcome::Some)
+        self.found.clone().map_or(Outcome::None, Outcome::Some)
     }
 }

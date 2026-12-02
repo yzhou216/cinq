@@ -47,7 +47,7 @@ pub enum Measured {
 }
 
 /// What the app keeps of the latest measures
-#[derive(Debug, Default, Clone, Copy)]
+#[derive(Debug, Default, Clone)]
 pub struct Measures {
     rows: Option<Kept>,
     /// Height of the part of the help page in view
@@ -64,7 +64,7 @@ pub struct Measures {
 
 impl Measures {
     #[cfg(test)]
-    pub(in crate::front::update) fn serial(self) -> u64 {
+    pub(in crate::front::update) fn serial(&self) -> u64 {
         self.serial
     }
 }
@@ -72,7 +72,7 @@ impl Measures {
 /// Shape of the rows that were measured, for the rows and the number of them
 /// that they held, since other rows or a change in their number makes the
 /// measure out of date
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 struct Kept {
     rows: Rows,
     count: usize,
@@ -81,7 +81,7 @@ struct Kept {
 
 impl App {
     /// Returns whether a measure holds for the rows in view now
-    fn fits(&self, kept: Kept) -> bool {
+    fn fits(&self, kept: &Kept) -> bool {
         (kept.rows, kept.count) == (self.rows(), self.row_count())
     }
 

@@ -12,7 +12,7 @@ use crate::{
     back::{CueId, Place},
     front::{
         App, MAIN_SIZE, Message, Report,
-        layout::line_height,
+        layout::{Tops, line_height},
         message::Page,
         update::{
             Measured,
@@ -29,6 +29,7 @@ fn measured_list(app: App) -> App {
         view: 100.0,
         content: count as f32 * 20.0,
         scrolled: 0.0,
+        tops: Tops::default(),
     };
     let serial = app.measures.serial();
     app.handled(Message::Report(Report::Measured(Measured::Rows {

@@ -7,6 +7,7 @@ use crate::{
     back::CueId,
     front::{
         Message, Report,
+        layout::Tops,
         update::{Measured, rows::paging::viewport::Shape},
     },
 };
@@ -79,6 +80,7 @@ fn an_answer_to_a_measure_asked_before_the_wheel_turned_does_not_replace_the_mea
             view: 100.0,
             content: 240.0,
             scrolled: 0.0,
+            tops: Tops::default(),
         },
     })));
     let on_time = Screen::of(show(Some(CueId(1))))

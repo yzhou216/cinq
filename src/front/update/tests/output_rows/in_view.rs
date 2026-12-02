@@ -8,6 +8,7 @@ use super::{
 };
 use crate::front::{
     App, Message, Report,
+    layout::Tops,
     message::Height,
     update::{Measured, Rows, rows::paging::viewport::Shape},
 };
@@ -24,6 +25,7 @@ fn measure(rows: Rows, scrolled: f32) -> App {
             view: 100.0,
             content: 200.0,
             scrolled,
+            tops: Tops::default(),
         },
     };
     after(app, [Message::Report(Report::Measured(measured))])

@@ -5,6 +5,7 @@
 mod building;
 mod peek;
 mod timing;
+mod tops;
 
 use iced::Size;
 

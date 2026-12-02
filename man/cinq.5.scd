@@ -706,6 +706,8 @@ view and a row past the bottom of the view, which is 13 rows past the last
 row in view in a view of 23 rows.
 Vim counts lines of equal height, while a long name that wraps makes a row of
 the list taller, so the thresholds of *cinq* are in pixels of the view.
+A row taller than the view, as a window shorter than a wrapped row makes, shows
+its top and stays where it is while the view lies within it.
 
 # WHERE KEYS ACT
 

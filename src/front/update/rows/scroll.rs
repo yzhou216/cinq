@@ -187,7 +187,8 @@ pub(in crate::front::update) fn scrolling_to(
     let half = ((height / row / 2.0).floor() - 1.0).max(2.0) * row;
     let far_above = scrolled - top >= half;
     let far_below = bottom - margin - (scrolled + height) > height / 2.0 + row;
-    if far_above || far_below {
+    // Centering a row taller than the view would hide both its ends
+    if (far_above || far_below) && row <= height {
         Some((top + bottom - height) / 2.0)
     } else {
         reveal(top, bottom, scrolled, height)

@@ -96,3 +96,20 @@ fn a_selected_row_in_view_leaves_the_list_where_it_is() {
 fn a_list_without_the_selected_row_stays_where_it_is() {
     assert_eq!(locating(None, 0.0), None);
 }
+
+#[test]
+fn revealing_a_row_taller_than_the_view_twice_leaves_the_list_where_the_first_put_it() {
+    // Row of 60 pixels at 100 in a view of 30, as a window shorter than a wrapped row has
+    let revealed = |scrolled| showing_selected(100.0, 60.0, scrolled, 30.0);
+    let first = revealed(100.0).unwrap_or(100.0);
+    assert_eq!(revealed(first), None);
+    // Row out of view shows its top, from either side and from far away
+    assert_eq!(revealed(0.0), Some(100.0));
+    assert_eq!(revealed(400.0), Some(100.0));
+    // Row in view, whichever part of it, stays where it is
+    assert_eq!(revealed(130.0), None);
+    assert_eq!(revealed(115.0), None);
+    // View that hangs over either end of the row goes to its top
+    assert_eq!(revealed(90.0), Some(100.0));
+    assert_eq!(revealed(140.0), Some(100.0));
+}

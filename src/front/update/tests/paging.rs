@@ -4,6 +4,7 @@
 
 mod kept;
 mod keys;
+mod shapes;
 mod wheel;
 
 use iced::keyboard::Key;
@@ -11,8 +12,9 @@ use iced::keyboard::Key;
 use super::typing_task;
 use crate::front::{
     App,
+    layout::Tops,
     message::Page,
-    update::rows::paging::{landing, rows, rows_fitting, viewport::Shape},
+    update::rows::paging::{landing, rows, viewport::Shape},
 };
 
 pub(super) fn letter(key: &str) -> Key {
@@ -45,11 +47,20 @@ fn rows_of_a_page_follow_the_rows_that_fit_and_the_counts() {
 }
 
 #[test]
-fn rows_that_fit_come_from_the_average_height_of_a_row() {
-    assert_eq!(rows_fitting(500.0, 1200.0, 30), 12);
-    // Two rows that wrap make the others count for less
-    assert_eq!(rows_fitting(100.0, 500.0, 10), 2);
-    assert_eq!(rows_fitting(100.0, 0.0, 0), 0);
+fn rows_that_fit_come_from_the_heights_of_the_rows() {
+    let fitting = |view, content, rows| {
+        Shape {
+            view,
+            content,
+            scrolled: 0.0,
+            tops: Tops::default(),
+        }
+        .fitting(rows)
+    };
+    assert_eq!(fitting(500.0, 1200.0, 30), 12);
+    // Without tops, two rows that wrap make the others count for less
+    assert_eq!(fitting(100.0, 500.0, 10), 2);
+    assert_eq!(fitting(100.0, 0.0, 0), 0);
 }
 
 /// Returns the shape of a list of 60 rows of 20 pixels in a view of 400,
@@ -59,6 +70,7 @@ pub(super) fn shaped(rows: f32) -> Shape {
         view: 400.0,
         content: 1200.0,
         scrolled: rows * 20.0,
+        tops: Tops::default(),
     }
 }
 

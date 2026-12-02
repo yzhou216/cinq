@@ -20,7 +20,7 @@
 //! gives way to none otherwise, so that a window too narrow for its columns
 //! is laid out as it always was.
 
-use std::ops::Range;
+use std::{ops::Range, sync::Arc};
 
 use iced::widget::text::Wrapping;
 
@@ -35,6 +35,7 @@ use crate::{
     back::Kind,
     front::{
         App, faults,
+        layout::Tops,
         view::{char_width, line_height},
     },
 };
@@ -48,8 +49,9 @@ pub(super) struct Heights {
     /// Height of each row
     rows: Vec<f32>,
     /// Distance from the top of the table to the top of each row, which
-    /// lies below the header, and the height of all the rows
-    tops: Vec<f32>,
+    /// lies below the header, shared with the operations that page by them,
+    /// and the height of all the rows
+    tops: Arc<[f32]>,
     total: f32,
 }
 
@@ -69,7 +71,16 @@ impl Heights {
             .last()
             .zip(rows.last())
             .map_or(0.0, |(top, height)| top + height);
-        Self { rows, tops, total }
+        Self {
+            rows,
+            tops: tops.into(),
+            total,
+        }
+    }
+
+    /// Returns where the rows start, for a table whose top lies at `origin`
+    pub(super) fn tops(&self, origin: f32) -> Tops {
+        Tops::of(origin, Arc::clone(&self.tops))
     }
 
     pub(super) fn count(&self) -> usize {
