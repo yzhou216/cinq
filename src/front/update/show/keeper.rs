@@ -26,6 +26,7 @@ use change::{Change, Job};
 use drafts::{Slot, Waiting, locked};
 pub use news::Keeping;
 pub use reader::Reader;
+pub use settling::settle_all;
 use work::work;
 
 /// The keeper decides at once what to write and what to remove, and leaves
@@ -44,7 +45,7 @@ pub struct Keeper {
     kept: Option<(u64, PathBuf)>,
     /// Way to the thread that makes the changes to the kept files, which
     /// closes when the keeper and its readers go, so that the thread ends
-    jobs: mpsc::Sender<Job>,
+    jobs: Arc<mpsc::Sender<Job>>,
     /// How the changes that the thread made ended, in the order that it made
     /// them
     outcomes: mpsc::Receiver<Result<(), String>>,
@@ -61,6 +62,8 @@ pub struct Keeper {
 impl Keeper {
     pub fn new(unsaved_directory: Option<PathBuf>) -> Self {
         let (jobs, waiting) = mpsc::channel();
+        let jobs = Arc::new(jobs);
+        settling::living(&jobs);
         let (ended, outcomes) = mpsc::channel();
         let drafts = Waiting::default();
         thread::spawn({
@@ -143,7 +146,7 @@ impl Keeper {
             .clone()
             .map(|unsaved_directory| Reader {
                 unsaved_directory,
-                jobs: self.jobs.clone(),
+                jobs: mpsc::Sender::clone(&self.jobs),
             })
     }
 

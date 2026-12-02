@@ -14,6 +14,7 @@
 
 mod app;
 mod config;
+mod ending;
 mod faults;
 mod files;
 #[cfg(test)]
@@ -50,6 +51,7 @@ pub fn run(config_dir: Option<PathBuf>, show: Option<PathBuf>) -> iced::Result {
     }
     let config = config::file(config_dir.as_deref());
     config::guard();
+    ending::handle();
     let ran = iced::daemon(
         move || Cinq::new(config.as_deref(), show.clone()),
         Cinq::update,

@@ -10,8 +10,12 @@ fn written(buffer: Buffer) -> String {
 
 /// Returns the line that tells how many bytes were dropped
 fn notice(dropped: usize) -> String {
-    let bytes = if dropped == 1 { "byte" } else { "bytes" };
-    format!("cinq: {dropped} {bytes} of output written while the problems showed were dropped")
+    let (bytes, were) = if dropped == 1 {
+        ("byte", "was")
+    } else {
+        ("bytes", "were")
+    };
+    format!("cinq: {dropped} {bytes} of output written while the problems showed {were} dropped")
 }
 
 /// Returns the notice line of a buffer that dropped bytes, and what it kept
@@ -48,7 +52,7 @@ fn a_single_dropped_byte_is_told_in_the_singular() {
     let (line, _) = noticed(Buffer::new().pushed(&vec![b'a'; CAP + 1]));
     assert_eq!(
         line,
-        "cinq: 1 byte of output written while the problems showed were dropped"
+        "cinq: 1 byte of output written while the problems showed was dropped"
     );
 }
 
@@ -82,3 +86,6 @@ mod redirect;
 /// Tests of the thread that writes to standard error, with a sink of their
 /// own in its place
 mod writing;
+
+/// Tests that run in a process of their own, since they end the program
+mod ending;

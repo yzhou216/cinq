@@ -403,6 +403,20 @@ Major changes and improvements in each release of cinq, newest first.
   counts its pre-wait and its time left from the moment it fires.  Before, its
   first tick counted the time since the last tick, up to 25 ms too much, so
   that its time left started short and its chain came up to a tick early.
+- The line that says how much output the problems screen dropped reads "1 byte
+  of output written while the problems showed was dropped" for a single byte.
+  Before, it read "were dropped".
+- A panic of the main thread while the problems screen of `config.toml` is being
+  drawn waits a moment for it, switches the terminal back, and shows the panic
+  on it.  Before, the panic was lost in the output held for the screen, and the
+  terminal stayed on the problems screen.
+- A signal that ends cinq, such as SIGTERM from a launcher or a service
+  manager, SIGHUP from a closed terminal, or Control+c, now ends it as closing
+  the window does, wherever it runs: the changes of the keeper of unsaved
+  changes that still wait are written, for five seconds at most, and standard
+  error writes what is queued, for two seconds at most.  The status is 130
+  for each signal.  Before, only a terminal that can switch screens had the
+  handler, so that run elsewhere the signal ended cinq at once and lost both.
 
 ## v0.1.8
 

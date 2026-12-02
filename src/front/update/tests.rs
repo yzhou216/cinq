@@ -8,6 +8,7 @@ mod clicked_fields;
 mod clipboard;
 mod clipped;
 mod clock;
+mod closing;
 mod collapsed;
 mod collapsed_changes;
 mod collapsed_expanding;

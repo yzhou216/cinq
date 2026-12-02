@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod console;
+mod ending;
 mod running;
 
 use std::{array, iter, time::Duration};

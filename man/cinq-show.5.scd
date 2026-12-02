@@ -806,6 +806,8 @@ Closing the window, opening another show, or a crash leaves the kept changes
 in place.
 Closing the window first waits for the changes to be written, for five seconds at
 most, so that a disk that hangs cannot keep *cinq* running.
+A signal that ends *cinq*, such as SIGTERM or Control+c in the terminal that
+started it, waits for them in the same way.
 The next time that the show opens, they come back as one change, which undo
 takes back to the show as saved.
 Saving the show, or taking back each of its changes, removes them.

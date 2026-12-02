@@ -26,17 +26,27 @@ mod tests;
 use std::{
     env,
     io::{self, IsTerminal, Write},
-    panic, process,
-    sync::{Mutex, TryLockError, mpsc},
+    panic,
+    sync::{Mutex, mpsc},
     thread,
+    time::Duration,
 };
 
-use crate::{front::config::Config, held, lock::lock};
+use crate::{
+    front::config::Config,
+    held,
+    lock::{lock, lock_within},
+};
 use screen::{restored, screen, written};
 
 /// Configuration whose problems the alternate screen of standard error
 /// shows, while it does
 static SHOWN: Mutex<Option<Config>> = Mutex::new(None);
+
+/// Longest that a panic waits for the thread that draws the problems, which
+/// holds [`SHOWN`] while it holds the output of the program and while it
+/// draws, each for [`held::PATIENCE`] at most
+const DRAWING: Duration = held::PATIENCE.saturating_mul(2);
 
 pub enum Errors {
     /// Terminal on standard error
@@ -57,43 +67,36 @@ impl Errors {
 }
 
 /// Makes the program switch standard error back from the problems screen
-/// however it ends: on a panic, on Control+c, and on the signals that end
-/// a program
+/// when it ends by a panic, which the handler of signals does not see
 pub fn guard() {
     if !switchable() {
         return;
     }
     let hook = panic::take_hook();
     panic::set_hook(Box::new(move |info| {
-        restored_on_panic(thread::current().name(), &SHOWN, restored);
+        restored_on_panic(thread::current().name(), &SHOWN, DRAWING, restored);
         hook(info);
     }));
-    // Only a handler set before makes this fail, and none is
-    let _ = ctrlc::set_handler(|| {
-        restore();
-        // Process::exit runs no destructors, and the problems left are queued
-        held::drain();
-        process::exit(130);
-    });
 }
 
 /// Switches back with `restore` from the problems screen that `shown` holds,
-/// when the thread named `thread` panics
+/// when the thread named `thread` panics, once the thread that draws lets
+/// go of it, but after `patience` at most
 fn restored_on_panic(
     thread: Option<&str>,
     shown: &Mutex<Option<Config>>,
+    patience: Duration,
     restore: impl FnOnce(&mut Option<Config>),
 ) {
     // Panics on other threads, such as those that decode video, leave the
-    // program running
-    if thread == Some("main") {
-        match shown.try_lock() {
-            Ok(mut shown) => restore(&mut shown),
-            Err(TryLockError::Poisoned(poisoned)) => restore(&mut poisoned.into_inner()),
-            // Thread that panics while it holds the lock would wait for
-            // itself
-            Err(TryLockError::WouldBlock) => {}
-        }
+    // program running.  Giving up leaves the panic text in the buffer of
+    // [`held`], but a thread that panics while it holds the lock would
+    // wait for itself, and a terminal that stays paused would wait without
+    // end.
+    if thread == Some("main")
+        && let Some(mut shown) = lock_within(shown, patience)
+    {
+        restore(&mut shown);
     }
 }
 

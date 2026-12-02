@@ -4,8 +4,9 @@
 
 use std::{
     io::{self, Write},
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, mpsc},
     thread,
+    time::{Duration, Instant},
 };
 
 use super::{
@@ -127,11 +128,21 @@ fn restoring_without_problems_shown_writes_nothing() {
 }
 
 /// Returns the problems of `shown` that a panic of the thread named `thread`
-/// takes back, or none when it takes nothing
-fn taken_on_panic(thread: Option<&str>, shown: &Mutex<Option<Config>>) -> Option<Config> {
+/// takes back, or none when it takes nothing, after waiting `patience` at
+/// most for the lock
+fn taken_within(
+    thread: Option<&str>,
+    shown: &Mutex<Option<Config>>,
+    patience: Duration,
+) -> Option<Config> {
     let mut taken = None;
-    restored_on_panic(thread, shown, |shown| taken = shown.take());
+    restored_on_panic(thread, shown, patience, |shown| taken = shown.take());
     taken
+}
+
+/// Returns what [`taken_within`] does with a patience that no test reaches
+fn taken_on_panic(thread: Option<&str>, shown: &Mutex<Option<Config>>) -> Option<Config> {
+    taken_within(thread, shown, Duration::from_secs(10))
 }
 
 #[test]
@@ -164,8 +175,26 @@ fn panic_after_a_poisoned_lock_still_switches_back() {
 }
 
 #[test]
-fn panic_while_the_lock_is_held_does_not_wait_for_it() {
+fn panic_while_the_lock_stays_held_gives_up_after_the_patience() {
     let shown = Mutex::new(Some(broken()));
     let _held = shown.lock().expect("the lock is free");
-    assert!(taken_on_panic(Some("main"), &shown).is_none());
+    let patience = Duration::from_millis(50);
+    let started = Instant::now();
+    assert!(taken_within(Some("main"), &shown, patience).is_none());
+    assert!(started.elapsed() >= patience);
+}
+
+#[test]
+fn panic_while_the_problems_screen_draws_switches_back_once_it_lets_go() {
+    let shown = Arc::new(Mutex::new(Some(broken())));
+    let drawing = Arc::clone(&shown);
+    let (locked, ready) = mpsc::channel();
+    let drawer = thread::spawn(move || {
+        let _held = drawing.lock().expect("the lock is free");
+        let _ = locked.send(());
+        thread::sleep(Duration::from_millis(200));
+    });
+    ready.recv().expect("the screen thread takes the lock");
+    assert!(taken_on_panic(Some("main"), &shown).is_some());
+    drawer.join().expect("the screen thread ends");
 }

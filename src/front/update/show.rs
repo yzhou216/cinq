@@ -34,7 +34,7 @@ use crate::{
     back::Revision,
     front::{App, Message, files::read},
 };
-pub use keeper::{Keeper, Keeping, Reader};
+pub use keeper::{Keeper, Keeping, Reader, settle_all};
 use names::{EXTENSION, chooser, named, with_extension};
 
 #[derive(Default)]

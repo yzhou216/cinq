@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#[cfg(unix)]
+mod ending;
 mod waiting;
 
 use super::*;
