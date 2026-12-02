@@ -292,6 +292,11 @@ Major changes and improvements in each release of cinq, newest first.
   ahead, which is about a third of a second, go round once more at most.
   Before, such a loop of a tenth of a second went round three times more, and
   one of a fiftieth of a second twenty times.
+- A cue cut and pasted elsewhere in its show takes back its identity, so that
+  the stop, pause, start, GoTo, and fade cues that act on it keep acting on it.
+  Before, the paste gave it a new identity, so that those cues pointed at
+  nothing.  A copy, a second paste of the same cut, and a paste into another
+  show still take new identities.
 
 ## v0.1.8
 

@@ -42,7 +42,12 @@ impl Workspace {
                 at,
                 count,
             } => self.added(list, kind, at, count),
-            Command::Paste { list, cues, at } => self.pasted(list, cues, at),
+            Command::Paste {
+                list,
+                cues,
+                at,
+                restore,
+            } => self.pasted(list, cues, at, restore),
             Command::Delete(ids) => self.deleted(&ids, false),
             Command::Cut(ids) => self.deleted(&ids, true),
             Command::Move { cue, by } => self.moved(cue, by),

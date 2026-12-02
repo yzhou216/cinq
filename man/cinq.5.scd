@@ -593,6 +593,11 @@ drops the targets of cues that were cut or deleted since.  The status bar says
 how many, as in *Pasted 3 cues, dropped 2 sends*, with the key of undo.
 It also counts the light cues that name instruments which the patch of that
 show lacks, as in *Pasted 3 cues, 2 unpatched*.
+A cue that was cut and pasted back into the show that it came from takes back
+its identity, so that the stop, pause, start, GoTo, and fade cues that act on
+it keep acting on it.
+A copy, a second paste of the same cut, and anything pasted into another show
+have identities of their own.
 Show mode locks *d*, *>*, and *<* with a motion as it locks *cut*, *delete*,
 *indent*, and *outdent*, and leaves *y* with a motion alone, as it leaves
 *copy*.

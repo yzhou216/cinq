@@ -24,6 +24,7 @@ fn changed_cues_are_told_by_the_number_of_the_one_or_else_by_how_many() {
         list: 0,
         cues: vec![memo(1); count],
         at: Place::End,
+        restore: true,
     };
     let ids = |ids: [u32; 2]| ids.map(CueId).to_vec();
     assert_eq!(after(add(1)), "added cue 4");

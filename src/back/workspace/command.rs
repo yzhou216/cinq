@@ -53,11 +53,14 @@ pub enum Command {
         count: usize,
     },
     /// Pastes copies of cues, in order, at a place in a list as one change,
-    /// each with an identity of its own
+    /// each with an identity of its own.  With `restore`, a cue whose
+    /// identity no cue of the show holds takes it back, so that the cues that
+    /// act on it act on it again.
     Paste {
         list: usize,
         cues: Vec<Cue>,
         at: Place,
+        restore: bool,
     },
     /// Removes cues, stopping those that are running, as one change, each
     /// group together with the cues that it holds

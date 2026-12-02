@@ -51,8 +51,8 @@ fn cut_then_paste_moves_a_cue_and_keeps_its_number() {
         app,
         [Message::Select(CueId(5)), Message::Paste(Place::After, 1)],
     );
-    assert_eq!(rows(&moved)[..6], [1, 3, 4, 5, 22, 6]);
-    assert_eq!(moved.workspace.cue(CueId(22)).unwrap().number, "2");
+    assert_eq!(rows(&moved)[..6], [1, 3, 4, 5, 2, 6]);
+    assert_eq!(moved.workspace.cue(CueId(2)).unwrap().number, "2");
 }
 
 #[test]

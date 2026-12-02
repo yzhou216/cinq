@@ -73,7 +73,7 @@ fn pasted_cue_keeps_a_free_number_and_takes_the_next_one_otherwise() {
     let moved = shown
         .apply(delete(&[2]))
         .apply(paste(copy.clone(), Place::End));
-    assert_eq!(number_of(&moved, 3), "2");
+    assert_eq!(number_of(&moved, 2), "2");
     let twice = copied.apply(paste([copy.clone(), copy].concat(), Place::End));
     assert_eq!((number_of(&twice, 4), number_of(&twice, 5)), ("4", "5"));
 }

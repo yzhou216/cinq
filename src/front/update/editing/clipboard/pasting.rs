@@ -64,11 +64,15 @@ impl App {
             lost.iter().map(|lost| lost.1).sum(),
             unpatched,
         );
-        let first = self.workspace.next_cue_id();
+        let first = self
+            .workspace
+            .pasted_ids(&cues, !elsewhere)
+            .and_then(|ids| ids.first().copied());
         let paste = Command::Paste {
             list: self.navigation.list(),
             cues,
             at: self.selected_here().map_or(Place::End, place),
+            restore: !elsewhere,
         };
         let app = self.send(paste).showing(first, None);
         Self {

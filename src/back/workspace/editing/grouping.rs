@@ -44,7 +44,8 @@ impl Workspace {
         if before == after {
             return workspace;
         }
-        workspace.recorded(Change::Regrouped {
+        // Groups read the cues they hold at once, not after the next tick
+        workspace.respanned().recorded(Change::Regrouped {
             list,
             cues: ids.to_vec(),
             deeper,

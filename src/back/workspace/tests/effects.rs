@@ -20,6 +20,7 @@ fn group_of(effect: Effect) -> Vec<Command> {
                 list: 0,
                 cues: Vec::new(),
                 at: Place::End,
+                restore: true,
             },
             Command::Delete(Vec::new()),
             Command::Cut(Vec::new()),

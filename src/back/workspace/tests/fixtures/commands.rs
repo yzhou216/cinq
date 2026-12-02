@@ -25,7 +25,12 @@ pub(in crate::back::workspace::tests) fn add_row(kind: Kind, at: Place, count: u
 }
 
 pub(in crate::back::workspace::tests) fn paste(cues: Vec<Cue>, at: Place) -> Command {
-    Command::Paste { list: 0, cues, at }
+    Command::Paste {
+        list: 0,
+        cues,
+        at,
+        restore: true,
+    }
 }
 
 pub(in crate::back::workspace::tests) fn cue_ids(ids: &[u32]) -> Vec<CueId> {

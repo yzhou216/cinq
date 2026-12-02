@@ -56,6 +56,7 @@ fn commands_for_cues_and_lists_that_are_not_there_change_nothing() {
             list: 9,
             cues: vec![audio(1)],
             at: Place::End,
+            restore: true,
         },
         delete(&[9]),
         Command::Cut(vec![gone]),

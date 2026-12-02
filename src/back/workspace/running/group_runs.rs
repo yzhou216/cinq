@@ -19,7 +19,7 @@ impl Workspace {
     /// the group holds, at any depth, as they are now, so that a group
     /// reads the time left of a cue in it that GO fired again, that a pause
     /// holds, or that a devamp cue let go on
-    pub(super) fn respanned(self) -> Self {
+    pub(in crate::back::workspace) fn respanned(self) -> Self {
         let respanned: Vec<Active> = self
             .active
             .iter()
