@@ -18,7 +18,7 @@ use toml::{
     de::{DeTable, DeValue},
 };
 
-use super::{Problem, Sound};
+use super::{Problem, Sound, problem};
 use crate::front::keymap::{Keymap, vi};
 use bind::bind_keys;
 use line::{audit, build};
@@ -74,7 +74,7 @@ pub(in crate::front) fn parse(text: &str) -> (Keymap, Sound, Option<SocketAddr>,
             ready_ahead,
         },
         osc_listen,
-        in_file_order(problems),
+        in_file_order(text, problems),
     )
 }
 
@@ -139,15 +139,15 @@ fn clashes(keymap: &Keymap, keys_table: Option<&DeTable>) -> Vec<Problem> {
 }
 
 /// Problems in the order of the file, so that a terminal and the sidebar
-/// read top down, by the end of a place so that an array follows the
-/// elements that it holds, and those in no place last
-fn in_file_order(problems: impl Iterator<Item = Problem>) -> Vec<Problem> {
+/// read top down, by the line that a place starts on and then by its end, so
+/// that an array follows the elements that it holds on its line, and those in
+/// no place last
+fn in_file_order(text: &str, problems: impl Iterator<Item = Problem>) -> Vec<Problem> {
     problems
         .sorted_by_key(|problem| {
-            problem
-                .span
-                .as_ref()
-                .map_or((true, 0), |span| (false, span.end))
+            problem.span.as_ref().map_or((true, 0, 0), |span| {
+                (false, problem::line_start(text, span), span.end)
+            })
         })
         .collect()
 }

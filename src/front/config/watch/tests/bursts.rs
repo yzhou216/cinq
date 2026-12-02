@@ -118,3 +118,17 @@ fn a_directory_that_refuses_the_watch_but_is_there_is_an_error() -> io::Result<(
     assert_eq!(error.paths, [home.path()]);
     Ok(())
 }
+
+#[test]
+fn a_rescan_after_lost_events_touches_the_file() {
+    use notify::{Event, EventKind, event::Flag};
+
+    use super::super::place::touches;
+
+    // Where inotify overflows, the changes between are gone
+    let lost = Event::new(EventKind::Other).set_flag(Flag::Rescan);
+    assert!(touches(
+        &[Ok(lost)],
+        &[PathBuf::from("config").join("config.toml")]
+    ));
+}

@@ -200,6 +200,22 @@ Major changes and improvements in each release of cinq, newest first.
   ignores it.  Before, it hinted save whenever a show had unsaved changes.
 - The status bar no longer hints the key of save while a drop-down menu is
   open, which keeps every key but its own.  Before, it hinted save there.
+- A `config.toml` edited while the system dropped file change events, as when
+  an editor writes it in a burst that overflows the watch queue, is read
+  again.  Before, the edit went unseen until the next change to the file.
+- Choosing an audio device keeps it when `config.toml` is a symbolic link to a
+  file that is not there yet, as with dotfiles not yet checked out, and makes
+  that file.  Before, the choice failed with `No such file`.
+- The problems of `config.toml` that the sidebar lists come in the order of the
+  lines that they start on.  Before, a problem with a list of keys came by the
+  line that the list ends on, after the problems of lines below its start.
+- A `ready_ahead` that is a whole number past 9223372036854775807, such as
+  `99999999999999999999`, is read as the number of seconds that it says, and one
+  past every integer type as the largest that fits.  Before, `config.toml` was
+  said to have a `ready_ahead` that is not 0 or more.
+- Choosing an audio device in a `config.toml` with CRLF line endings adds its
+  line with CRLF.  Before, the line ended with LF and left the file mixed until
+  cinq formatted it, which it cannot where the file is read-only.
 
 ## v0.1.8
 

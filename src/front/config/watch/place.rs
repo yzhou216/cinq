@@ -29,16 +29,18 @@ pub(super) fn names(file: &Path, watched: &[PathBuf]) -> Vec<PathBuf> {
 
 /// Returns whether a burst of changes touches the file that goes by
 /// `names`, or a directory on the way to it.  Opening a file, which reading
-/// it does, changes nothing.  A watch that failed may have missed a change,
-/// so it counts as touching the file.
+/// it does, changes nothing.  A watch that failed, or one that lost events
+/// and asks for a rescan, may have missed a change, so each counts as
+/// touching the file.
 pub(super) fn touches(burst: &[notify::Result<Event>], names: &[PathBuf]) -> bool {
     burst.iter().any(|result| match result {
         Ok(event) => {
-            !event.kind.is_access()
-                && event
-                    .paths
-                    .iter()
-                    .any(|path| names.iter().any(|name| name.starts_with(path)))
+            event.need_rescan()
+                || (!event.kind.is_access()
+                    && event
+                        .paths
+                        .iter()
+                        .any(|path| names.iter().any(|name| name.starts_with(path))))
         }
         Err(_) => true,
     })

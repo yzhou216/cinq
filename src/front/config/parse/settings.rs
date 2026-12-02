@@ -6,7 +6,10 @@
 //! keymaps: the address to listen on, the sound device, and the readiness
 //! of cues
 
-use std::net::{IpAddr, SocketAddr};
+use std::{
+    net::{IpAddr, SocketAddr},
+    num::IntErrorKind,
+};
 
 use toml::de::{DeTable, DeValue};
 
@@ -79,9 +82,13 @@ pub(super) fn ready_ahead(table: &DeTable) -> (f64, Option<Problem>) {
         return (READY_AHEAD, None);
     };
     let seconds = match value {
-        DeValue::Integer(whole) => i64::from_str_radix(whole.as_str(), whole.radix())
-            .ok()
-            .map(|whole| whole as f64),
+        DeValue::Integer(whole) => match i128::from_str_radix(whole.as_str(), whole.radix()) {
+            Ok(whole) => Some(whole as f64),
+            // Past what any integer type holds, a number of seconds that
+            // no show reaches, so it saturates as a float does
+            Err(error) if *error.kind() == IntErrorKind::PosOverflow => Some(f64::MAX),
+            Err(_) => None,
+        },
         DeValue::Float(fraction) => fraction.as_str().parse().ok(),
         _ => None,
     };

@@ -9,11 +9,11 @@
 #[cfg(test)]
 mod tests;
 
-use std::{fs, ops::Range, path::Path};
+use std::{fs, io, ops::Range, path::Path};
 
 use toml::{Value, de::DeTable};
 
-use super::{make, rewriting, write};
+use super::{MADE, make, rewriting, write};
 
 const AUDIO_DEVICE: &str = "audio_device";
 
@@ -24,7 +24,14 @@ pub fn keep_audio_device(file: &Path, device: Option<&str>) -> Result<(), String
     let cannot = |why: String| format!("config.toml cannot keep the audio device: {why}");
     let _rewriting = rewriting();
     make(file).map_err(|error| cannot(error.to_string()))?;
-    let text = fs::read_to_string(file).map_err(|error| cannot(error.to_string()))?;
+    // A link to a file that is not there yet leaves make nothing to create,
+    // and the write makes the file that the link names
+    let text = fs::read_to_string(file)
+        .or_else(|error| match error.kind() {
+            io::ErrorKind::NotFound => Ok(MADE.to_owned()),
+            _ => Err(error),
+        })
+        .map_err(|error| cannot(error.to_string()))?;
     let changed = with_audio_device(&text, device).map_err(cannot)?;
     if changed == text {
         return Ok(());
@@ -56,15 +63,25 @@ fn with_audio_device(text: &str, device: Option<&str>) -> Result<String, String>
         (Some((_, value)), Some(quoted)) => spliced(text, value, &quoted),
         (Some((key, value)), None) => spliced(text, lines(text, key.start..value.end), ""),
         (None, Some(quoted)) => {
-            let line = format!("{AUDIO_DEVICE} = {quoted}\n");
+            let ending = line_ending(text);
+            let line = format!("{AUDIO_DEVICE} = {quoted}{ending}");
             match first_setting(text) {
                 Some(start) => spliced(text, start..start, &line),
                 None if text.is_empty() || text.ends_with('\n') => format!("{text}{line}"),
-                None => format!("{text}\n{line}"),
+                None => format!("{text}{ending}{line}"),
             }
         }
         (None, None) => text.to_owned(),
     })
+}
+
+/// Returns the line ending that the first line of `text` has, so that a line
+/// added to a file of CRLF does not leave it mixed
+fn line_ending(text: &str) -> &'static str {
+    match text.find('\n') {
+        Some(newline) if text[..newline].ends_with('\r') => "\r\n",
+        _ => "\n",
+    }
 }
 
 fn spliced(text: &str, range: Range<usize>, with: &str) -> String {

@@ -80,7 +80,7 @@ impl Config {
 }
 
 /// Returns the byte of `text` that the line of `span` starts at
-fn line_start(text: &str, span: &Range<usize>) -> usize {
+pub(super) fn line_start(text: &str, span: &Range<usize>) -> usize {
     text.as_bytes()
         .get(..span.start)
         .and_then(|before| before.iter().rposition(|&byte| byte == b'\n'))

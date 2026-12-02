@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod layouts;
+
 use std::{fs, io};
 
 use tempfile::TempDir;
