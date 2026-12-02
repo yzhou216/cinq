@@ -35,8 +35,8 @@ use cue::{Clip, Pass, Shown};
 
 pub use audio::{Audio, Fault, READY_AHEAD, SOUND_FILES, devices as audio_devices};
 pub use cue::{
-    Advance, Cue, CueId, CueList, Edit, Groups, Kind, LEVELS, LOUDEST, Media, PERCENT, Problem,
-    SILENCE, Stamp, one_line, parse_level, parse_percent, parse_send,
+    Advance, Cue, CueId, CueList, Edit, Groups, IdMap, Kind, LEVELS, LOUDEST, Media, PERCENT,
+    Problem, SILENCE, Stamp, one_line, parse_level, parse_percent, parse_send,
 };
 pub use light::{Lights, Reports as LightReports};
 #[cfg(test)]

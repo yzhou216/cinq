@@ -26,14 +26,10 @@ mod firing;
 #[cfg(test)]
 mod tests;
 
-use std::{
-    collections::{BTreeSet, HashMap},
-    ops::Range,
-    sync::OnceLock,
-};
+use std::{collections::BTreeSet, ops::Range, sync::OnceLock};
 
 use super::CueList;
-use crate::back::{Cue, CueId, Kind};
+use crate::back::{Cue, CueId, IdMap, Kind};
 
 /// List with the depths of its cues worked out, to ask what groups hold
 #[derive(Debug, Clone)]
@@ -46,7 +42,7 @@ pub struct Groups<'a> {
     ends: Vec<usize>,
     /// Row of each cue, found at the first question that names a cue, since
     /// a question that names none has no use for it
-    rows: OnceLock<HashMap<CueId, usize>>,
+    rows: OnceLock<IdMap<usize>>,
 }
 
 impl CueList {

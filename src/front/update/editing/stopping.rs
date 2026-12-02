@@ -6,7 +6,7 @@
 //! another file stops it without a prompt, and undo brings back the cue and
 //! not its sound
 
-use crate::back::{Command, CueId, Workspace};
+use crate::back::{Command, CueId, IdMap, Workspace};
 
 /// What a command can stop, with the cues that were running before it
 pub(in crate::front::update) struct Stopping {
@@ -30,10 +30,17 @@ impl Stopping {
     /// since the field that a typed file leaves ends its run right after the
     /// edit.  An undo, a redo, or an edit that stopped nothing tells nothing.
     pub(in crate::front::update) fn stopped(self, kept: &[CueId], after: &Workspace) -> Vec<CueId> {
+        // Looked up in a set, as a scan of the runs for each of those before
+        // would take as many passes
+        let running: IdMap<()> = after
+            .active()
+            .iter()
+            .map(|active| (active.id, ()))
+            .collect();
         let gone: Vec<CueId> = self
             .running
             .into_iter()
-            .filter(|&cue| after.active_of(cue).is_none())
+            .filter(|cue| !running.contains_key(cue))
             .collect();
         match (self.edits, self.undoes) {
             (true, _) if !gone.is_empty() => gone,

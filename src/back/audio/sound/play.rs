@@ -87,8 +87,9 @@ fn sounding(workspace: &Workspace) -> Sounding<'_> {
         .active()
         .iter()
         .filter_map(|active| {
+            let sound = active.sound()?;
             let cue = workspace.cue(active.id)?;
-            Some((cue.id, (cue, active, active.sound()?)))
+            Some((cue.id, (cue, active, sound)))
         })
         .collect()
 }

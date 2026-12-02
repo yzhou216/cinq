@@ -370,6 +370,11 @@ Major changes and improvements in each release of cinq, newest first.
 - A video clip or loop that starts at a time such as 0.7 starts on the picture
   that shows at 0.7 seconds, on every pass of a loop.  Before, the picture
   before it showed for one tick, as single precision keeps 0.7 a hair short.
+- A show of thousands of cues answers each message in a few milliseconds
+  while a long chain runs.  The cue list, the watch over the files, the audio
+  output, and the runs that wait for a run looked through every running cue
+  for each cue, so that 4,700 running cues in a show of 5,000 took 22 to 49 ms
+  for each message.
 
 ## v0.1.8
 

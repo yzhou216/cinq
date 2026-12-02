@@ -48,8 +48,8 @@ pub(super) fn upcoming(
     devices: impl Fn(&Cue) -> Vec<Key>,
 ) -> Vec<Ask> {
     let fired = workspace.active().iter().filter_map(|active| {
-        let cue = workspace.cue(active.id)?;
         let clip = active.pending().filter(|_| active.starts_in() <= ahead)?;
+        let cue = workspace.cue(active.id)?;
         Some(asks(
             cue,
             devices(cue),

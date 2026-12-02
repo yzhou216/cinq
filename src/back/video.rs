@@ -104,8 +104,8 @@ impl Video {
             .active()
             .iter()
             .filter_map(|active| {
-                let cue = workspace.cue(active.id)?;
                 let shown = active.shown()?;
+                let cue = workspace.cue(active.id)?;
                 let showing = workspace
                     .path(cue)
                     .map(|path| Showing::of(cue, path, shown));

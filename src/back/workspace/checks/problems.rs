@@ -7,7 +7,7 @@
 
 use std::{cell::LazyCell, collections::HashMap};
 
-use crate::back::{Cue, CueId, Groups, Media, Problem, Workspace};
+use crate::back::{Cue, CueId, Groups, IdMap, Media, Problem, Workspace};
 
 impl Workspace {
     pub fn problem<'a>(&self, cue: &'a Cue) -> Option<Problem<'a>> {
@@ -92,8 +92,11 @@ impl Workspace {
     /// from the file that it opened, and the next look finds what became of
     /// it.
     pub fn to_recheck(&self) -> impl Iterator<Item = &Cue> {
+        // Looked up in a set, as a scan of the runs for each cue would make a
+        // show of thousands of cues take as many passes
+        let running: IdMap<()> = self.active.iter().map(|active| (active.id, ())).collect();
         self.files_where(|media| *media != Media::Unloaded)
-            .filter(|cue| self.active_of(cue.id).is_none())
+            .filter(move |cue| !running.contains_key(&cue.id))
     }
 
     fn files_where(&self, test: fn(&Media) -> bool) -> impl Iterator<Item = &Cue> {

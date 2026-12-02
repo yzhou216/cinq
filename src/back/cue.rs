@@ -7,6 +7,7 @@
 mod behavior;
 mod clip;
 mod edit;
+mod ids;
 mod kind;
 mod levels;
 mod list;
@@ -26,6 +27,7 @@ use super::{InstrumentId, output::Sends};
 pub(super) use clip::Loop;
 pub(super) use clip::{Clip, Pass, Shown};
 pub use edit::Edit;
+pub use ids::IdMap;
 pub use kind::{Advance, Kind};
 pub use levels::{LEVELS, LOUDEST, PERCENT, SILENCE, parse_level, parse_percent, parse_send};
 pub use list::{CueList, Groups};

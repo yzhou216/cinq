@@ -5,7 +5,9 @@
 //! Rules of stopping: a stopped cue, the rest of its chain, and the fades
 //! it was making
 
-use std::iter;
+use std::{collections::HashMap, iter};
+
+use itertools::Itertools;
 
 use crate::back::{Active, CueId, Workspace};
 
@@ -54,15 +56,25 @@ impl Workspace {
     /// through other runs that have yet to start, a step of the chain at a
     /// time, so that a chain of any length takes no more stack
     pub(super) fn followers(&self, run: u32) -> Vec<u32> {
+        // The runs that wait for each run, with their places among the
+        // active, so that a step finds them without a scan of every run
+        let waiting: HashMap<u32, Vec<(usize, u32)>> = self
+            .active
+            .iter()
+            .enumerate()
+            .filter(|(_, next)| next.waiting())
+            .filter_map(|(place, next)| next.after.map(|after| (after, (place, next.run))))
+            .into_group_map();
         iter::successors(Some(vec![run]), |started| {
-            let next: Vec<u32> = self
-                .active
+            let mut next: Vec<(usize, u32)> = started
                 .iter()
-                .filter(|next| {
-                    next.waiting() && next.after.is_some_and(|after| started.contains(&after))
-                })
-                .map(|next| next.run)
+                .filter_map(|run| waiting.get(run))
+                .flatten()
+                .copied()
                 .collect();
+            // In the order of the active, as a scan of them finds them
+            next.sort_unstable();
+            let next: Vec<u32> = next.into_iter().map(|(_, run)| run).collect();
             Some(next).filter(|next| !next.is_empty())
         })
         .skip(1)
