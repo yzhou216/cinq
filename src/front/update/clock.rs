@@ -24,6 +24,18 @@ impl App {
         }
     }
 
+    /// Counts the time up to `now` before a command fires a cue, so that the
+    /// run starts at the moment of the command and its first tick counts
+    /// only the time since.  It waits for nothing and does nothing while the
+    /// clock is stopped, which a new run starts from now.
+    pub(super) fn caught_up(self, now: Instant) -> Self {
+        if self.last_tick.is_some() {
+            self.ticked(now)
+        } else {
+            self
+        }
+    }
+
     /// Returns the state with the clock going while any cue runs, from now
     /// when it starts, so that its first tick counts only the time since,
     /// and stopped otherwise, so that time spent idle or paused never

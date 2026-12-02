@@ -395,6 +395,14 @@ Major changes and improvements in each release of cinq, newest first.
 - The Now column of the light patch reads a level that sends DMX above 0 in
   tenths of a percent, as 0.3%, where it rounds to nothing.  Before, a level
   from 0.2 to 0.5 percent read 0%, though the channel was at 1.
+- The State column of a cue that waits for its turn in a chain counts down to
+  when the cue acts, its pre-wait included.  Before, a cue with a pre-wait
+  counted the time to its turn alone, then jumped up by its pre-wait when the
+  turn came, as 2, 1, 3, 2, 1.
+- A cue that GO, or a start cue from the network, fires while another cue runs
+  counts its pre-wait and its time left from the moment it fires.  Before, its
+  first tick counted the time since the last tick, up to 25 ms too much, so
+  that its time left started short and its chain came up to a tick early.
 
 ## v0.1.8
 

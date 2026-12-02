@@ -16,7 +16,7 @@ impl Active {
     pub fn phase(&self) -> Phase {
         match self.elapsed {
             elapsed if elapsed < 0.0 => Phase::Scheduled {
-                starts_in: -elapsed,
+                starts_in: self.pre_wait - elapsed,
             },
             elapsed if elapsed < self.pre_wait => Phase::PreWait {
                 remaining: self.pre_wait - elapsed,

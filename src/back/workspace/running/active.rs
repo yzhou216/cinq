@@ -63,7 +63,10 @@ pub struct Active {
 /// clip loops stays [`Phase::Looping`] until something stops it, as a
 /// picture cue stays [`Phase::Showing`], unless a devamp cue lets it go on
 /// from its loop, which makes it [`Phase::Running`] until its clip ends.  A
-/// group is [`Phase::Endless`] where a cue that it holds never ends.
+/// group is [`Phase::Endless`] where a cue that it holds never ends.  A cue
+/// that waits for its turn in a chain is [`Phase::Scheduled`] for the time
+/// until its action begins, its pre-wait included, as [`Phase::PreWait`]
+/// goes on to count it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Phase {
     Scheduled { starts_in: f64 },

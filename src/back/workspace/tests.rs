@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod adding;
+mod chain_waits;
 mod collapsed_editing;
 mod collapsed_model;
 mod collapsed_saved;

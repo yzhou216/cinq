@@ -6,6 +6,8 @@
 //! handling of it: deciding what a message of any kind does to a command
 //! typed halfway, and handing commands to the back end
 
+use std::time::Instant;
+
 use iced::Task;
 
 use super::{editing::Stopping, focus::reveal_current_list};
@@ -49,6 +51,14 @@ impl App {
     /// The list on screen stays within the lists, whose number undo and
     /// bringing back unsaved changes can change.
     pub(super) fn send(self, command: Command) -> Self {
+        match command {
+            Command::Go { .. } | Command::Start(_) => self.caught_up(Instant::now()),
+            _ => self,
+        }
+        .delivered(command)
+    }
+
+    fn delivered(self, command: Command) -> Self {
         let changes = command.changes_text();
         let turns =
             self.notices.turns + usize::from(matches!(command, Command::Undo | Command::Redo));
