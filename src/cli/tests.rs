@@ -7,8 +7,10 @@ use std::path::{Path, PathBuf};
 use clap::{CommandFactory, Parser};
 use clap_complete::{Generator, Shell};
 use clap_complete_nushell::Nushell;
+use strum::VariantArray;
 
 use super::Cli;
+use crate::back::Kind;
 
 const DESKTOP_ENTRY: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
@@ -135,4 +137,30 @@ fn version_tells_the_copyright_and_license() {
         "{version}"
     );
     assert!(version.contains("License GPLv3+"), "{version}");
+}
+
+#[test]
+fn empty_show_is_refused_rather_than_taken_for_a_file() {
+    let show = Cli::try_parse_from(["cinq", ""]).map(|cli| cli.show);
+    assert!(
+        !matches!(show, Ok(Some(_))),
+        "an empty name opens a new show whose saves go to no file: {show:?}"
+    );
+}
+
+#[test]
+fn description_names_every_kind_of_cue() {
+    let description = super::LONG_ABOUT.to_lowercase();
+    let unnamed: Vec<String> = Kind::VARIANTS
+        .iter()
+        .map(ToString::to_string)
+        .filter(|kind| !description.contains(&kind.to_lowercase()))
+        .collect();
+    assert!(unnamed.is_empty(), "{unnamed:?} missing from --help");
+}
+
+#[test]
+fn empty_config_dir_is_refused() {
+    let refused = Cli::try_parse_from(["cinq", "--config-dir="]).map(|cli| cli.config_dir);
+    assert!(refused.is_err(), "{refused:?}");
 }

@@ -216,6 +216,15 @@ Major changes and improvements in each release of cinq, newest first.
 - Choosing an audio device in a `config.toml` with CRLF line endings adds its
   line with CRLF.  Before, the line ended with LF and left the file mixed until
   cinq formatted it, which it cannot where the file is read-only.
+- An empty show name on the command line, as with `cinq "$SHOW"` and an unset
+  variable, is refused as a bad argument with exit code 2.  Before, cinq opened
+  a new show whose saves went to no file.
+- An empty `--config-dir`, as with `--config-dir="$CFG"` and an unset variable,
+  is refused as a bad argument with exit code 2.  Before, `config.toml` was
+  read from a relative path that the file watcher could not match.
+- `--audio-devices` prints a tab, line break, or backslash in a device name as
+  `\t`, `\n`, `\r`, or `\\`.  Before, it printed them as they were, and a name
+  with one broke the line of two fields that a script cuts at the tab.
 
 ## v0.1.8
 

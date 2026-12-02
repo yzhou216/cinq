@@ -117,6 +117,8 @@ _tutorial.pdf_
 	the system.
 	*cinq --audio-devices* lists the ID and the name of each device, separated
 	by a tab, one device to a line.
+	A tab, line break, or backslash in a name prints as \\t, \\n, \\r, or
+	\\\\, so that each line keeps its two fields.
 	The *Default device* list in the sidebar of the main window chooses a
 	device as well, and *cinq* writes the choice here.
 	The *Device* list of an output names that choice in its default option, as

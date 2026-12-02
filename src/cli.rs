@@ -47,14 +47,24 @@ as cinq(5) describes.";
 #[command(version, long_version = LONG_VERSION, about, long_about = LONG_ABOUT)]
 pub struct Cli {
     /// Open the show in SHOW, or start a new show that saving puts there
-    #[arg(value_name = "SHOW", value_hint = ValueHint::FilePath)]
+    #[arg(value_name = "SHOW", value_hint = ValueHint::FilePath, value_parser = named)]
     pub show: Option<PathBuf>,
     /// Read config.toml from DIRECTORY instead of the configuration
     /// directory
-    #[arg(long, value_name = "DIRECTORY", value_hint = ValueHint::DirPath)]
+    #[arg(long, value_name = "DIRECTORY", value_hint = ValueHint::DirPath, value_parser = named)]
     pub config_dir: Option<PathBuf>,
     /// List the ID and the name of each audio device, separated by a tab, for
-    /// audio_device in config.toml to name, and exit
+    /// audio_device in config.toml to name, and exit.  A tab, line break, or
+    /// backslash in a name prints as \t, \n, \r, or \\
     #[arg(long, exclusive = true)]
     pub audio_devices: bool,
+}
+
+/// Path that names something, since an empty one would open a show that saves
+/// nowhere or read `config.toml` from no directory
+fn named(path: &str) -> Result<PathBuf, &'static str> {
+    Some(path)
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .ok_or("must not be empty")
 }

@@ -61,3 +61,27 @@ fn other_write_failures_and_listing_failures_are_reported() {
     );
     assert!(output.is_empty());
 }
+
+#[test]
+fn devices_with_odd_names_stay_one_line_of_two_fields() {
+    let odd = Ok(vec![
+        ("alsa:a".into(), "Card A\nSecond line".into()),
+        ("alsa:b".into(), "Card\tB".into()),
+    ]);
+    let mut output = Vec::new();
+    assert_eq!(listed(odd, &mut output), Ok(()));
+    let output = String::from_utf8(output).expect("text");
+    let broken: Vec<&str> = output
+        .lines()
+        .filter(|line| line.matches('\t').count() != 1)
+        .collect();
+    assert!(broken.is_empty(), "{broken:?} in {output:?}");
+}
+
+#[test]
+fn odd_characters_of_a_device_name_print_as_escapes() {
+    let mut output = Vec::new();
+    let odd = Ok(vec![("alsa:a".into(), "A\tB\nC\r\\".into())]);
+    assert_eq!(listed(odd, &mut output), Ok(()));
+    assert_eq!(output, b"alsa:a\tA\\tB\\nC\\r\\\\\n");
+}

@@ -101,6 +101,20 @@ fn audio_devices() -> ExitCode {
     }
 }
 
+/// Name with the characters that would split its line or its fields written
+/// as backslash escapes, so that a script cutting at the tab reads it whole
+fn one_line(name: &str) -> String {
+    name.chars()
+        .map(|character| match character {
+            '\\' => "\\\\".into(),
+            '\t' => "\\t".into(),
+            '\n' => "\\n".into(),
+            '\r' => "\\r".into(),
+            other => other.to_string(),
+        })
+        .collect()
+}
+
 /// Writes `devices` to `output`, one device to a line
 fn listed(
     devices: Result<Vec<(String, String)>, String>,
@@ -109,7 +123,7 @@ fn listed(
     devices.and_then(|devices| {
         devices
             .iter()
-            .try_for_each(|(id, name)| writeln!(output, "{id}\t{name}"))
+            .try_for_each(|(id, name)| writeln!(output, "{id}\t{}", one_line(name)))
             // Reader that stops early, as head does, is no failure
             .or_else(|error| match error.kind() {
                 io::ErrorKind::BrokenPipe => Ok(()),
