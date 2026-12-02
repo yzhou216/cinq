@@ -135,6 +135,21 @@ Major changes and improvements in each release of cinq, newest first.
 - Stopping the last cue that plays in a group also cancels the cue that the
   group would have fired by follow, as stopping a cue by itself cancels the cue
   that follows it.  Before, that cue still fired.
+- Save As to another directory moves the show there, so that a file chosen
+  or typed for a cue goes by its path from where the show now is, as the
+  manual says.  Each name that was relative to the old directory becomes the
+  path from the new one to the same file, as the saved file writes it, and
+  undo and redo are forgotten when a name changed, since an older name would
+  mean another file.  Before, such names were looked for in the old directory
+  until the show was opened again.
+- The unsaved changes kept for a show that has no file keep the names of its
+  files as they were typed, relative ones included, so that they read from the
+  directory that cinq starts in, as they do while the show is open.  Before,
+  they were kept as absolute paths, which a later Save As wrote as they were.
+- A save that fails after another show has opened no longer tells `Cannot save`
+  and names its file on the show now on screen.  The unsaved changes of the
+  show that went stay in its kept file, and standard error says why the save
+  failed.  Before, the screen blamed the show in front of the operator.
 
 ## v0.1.8
 

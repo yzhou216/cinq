@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod disk;
+mod new_show;
 
 use super::*;
 

@@ -16,8 +16,8 @@ use crate::back::Draft;
 pub(super) type Waiting = Arc<Mutex<HashMap<PathBuf, Slot>>>;
 
 /// Draft that waits to be written, with the count that its token carries and
-/// the directory that the show of a file would hold it from, or none for
-/// absolute paths
+/// the directory that the show of a file would hold it from, or none for a
+/// show without a file, which keeps the relative paths of its draft
 pub(super) struct Slot {
     pub(super) started: u64,
     pub(super) draft: Box<Draft>,

@@ -41,6 +41,7 @@ mod remote;
 mod revision;
 mod roundtrip;
 mod show;
+mod show_files;
 mod show_keys;
 mod starting;
 mod stopping;

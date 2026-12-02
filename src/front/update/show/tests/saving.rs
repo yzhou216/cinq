@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod files;
+mod moving;
 mod results;
 
 use super::{super::saving::survivingly, *};

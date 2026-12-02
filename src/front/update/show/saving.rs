@@ -81,17 +81,23 @@ impl App {
         .map(|saved| Message::Report(Report::Saved(saved)))
     }
 
-    /// The show then goes by the file it went to, and any change made while
-    /// it was being saved stays unsaved.  A save that ends after another show
-    /// has opened leaves that show alone, and so does one that ends after a
-    /// newer save of the show, whose result already stands.
+    /// The show then goes by the file it went to, with the relative paths of
+    /// its cues going from the directory of that file, and any change made
+    /// while it was being saved stays unsaved.  A save that ends after another
+    /// show has opened leaves that show alone, whether it worked or not, and
+    /// so does one that ends after a newer save of the show, whose result
+    /// already stands.  A show that has gone keeps its unsaved changes in its
+    /// kept file, and standard error holds why its save failed.
     pub(in crate::front::update) fn saved(self, saved: Saved) -> Self {
         // Notices leave out the name of the show, which stands at the left of
         // the bar
         match saved.result {
-            _ if saved.serial < self.show.written => self,
-            Ok(()) if saved.show != self.show.id => self,
+            _ if saved.serial < self.show.written || saved.show != self.show.id => self,
             Ok(()) => {
+                let workspace = match saved.file.parent() {
+                    Some(directory) => self.workspace.relocated(directory),
+                    None => self.workspace,
+                };
                 let show = Show {
                     file: Some(saved.file),
                     saved: saved.revision,
@@ -102,6 +108,7 @@ impl App {
                 Self {
                     notices: self.notices.with_told(Some("Saved".to_owned())),
                     problems: self.problems.without_files(),
+                    workspace,
                     show,
                     ..self
                 }

@@ -194,6 +194,10 @@ Each cue is a table in the array *cue* of its list:
 	Sound file that an audio cue plays, video file that a video cue plays, or
 	picture file that a picture cue shows: an absolute path, or one relative
 	to the directory of the show file.
+	Saving the show in another directory goes on playing the same files:
+	each relative name becomes the path from the new directory to its file,
+	and undo and redo are forgotten if one changed, since an older name
+	would then mean another file.
 	Sound files hold WAV, FLAC, Ogg Vorbis, MP3, or AAC in MP4.
 	A cue whose file cannot be played, as one whose file is not there,
 	reads *BROKEN* in its state, the warnings in the sidebar tell why, and

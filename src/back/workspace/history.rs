@@ -34,6 +34,9 @@ pub(super) struct History {
     /// Serial that the newest state of the show received, from which the
     /// next state takes the one after
     issued: u64,
+    /// Serial of the show where no change is left to undo, which is zero
+    /// until the history is forgotten
+    base: u64,
 }
 
 /// Change with the serial of the show that it leaves, which names the show
@@ -50,7 +53,22 @@ impl History {
     /// the first change, and which a move of standby leaves as it was, since
     /// the file leaves standby out
     pub(super) fn state(&self) -> u64 {
-        self.undo.last().map_or(0, |entry| entry.state)
+        self.undo.last().map_or(self.base, |entry| entry.state)
+    }
+
+    /// Returns the history without a change to undo or redo, for a show
+    /// whose names of files no longer mean what they did where the changes
+    /// were made.  The show keeps its serial, so that it stays as saved or
+    /// as unsaved as it was.
+    pub(super) fn forgotten(self) -> Self {
+        Self {
+            base: self.state(),
+            undo: Vec::new(),
+            redo: Vec::new(),
+            turn: None,
+            ended: false,
+            issued: self.issued,
+        }
     }
 
     /// Returns the history with a change made, after which redo has nothing
@@ -68,7 +86,7 @@ impl History {
         let state = if change.edits_show() {
             issued
         } else {
-            undo.last().map_or(0, |entry| entry.state)
+            undo.last().map_or(self.base, |entry| entry.state)
         };
         // Changes in a row that end where they began leave nothing to undo
         let kept = Some(change)
@@ -80,6 +98,7 @@ impl History {
             redo: Vec::new(),
             ended: false,
             issued,
+            ..self
         }
     }
 
@@ -147,7 +166,7 @@ impl History {
             redo: kept(self.redo),
             turn,
             ended: self.ended,
-            issued: self.issued,
+            ..self
         }
     }
 }

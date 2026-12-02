@@ -54,7 +54,7 @@ impl Change {
                     |Slot {
                          draft, directory, ..
                      }| {
-                        write(file, &draft.show(directory.as_deref()), false)
+                        write(file, &draft.kept(directory.as_deref()), false)
                             .map_err(|error| error.to_string())
                     },
                 )

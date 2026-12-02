@@ -11,7 +11,7 @@ use std::{
 };
 
 use super::Workspace;
-use crate::back::Cue;
+use crate::back::{Cue, CueList};
 
 impl Workspace {
     /// Returns the workspace with relative file paths starting from
@@ -20,6 +20,47 @@ impl Workspace {
     pub fn directory(self, directory: impl Into<PathBuf>) -> Self {
         Self {
             directory: directory.into(),
+            ..self
+        }
+    }
+
+    /// Returns the workspace for a show that has moved to `directory`, with
+    /// relative paths starting from there.  The cues keep playing the files
+    /// that they did, so a relative name that goes from the old directory
+    /// becomes the path from the new one, as the saved file writes it.  Such
+    /// names would mean other files in the old history, so that undo and redo
+    /// are forgotten where a name changed.
+    pub fn relocated(self, directory: &Path) -> Self {
+        let draft = self.draft();
+        let renamed = |cue: &Cue| {
+            Some(draft.written_file(cue, Some(directory))).filter(|name| {
+                cue.kind.has_file() && cue.file_name().is_some_and(|old| old != name.as_str())
+            })
+        };
+        let changed = self.cues().any(|cue| renamed(cue).is_some());
+        let lists = self
+            .lists
+            .into_iter()
+            .map(|list| CueList {
+                cues: list
+                    .cues
+                    .into_iter()
+                    .map(|cue| Cue {
+                        file: renamed(&cue).unwrap_or_else(|| cue.file.clone()),
+                        ..cue
+                    })
+                    .collect(),
+                ..list
+            })
+            .collect();
+        Self {
+            lists,
+            directory: directory.to_owned(),
+            history: if changed {
+                self.history.forgotten()
+            } else {
+                self.history
+            },
             ..self
         }
     }

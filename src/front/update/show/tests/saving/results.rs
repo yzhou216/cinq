@@ -109,3 +109,17 @@ fn older_save_ending_late_leaves_the_newer_result_standing() {
         Some("Cannot save storm.cinq.toml: disk full")
     );
 }
+
+#[test]
+fn failed_save_of_a_show_that_went_does_not_blame_the_show_on_screen() {
+    let changed = renamed(storm(), "Cue");
+    let failed = Saved {
+        result: Err("disk full".to_owned()),
+        ..saving(&changed, STORM)
+    };
+    let calm = changed.opened(found(Some(CALM), Some(SHOW), None));
+    let after = calm.saved(failed);
+    let told = after.notices.told.as_deref().unwrap_or_default();
+    assert!(!told.starts_with("Cannot save"), "{told}");
+    assert_eq!(after.problems.file, None);
+}
