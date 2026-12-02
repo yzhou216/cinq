@@ -49,8 +49,8 @@ use super::{
 };
 pub(super) use widget::hint;
 use widget::{
-    button, check, check_and_leave, dropdown, dropdown_width, hide, hinted, keep_keys, line_keys,
-    marked_row, radio, reached,
+    button, check, check_and_leave, clicked_in, dropdown, dropdown_width, hide, hinted, keep_keys,
+    line_keys, marked_row, radio, reached,
 };
 
 const SIDEBAR: f32 = 560.0;

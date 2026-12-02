@@ -172,6 +172,22 @@ Major changes and improvements in each release of cinq, newest first.
   selected a cue that no list holds.
 - Deleting or cutting every output, which a show refuses, leaves the cursor
   on the output it was on.  Before, it jumped to the first output.
+- A click inside the level, file, send, address, or channels field that the
+  operator is typing in no longer applies the half-typed text.  Before, the
+  click moved a playing cue to the `-2` of `-25`, or stopped it at the half of
+  a path.  A click anywhere else still applies the field, as leaving it does.
+  click moved a playing cue to the `-2` of `-25`, or stopped it at the half of a
+  path.  A click anywhere else still applies the field, as leaving it does.
+- A click away from a level, file, send, address, or channels field that holds
+  text that does not apply now tells the reason in the status bar.  Before, the
+  text vanished with no word, as the field showed the value that holds again.
+- A level typed with more than one unit after it, such as `-6 dBdB` or
+  `-6 bdbd`, now reads as no level.  Before, any run of the letters d and b
+  after the number was cut off, so that the text applied as -6 dB.
+- A light level typed with more than one percent sign, such as `50%%`, or with a
+  sign and no number, now reads as no level.  Before, every sign was cut off, so
+  that `50%%` applied as 50 and `%` alone took the instrument out of the light
+  cue.
 
 ## v0.1.8
 

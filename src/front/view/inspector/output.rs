@@ -26,7 +26,7 @@ use crate::{
     front::{
         App, Message, Setting,
         message::reasons::rejection,
-        view::{FORMS, SPACING, char_width, dropdown_width, reached, theme},
+        view::{FORMS, SPACING, char_width, clicked_in, dropdown_width, reached, theme},
     },
 };
 
@@ -75,6 +75,7 @@ pub(super) fn typing<'a>(
 /// the show can be edited, or else `shown` in a box that the keyboard skips
 pub(super) fn styled<'a>(
     app: &App,
+    setting: Setting,
     input: text_input::TextInput<'a, Message>,
     shown: &str,
     placeholder: &str,
@@ -82,7 +83,7 @@ pub(super) fn styled<'a>(
     valid: bool,
 ) -> Element<'a, Message> {
     if app.editable() {
-        reached(input.style(theme::field(valid)))
+        clicked_in(reached(input.style(theme::field(valid))), setting)
     } else {
         locked(shown, placeholder, None, room(columns).into())
     }

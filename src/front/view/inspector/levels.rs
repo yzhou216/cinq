@@ -54,7 +54,15 @@ pub(super) fn view<'a>(app: &'a App, cue: &'a Cue) -> Element<'a, Message> {
         LEVEL_ROOM,
     );
     let reason = rejection(app, Setting::Level(id), &typed);
-    let field = styled(app, field, &typed, "", LEVEL_ROOM, reason.is_none());
+    let field = styled(
+        app,
+        Setting::Level(id),
+        field,
+        &typed,
+        "",
+        LEVEL_ROOM,
+        reason.is_none(),
+    );
     column![
         row![text(label), slider_of(app, cue), field, text("dB")]
             .extend(reason.map(|reason| refused(&reason).into()))

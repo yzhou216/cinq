@@ -140,7 +140,7 @@ fn send<'a>(
     let setting = Setting::Send(cue.id, output);
     let (field, shown) = typing(app, setting, "off", level.unwrap_or_default(), LEVEL_ROOM);
     let valid = rejection(app, setting, &shown).is_none();
-    let field = styled(app, field, &shown, "off", LEVEL_ROOM, valid);
+    let field = styled(app, setting, field, &shown, "off", LEVEL_ROOM, valid);
     let name = text(name)
         .width(fault.map_or(Length::Fixed(name_room), |_| Length::Shrink))
         .wrapping(Wrapping::None)

@@ -192,5 +192,5 @@ fn field<'a>(
         _ => input,
     };
     let valid = rejection(app, setting, &shown).is_none();
-    styled(app, input, &shown, placeholder, ROOM, valid)
+    styled(app, setting, input, &shown, placeholder, ROOM, valid)
 }

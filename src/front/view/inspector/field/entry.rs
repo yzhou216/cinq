@@ -19,7 +19,7 @@ use crate::{
     back::{Cue, Edit, Kind},
     front::{
         App, Message, Setting,
-        view::{FILE, NAME, SPACING, button, reached, theme},
+        view::{FILE, NAME, SPACING, button, clicked_in, reached, theme},
     },
 };
 
@@ -50,13 +50,17 @@ impl Field {
             .style(theme::field(self.valid(cue)));
         // Enter in the empty File field opens the chooser, since Tab skips
         // the Choose button, and leaves the field once a file is named
-        reached(match self {
+        let field = reached(match self {
             Field::Name => input.id(NAME),
             Field::Target if has_file => input
                 .id(FILE)
                 .on_submit_maybe(value.is_empty().then_some(Message::ChooseFile(id))),
             _ => input,
-        })
+        });
+        match self {
+            Field::Target if has_file => clicked_in(field, Setting::File(id)),
+            _ => field,
+        }
     }
 
     /// Returns what the Target field shows for the kind of `cue`: a file

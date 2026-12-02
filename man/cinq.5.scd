@@ -770,9 +770,10 @@ A text field of the inspector, a drop-down list, or a check box
 	which takes the keyboard from there, presses a button, and flips a check box.
 	A level typed into a field, the level of a cue, a send, the level of new
 	cues of an output, or that of an instrument of a light cue, applies once
-	the field is left, by Enter, Tab, a click, GO, or anything else the
-	operator does, so that a cue that plays does not follow each key, as the
-	*2* of *-25* would make it.
+	the field is left, by Enter, Tab, a click outside it, GO, or anything
+	else the operator does, so that a cue that plays does not follow each key,
+	as the *2* of *-25* would make it.
+	A click inside the field, as to mend a typo, leaves it as it is.
 	A level field takes *-inf* as -60, silence, and shows -60 as *-inf*, so
 	that silence reads as it is typed in every field of a level.
 	A send field or the field of new cues takes *off* as it takes an empty
@@ -877,8 +878,8 @@ The inspector of an output has a line of help beside each field, which says
 what the field takes and what it does, and which turns red and says why where
 the value typed is not applied, as for a name that another output has,
 channels that are neither one nor two, or a level out of range.
-Where the keyboard leaves a field that holds such a value, the status bar
-tells the reason, since the field shows the value that holds again.
+Where the keyboard or a click leaves a field that holds such a value, the
+status bar tells the reason, since the field shows the value that holds again.
 The actions that edit cues edit the outputs in the same way while they show.
 *edit*, *edit_start*, and *change_name* enter the Name field of the output
 with the caret at its end, at its start, or with all of it selected.

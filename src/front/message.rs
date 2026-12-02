@@ -190,6 +190,9 @@ pub enum Message {
     SaveTo(PathBuf),
     /// Mouse button pressed anywhere in a window
     Clicked,
+    /// Mouse button pressed inside the field of a setting, which comes before
+    /// the [`Self::Clicked`] of the same press
+    ClickedIn(Setting),
     /// Back or forward button of the mouse pressed in a window
     SidePressed(window::Id, mouse::Button),
     ToggleFullscreen,

@@ -20,7 +20,7 @@ pub const LEVELS: RangeInclusive<f32> = SILENCE..=LOUDEST;
 /// [`LOUDEST`].  `-inf`, which other show controllers take for no level at
 /// all, reads as [`SILENCE`], the bottom of every level.
 pub fn parse_level(text: &str) -> Option<f32> {
-    let number = text.trim().trim_end_matches(['d', 'D', 'b', 'B']).trim();
+    let number = without_unit(text);
     if number.eq_ignore_ascii_case("-inf") {
         return Some(SILENCE);
     }
@@ -28,6 +28,17 @@ pub fn parse_level(text: &str) -> Option<f32> {
         .parse::<f32>()
         .ok()
         .filter(|level| LEVELS.contains(level))
+}
+
+/// Returns `text` without one `dB` after the number, in any case
+fn without_unit(text: &str) -> &str {
+    let text = text.trim();
+    text.len()
+        .checked_sub(2)
+        .and_then(|at| text.split_at_checked(at))
+        .filter(|(_, unit)| unit.eq_ignore_ascii_case("db"))
+        .map_or(text, |(number, _)| number)
+        .trim()
 }
 
 /// Returns the level that `text` gives a send, as in [`parse_level`]: the
@@ -47,7 +58,10 @@ pub const PERCENT: RangeInclusive<f32> = 0.0..=100.0;
 /// inner `None` for empty text, which leaves an instrument out of a light
 /// cue, or the outer `None` for text that reads as no level
 pub fn parse_percent(text: &str) -> Option<Option<f32>> {
-    match text.trim().trim_end_matches('%').trim() {
+    let text = text.trim();
+    match text.strip_suffix('%').unwrap_or(text).trim() {
+        // Sign with no number beside it is no level, and no empty text
+        "" if !text.is_empty() => None,
         "" => Some(None),
         number => number
             .parse::<f32>()

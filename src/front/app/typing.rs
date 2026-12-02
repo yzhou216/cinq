@@ -29,6 +29,10 @@ pub(in crate::front) struct Typing {
     /// Text of the search accepted last, which the keys of the next and
     /// previous match look for
     searched: Searched,
+    /// Field of the setting that the press of a mouse button fell in, until the
+    /// next message, which tells a click inside the field being typed in from
+    /// one that leaves it
+    pressed_in: Option<Setting>,
     /// Labels of hint mode, while it is on
     hints: Option<Hints>,
     help: bool,
@@ -43,6 +47,23 @@ impl Typing {
 
     pub(in crate::front) fn typed(&self) -> Option<&(Setting, String)> {
         self.typed.as_ref()
+    }
+
+    /// Returns whether the press that came last fell in the field that holds the
+    /// text typed
+    pub(in crate::front) fn pressed_in_typed(&self) -> bool {
+        self.typed
+            .as_ref()
+            .zip(self.pressed_in)
+            .is_some_and(|((typed, _), pressed)| *typed == pressed)
+    }
+
+    /// Returns whether the text typed is that of a field that waits until the
+    /// operator leaves it
+    pub(in crate::front) fn waiting(&self) -> bool {
+        self.typed
+            .as_ref()
+            .is_some_and(|(setting, _)| setting.waits())
     }
 
     pub(in crate::front) fn search(&self) -> Option<&Search> {
@@ -83,6 +104,10 @@ impl Typing {
             typed: self.typed.filter(|(setting, _)| !setting.waits()),
             ..self
         }
+    }
+
+    pub(in crate::front) fn with_pressed_in(self, pressed_in: Option<Setting>) -> Self {
+        Self { pressed_in, ..self }
     }
 
     pub(in crate::front) fn with_keys(self, keys: Vec<Press>) -> Self {
