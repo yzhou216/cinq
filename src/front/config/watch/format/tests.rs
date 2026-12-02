@@ -75,8 +75,8 @@ fn keeping_the_device_while_reformatting_loses_neither() -> io::Result<()> {
     std::thread::scope(|scope| {
         scope.spawn(|| (0..30).for_each(|_| reformat(&file)));
         scope.spawn(|| {
-            (0..30).for_each(|_| {
-                crate::front::config::keep_audio_device(&file, Some("alsa:default"))
+            (1..=30).for_each(|choice| {
+                crate::front::config::keep_latest_audio_device(&file, Some("alsa:default"), choice)
                     .expect("the device is kept");
             });
         });

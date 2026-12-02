@@ -6,6 +6,7 @@
 //! only the line of their setting, so that the rest of the text stays as
 //! the operator wrote it, comments and all
 
+mod latest;
 #[cfg(test)]
 mod tests;
 
@@ -14,13 +15,14 @@ use std::{fs, io, ops::Range, path::Path};
 use toml::{Value, de::DeTable};
 
 use super::{MADE, make, rewriting, write};
+pub use latest::keep_latest_audio_device;
 
 const AUDIO_DEVICE: &str = "audio_device";
 
 /// Keeps the audio device whose ID is `device` in `file`, making the file
 /// when it is not there yet, or takes the setting out for the default
 /// device
-pub fn keep_audio_device(file: &Path, device: Option<&str>) -> Result<(), String> {
+fn keep_audio_device(file: &Path, device: Option<&str>) -> Result<(), String> {
     let cannot = |why: String| format!("config.toml cannot keep the audio device: {why}");
     let _rewriting = rewriting();
     make(file).map_err(|error| cannot(error.to_string()))?;

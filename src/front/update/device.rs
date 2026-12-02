@@ -6,7 +6,8 @@
 //! file keeps
 //!
 //! The choice applies at once, and the configuration file takes it on a
-//! thread of its own.  The reading of the file that follows names the same
+//! thread of its own, where the latest choice wins however the threads of two
+//! quick choices come.  The reading of the file that follows names the same
 //! device, so the sound stays where it is.
 
 use iced::Task;
@@ -49,14 +50,18 @@ impl App {
 
     /// Without a configuration directory, the choice lasts until cinq ends
     pub(super) fn chose_audio_device(self, device: Option<String>) -> (Self, Task<Message>) {
+        let (devices, choice) = self.devices.chose();
         let keeping = self.config.source.file().map(|file| {
             let (file, device) = (file.to_owned(), device.clone());
-            on_own_thread(move || config::keep_audio_device(&file, device.as_deref()))
-                .map(|kept| Message::Report(Report::AudioDeviceKept(kept)))
+            on_own_thread(move || {
+                config::keep_latest_audio_device(&file, device.as_deref(), choice)
+            })
+            .map(|kept| Message::Report(Report::AudioDeviceKept(kept)))
         });
         let app = Self {
             config: self.config.with_audio_device(device),
             problems: self.problems.with_device(None),
+            devices,
             ..self
         };
         (app, Task::batch(keeping))

@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use crate::front::{
     App,
+    app::Devices,
     config::{Config, Source},
 };
 
@@ -72,4 +73,11 @@ fn choosing_a_device_keeps_the_choice_in_the_configuration_file() {
     assert_eq!(task.units(), 1);
     let (default, _) = chosen.chose_audio_device(None);
     assert_eq!(default.config.sound.device, None);
+}
+
+#[test]
+fn choices_of_a_device_are_numbered_in_the_order_they_are_made() {
+    let (devices, first) = Devices::default().chose();
+    let (_, second) = devices.chose();
+    assert!(first < second);
 }

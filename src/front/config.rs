@@ -41,7 +41,7 @@ use std::{
 
 use super::keymap::Keymap;
 use crate::{back::READY_AHEAD, front::files::read, lock::lock};
-pub use edit::keep_audio_device;
+pub use edit::keep_latest_audio_device;
 pub(super) use parse::parse;
 pub use problem::Problem;
 pub use watch::{Errors, guard, restore, watch};
