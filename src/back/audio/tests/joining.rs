@@ -57,7 +57,13 @@ fn a_sound_that_starts_on_a_device_plays_on_from_where_the_run_is_and_keeps_the_
         at.len() == 2 && (at[1] - led).abs() < 0.05 && (at[0] - led).abs() < 0.05,
         "{at:?} after {led}"
     );
-    assert!(audio.preloader.ready(CueId(1)));
+    // The sound of the device that played on is the one made ready, and
+    // that of the device that joined is made ready in its turn
+    assert!(audio.preloader.ready_on(CueId(1), &Some("a".to_owned())));
+    waiting::until("the sound being made ready on both devices", || {
+        audio.sync(both.clone(), READY_AHEAD);
+        audio.preloader.ready(CueId(1)).then_some(())
+    });
 }
 
 #[test]

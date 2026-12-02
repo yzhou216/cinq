@@ -5,7 +5,7 @@
 use tempfile::TempDir;
 
 use super::{
-    fakes::{Fake, MAIN, SUB, named, sounds},
+    fakes::{Fake, Gate, MAIN, SUB, named, sounds},
     voice::{audio, fired_promising},
 };
 use crate::{
@@ -25,6 +25,11 @@ use crate::{
 /// and the show in which the sound of one cue plays on both, from Main on a
 /// and Sub on b
 pub(super) fn on_both() -> (Audio, Workspace, Mix, Mix, TempDir) {
+    on_both_with(Fake::default())
+}
+
+/// Returns what [`on_both`] does, with devices that open as `fake` does
+pub(super) fn on_both_with(fake: Fake) -> (Audio, Workspace, Mix, Mix, TempDir) {
     let (directory, workspace) = fired_promising(audio(), 2.0, 2.0);
     let workspace = workspace
         .apply(Command::EditOutput(MAIN, OutputEdit::Device(named("a"))))
@@ -32,7 +37,7 @@ pub(super) fn on_both() -> (Audio, Workspace, Mix, Mix, TempDir) {
         .apply(Command::EditOutput(SUB, OutputEdit::Device(named("b"))));
     let workspace = sent_to(workspace, &[MAIN, SUB]);
     let mut audio = Audio::open(None);
-    audio.opener = Opener::with(Fake::default());
+    audio.opener = Opener::with(fake);
     let (a, mix_a) = Mixer::bench(2, 2, 8000, 16);
     let (b, mix_b) = Mixer::bench(2, 2, 8000, 16);
     audio.mixers.insert(Some("a".to_owned()), Ok(a));
@@ -138,23 +143,44 @@ fn a_device_that_reopens_leaves_the_sound_on_the_other_playing() {
 
 #[test]
 fn a_run_whose_only_device_reopens_keeps_the_sound_made_ready_for_its_next_go() {
-    let (mut audio, workspace, _mix_a, _mix_b, _directory) = on_both();
+    let gate = Gate::default();
+    let fake = Fake {
+        gate: gate.clone(),
+        ..Fake::default()
+    };
+    let (mut audio, workspace, _mix_a, _mix_b, _directory) = on_both_with(fake);
     let workspace = started(&mut audio, sent_to(workspace, &[MAIN]), 1).apply(Command::Tick(1.0));
     let workspace = readied(&mut audio, workspace);
     // The device opens again, which ends the only sound of the run, and the
-    // sound that starts in its place opens the file where the run is
+    // sound that starts in its place opens the file where the run is.  The
+    // open hangs, since one that failed at once could answer within the sync
+    // and let go of the sound of a device that has failed.
+    gate.close();
     audio.sync(workspace.apply(wider()), READY_AHEAD);
-    assert!(audio.preloader.ready(CueId(1)));
+    gate.holds(1);
+    let kept = audio.preloader.ready(CueId(1));
+    gate.release();
+    assert!(kept);
 }
 
 #[test]
 fn a_run_that_starts_with_no_device_open_keeps_the_sound_made_ready() {
-    let (mut audio, workspace, _mix_a, _mix_b, _directory) = on_both();
+    let gate = Gate::default();
+    let fake = Fake {
+        gate: gate.clone(),
+        ..Fake::default()
+    };
+    let (mut audio, workspace, _mix_a, _mix_b, _directory) = on_both_with(fake);
     let workspace = started(&mut audio, workspace, 2);
     let workspace = readied(&mut audio, workspace);
     // No device is open when GO fires the cue, so no sound starts yet, and
-    // the sound made ready waits for the device that comes to play it
+    // the sound made ready waits for the device that comes to play it.  The
+    // opens hang, so that none has answered.
+    gate.close();
     audio.mixers.clear();
     audio.sync(workspace.apply(GO), READY_AHEAD);
-    assert!(audio.preloader.ready(CueId(1)));
+    gate.holds(2);
+    let kept = audio.preloader.ready(CueId(1));
+    gate.release();
+    assert!(kept);
 }

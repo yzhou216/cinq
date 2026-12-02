@@ -25,6 +25,7 @@ fn stop_while_the_file_opens_starts_no_sound_once_it_has_opened() {
     let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
+    gate.holds(1);
     let stopped = audio.sync(workspace.apply(Command::Stop(CueId(1))), READY_AHEAD);
     gate.release();
     opens(&done, 1);
@@ -39,6 +40,7 @@ fn stop_while_the_second_device_opens_ends_the_first_and_never_joins_the_second(
     let (mut audio, workspace, mut mix_a, mut mix_b, _directory) = on_a_and_b(&gate, &done);
     gate.close();
     let workspace = (0..3).fold(workspace, |workspace, _| audio.sync(workspace, READY_AHEAD));
+    gate.holds(1);
     assert_eq!((sounds(&mut mix_a), sounds(&mut mix_b)), (1, 0));
     let stopped = audio.sync(workspace.apply(Command::Stop(CueId(1))), READY_AHEAD);
     gate.release();
@@ -55,9 +57,15 @@ fn panic_while_the_file_opens_starts_no_sound() {
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let began = Instant::now();
     let workspace = audio.sync(workspace, READY_AHEAD);
+    let first = began.elapsed();
+    gate.holds(1);
     let panicked = workspace.apply(Command::Panic).apply(Command::Tick(0.25));
+    let began = Instant::now();
     let panicked = audio.sync(panicked, READY_AHEAD);
-    assert!(began.elapsed() < Duration::from_secs(2), "a sync waited");
+    assert!(
+        first + began.elapsed() < Duration::from_secs(2),
+        "a sync waited"
+    );
     gate.release();
     opens(&done, 1);
     let (silent, _) = stayed_silent(&mut audio, panicked);
@@ -71,6 +79,7 @@ fn panic_while_the_second_device_opens_does_not_start_it() {
     let (mut audio, workspace, _mix_a, mut mix_b, _directory) = on_a_and_b(&gate, &done);
     gate.close();
     let workspace = (0..3).fold(workspace, |workspace, _| audio.sync(workspace, READY_AHEAD));
+    gate.holds(1);
     let panicked = workspace.apply(Command::Panic).apply(Command::Tick(0.25));
     let panicked = audio.sync(panicked, READY_AHEAD);
     gate.release();
@@ -90,6 +99,7 @@ fn panic_that_finishes_before_the_file_opens_starts_no_sound() {
     let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
+    gate.holds(1);
     let faded = workspace.apply(Command::Panic).apply(Command::Tick(1.5));
     let faded = audio.sync(faded, READY_AHEAD);
     assert!(faded.active_of(CueId(1)).is_none(), "the panic is over");

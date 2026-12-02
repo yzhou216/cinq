@@ -22,6 +22,7 @@ fn a_second_go_of_the_cue_while_the_file_opens_plays_one_sound() {
     let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
+    gate.holds(1);
     let again = workspace
         .apply(Command::Standby {
             list: 0,
@@ -54,6 +55,7 @@ fn a_second_go_after_the_first_run_began_to_sound_replaces_its_sound() {
     let again = audio.sync(again, READY_AHEAD);
     assert_eq!(cues(&audio), [0_u32; 0], "the old sound ends at once");
     assert_eq!(sounds(&mut mix), 0);
+    gate.holds(1);
     gate.release();
     until_playing(&mut audio, again, 1);
     assert_eq!(sounds(&mut mix), 1);
@@ -65,6 +67,7 @@ fn pause_while_the_file_opens_starts_the_sound_held_until_resumed() {
     let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
+    gate.holds(1);
     let workspace = audio.sync(workspace.apply(Command::Pause(true)), READY_AHEAD);
     gate.release();
     let workspace = until_playing(&mut audio, workspace, 1);
@@ -88,6 +91,7 @@ fn pause_while_the_second_device_opens_joins_it_held_until_resumed() {
     let (mut audio, workspace, mut mix_a, mut mix_b, _directory) = on_a_and_b(&gate, &done);
     gate.close();
     let workspace = (0..3).fold(workspace, |workspace, _| audio.sync(workspace, READY_AHEAD));
+    gate.holds(1);
     let workspace = audio.sync(workspace.apply(Command::Pause(true)), READY_AHEAD);
     gate.release();
     let workspace = until_playing(&mut audio, workspace, 2);

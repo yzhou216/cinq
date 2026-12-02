@@ -4,8 +4,17 @@
 
 use super::*;
 
-fn settled(network: &Network) {
-    pending_gone(&network.shared);
+/// Waits until the problems of the `named` destinations number `count`, and
+/// returns them, since a send that stops counting as pending says nothing
+/// of when its outcome shows, and fails the test where they never do
+fn problems_of<T: Copy>(
+    network: &Network,
+    named: &BTreeMap<String, T>,
+    count: usize,
+) -> Vec<(T, String)> {
+    waiting::until(&format!("{count} problems"), || {
+        Some(network.problems(named)).filter(|problems| problems.len() == count)
+    })
 }
 
 #[test]
@@ -17,9 +26,7 @@ fn failure_to_reach_a_destination_shows_until_a_message_gets_there() {
     let named = named(std::slice::from_ref(&destination));
     let network = Network::open();
     network.send(message(destination.clone(), 5));
-    settled(&network);
-    let problems = network.problems(&named);
-    assert_eq!(problems.len(), 1);
+    let problems = problems_of(&network, &named, 1);
     // Windows tries a closed port again before it refuses, for longer than
     // a message waits
     let words = if cfg!(windows) {
@@ -35,8 +42,7 @@ fn failure_to_reach_a_destination_shows_until_a_message_gets_there() {
     let listener = TcpListener::bind(address).unwrap();
     network.send(message(destination, 6));
     assert_eq!(frame(&listener), framed(&[6; 4]));
-    settled(&network);
-    assert!(network.problems(&named).is_empty());
+    problems_of(&network, &named, 0);
 }
 
 #[test]
@@ -57,9 +63,7 @@ fn message_that_waited_past_its_second_is_dropped_rather_than_sent_late() {
             .collect(),
         handed,
     );
-    settled(&network);
-    let problems = network.problems(&named(&destinations));
-    assert_eq!(problems.len(), 2);
+    let problems = problems_of(&network, &named(&destinations), 2);
     assert!(
         problems
             .iter()
@@ -87,9 +91,8 @@ fn warning_of_a_destination_that_no_cue_names_any_more_goes_away() {
     let destination = refusing();
     let network = Network::open();
     network.send(message(destination.clone(), 8));
-    settled(&network);
     let named = named(&[destination]);
-    assert_eq!(network.problems(&named).len(), 1);
+    problems_of(&network, &named, 1);
     assert!(network.problems(&BTreeMap::<String, ()>::new()).is_empty());
     assert!(network.problems(&named).is_empty());
 }
@@ -99,10 +102,8 @@ fn problem_comes_with_the_value_that_names_its_destination() {
     let destination = refusing();
     let network = Network::open();
     network.send(message(destination.clone(), 9));
-    settled(&network);
     let named = BTreeMap::from([(destination.to_string(), 4_u8)]);
-    let problems = network.problems(&named);
-    assert_eq!(problems.len(), 1);
+    let problems = problems_of(&network, &named, 1);
     assert_eq!(problems[0].0, 4);
 }
 
@@ -136,10 +137,9 @@ fn panicking_resolver(address: &str) -> std::io::Result<std::net::SocketAddr> {
     ipv4_address(address)
 }
 
-/// Waits until nothing is pending, or until the patience has run out, whichever
-/// comes first.  It does not fail the test when the patience runs out.
+/// Waits until nothing is pending, and fails the test if that never happens
 fn pending_gone(shared: &crate::back::network::Shared) {
-    waiting::within(PATIENCE, || {
+    waiting::until("nothing pending", || {
         (shared.pending.load(Ordering::Relaxed) == 0).then_some(())
     });
 }

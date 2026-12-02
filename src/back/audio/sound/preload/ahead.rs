@@ -8,7 +8,7 @@ use std::mem;
 
 use super::{Ask, Preloaded, Preloader, Spot, Wanted};
 #[cfg(test)]
-use crate::back::CueId;
+use crate::back::{CueId, audio::patch::Key};
 
 impl Preloader {
     /// Takes in the sounds that the thread has made since the last call,
@@ -35,6 +35,12 @@ impl Preloader {
     pub(in crate::back::audio) fn ready(&self, cue: CueId) -> bool {
         self.ready.keys().any(|(ready, _)| *ready == cue)
             && !self.asked.keys().any(|(asked, _)| *asked == cue)
+    }
+
+    /// Returns whether a sound is made ready for `cue` on `device`
+    #[cfg(test)]
+    pub(in crate::back::audio) fn ready_on(&self, cue: CueId, device: &Key) -> bool {
+        self.ready.contains_key(&(cue, device.clone()))
     }
 
     /// Returns whether what was made ready for `cue` is a failure

@@ -17,6 +17,7 @@ fn a_device_that_joins_a_paused_run_stays_where_the_others_are_paused() {
     let (mut audio, workspace, mut mix_a, mut mix_b, _directory) = gated(&gate);
     gate.close();
     let workspace = synced(&mut audio, workspace);
+    gate.holds(1);
     render(&mut mix_a, 400);
     let workspace = synced(&mut audio, workspace.apply(Command::Pause(true)));
     render(&mut mix_a, 400);
@@ -52,6 +53,7 @@ fn a_device_that_joins_after_a_pass_of_the_loop_lands_in_step() {
     hung(&mut audio, &workspace, &gate);
     gate.close();
     let workspace = synced(&mut audio, workspace);
+    gate.holds(1);
     assert_eq!(audio.voices[&CueId(1)].keys().len(), 1);
     // The run plays on through several passes of its loop
     let mut workspace = workspace;
@@ -85,6 +87,7 @@ fn a_device_that_joins_after_a_change_of_level_plays_at_the_new_level() {
     hung(&mut audio, &workspace, &gate);
     gate.close();
     let workspace = synced(&mut audio, workspace);
+    gate.holds(1);
     let workspace = synced(
         &mut audio,
         workspace.apply(Command::Edit(CueId(1), Edit::Level(-12.0))),

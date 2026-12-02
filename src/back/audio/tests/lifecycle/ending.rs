@@ -25,6 +25,7 @@ fn a_file_that_opens_after_its_cue_has_ended_starts_no_sound() {
     let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
+    gate.holds(1);
     let ended = audio.sync(workspace.apply(Command::Tick(20.0)), READY_AHEAD);
     assert!(
         ended.active_of(CueId(1)).is_none(),
@@ -58,12 +59,15 @@ fn the_show_closing_while_the_file_opens_starts_no_sound_and_the_next_show_plays
         &first,
     );
     audio.sync(first, READY_AHEAD);
+    // The hanging open must be the first show's, which a thread that is slow to
+    // start would hand to the second show's
+    gate.holds(1);
     audio.sync(Workspace::default(), READY_AHEAD);
     // The second show fires its cue, which has the same identity and run
     let second = until_playing(&mut audio, second, 1);
     assert_eq!(sounds(&mut mix), 1);
     gate.release();
-    opens(&done, 2);
+    opens(&done, opens_begun.load(Ordering::SeqCst));
     let (_, _) = stayed_silent(&mut audio, second);
     assert_eq!(
         sounds(&mut mix),
@@ -80,6 +84,7 @@ fn loops_after_hang(devamped: bool) -> bool {
     let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
     let (mut audio, _mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
+    gate.holds(1);
     let workspace = if devamped {
         workspace.apply(GO)
     } else {
