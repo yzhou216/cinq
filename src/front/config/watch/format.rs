@@ -20,10 +20,10 @@ use taplo::{
 };
 use toml::de::DeTable;
 
-use crate::front::config::{rewriting, write};
+use crate::front::config::{Rewriter, write};
 
-pub(super) fn reformat(file: &Path) {
-    let _rewriting = rewriting();
+pub(super) fn reformat(rewriter: &Rewriter, file: &Path) {
+    let _rewriting = rewriter.holding();
     if let Ok(text) = fs::read_to_string(file)
         && let Some(formatted) = formatted(&text)
         // Save that came in while formatting is newer than the text formatted

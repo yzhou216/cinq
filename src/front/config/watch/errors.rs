@@ -40,7 +40,9 @@ use crate::{
 use screen::{restored, screen, written};
 
 /// Configuration whose problems the alternate screen of standard error
-/// shows, while it does
+/// shows, while it does.  A static, since the process has one standard
+/// error, one terminal screen to switch back, and one panic hook that must
+/// reach it, none of which a value owned by a caller can reach.
 static SHOWN: Mutex<Option<Config>> = Mutex::new(None);
 
 /// Longest that a panic waits for the thread that draws the problems, which

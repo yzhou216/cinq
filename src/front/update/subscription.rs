@@ -124,9 +124,12 @@ impl App {
     /// Returns the watch over the file of the configuration, if it has one
     fn reconfigured(&self) -> Option<Subscription<Message>> {
         self.config.source.file().map(|file| {
-            Subscription::run_with(file.to_owned(), |file| {
-                config::watch(file.clone(), config::Errors::standard())
-            })
+            Subscription::run_with(
+                (file.to_owned(), self.rewriter.clone()),
+                |(file, rewriter)| {
+                    config::watch(file.clone(), rewriter.clone(), config::Errors::standard())
+                },
+            )
             .map(|config| Message::Report(Report::Reconfigured(Box::new(config))))
         })
     }

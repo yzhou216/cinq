@@ -38,7 +38,8 @@ pub struct Keymap {
 }
 
 /// Vi keymap, parsed once, since a default is built whenever the state of
-/// the interface is taken out of its place for an update
+/// the interface is taken out of its place for an update.  It never changes,
+/// so every default shares it.
 static VI: LazyLock<Keymap> = LazyLock::new(|| {
     let bindings = Action::VARIANTS.iter().map(|&action| {
         let keys = vi::keys(action).iter();

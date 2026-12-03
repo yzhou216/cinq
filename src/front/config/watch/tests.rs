@@ -21,7 +21,7 @@ use tempfile::TempDir;
 
 use super::{Errors, watch};
 use crate::{
-    front::config::{Config, Source},
+    front::config::{Config, Rewriter, Source},
     waiting,
 };
 
@@ -45,7 +45,7 @@ fn defaults(config: &Config) -> bool {
 fn watched(file: PathBuf, errors: Errors) -> mpsc::Receiver<Config> {
     let (sender, configs) = mpsc::channel();
     thread::spawn(move || {
-        executor::block_on(watch(file, errors).for_each(|config| {
+        executor::block_on(watch(file, Rewriter::default(), errors).for_each(|config| {
             let _ = sender.send(config);
             future::ready(())
         }));

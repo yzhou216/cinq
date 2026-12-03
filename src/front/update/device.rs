@@ -15,7 +15,7 @@ use iced::Task;
 use super::on_own_thread;
 use crate::{
     back::audio_devices,
-    front::{App, Message, Report, config},
+    front::{App, Message, Report},
 };
 
 /// Lists the audio devices on a thread of its own, since a sound server
@@ -53,8 +53,9 @@ impl App {
         let (devices, choice) = self.devices.chose();
         let keeping = self.config.source.file().map(|file| {
             let (file, device) = (file.to_owned(), device.clone());
+            let rewriter = self.rewriter.clone();
             on_own_thread(move || {
-                config::keep_latest_audio_device(&file, device.as_deref(), choice)
+                rewriter.keep_latest_audio_device(&file, device.as_deref(), choice)
             })
             .map(|kept| Message::Report(Report::AudioDeviceKept(kept)))
         });

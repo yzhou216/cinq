@@ -9,6 +9,7 @@ use std::{fs, io};
 use tempfile::TempDir;
 
 use super::{formatted, reformat};
+use crate::front::config::Rewriter;
 
 #[test]
 fn spaces_and_blank_lines_even_out_and_comments_line_up() {
@@ -47,13 +48,14 @@ fn line_endings_stay_and_what_is_not_toml_stays() {
 
 #[test]
 fn reformatting_writes_only_toml_that_formatting_changes() -> io::Result<()> {
+    let rewriter = Rewriter::default();
     let home = TempDir::new()?;
     let file = home.path().join("config.toml");
     fs::write(&file, "keymap=\"vi\"\n")?;
-    reformat(&file);
+    reformat(&rewriter, &file);
     assert_eq!(fs::read_to_string(&file)?, "keymap = \"vi\"\n");
     fs::write(&file, "keymap=\n")?;
-    reformat(&file);
+    reformat(&rewriter, &file);
     assert_eq!(fs::read_to_string(&file)?, "keymap=\n");
     Ok(())
 }
@@ -69,14 +71,16 @@ fn file_nested_beyond_what_toml_reads_stays_since_taplo_would_overflow_its_stack
 
 #[test]
 fn keeping_the_device_while_reformatting_loses_neither() -> io::Result<()> {
+    let rewriter = Rewriter::default();
     let home = TempDir::new()?;
     let file = home.path().join("config.toml");
     fs::write(&file, "keymap=\"vi\"\nosc_listen=\"127.0.0.1:53000\"\n")?;
     std::thread::scope(|scope| {
-        scope.spawn(|| (0..30).for_each(|_| reformat(&file)));
+        scope.spawn(|| (0..30).for_each(|_| reformat(&rewriter, &file)));
         scope.spawn(|| {
             (1..=30).for_each(|choice| {
-                crate::front::config::keep_latest_audio_device(&file, Some("alsa:default"), choice)
+                rewriter
+                    .keep_latest_audio_device(&file, Some("alsa:default"), choice)
                     .expect("the device is kept");
             });
         });
@@ -91,12 +95,13 @@ fn keeping_the_device_while_reformatting_loses_neither() -> io::Result<()> {
 #[cfg(unix)]
 #[test]
 fn read_only_file_stays_unformatted() -> io::Result<()> {
+    let rewriter = Rewriter::default();
     use std::os::unix::fs::PermissionsExt;
     let home = TempDir::new()?;
     let file = home.path().join("config.toml");
     fs::write(&file, "keymap=\"vi\"\n")?;
     fs::set_permissions(&file, fs::Permissions::from_mode(0o444))?;
-    reformat(&file);
+    reformat(&rewriter, &file);
     // Root writes anywhere, so that the text may change
     if fs::OpenOptions::new().write(true).open(&file).is_err() {
         assert_eq!(fs::read_to_string(&file)?, "keymap=\"vi\"\n");

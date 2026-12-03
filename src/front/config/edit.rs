@@ -6,7 +6,6 @@
 //! only the line of their setting, so that the rest of the text stays as
 //! the operator wrote it, comments and all
 
-mod latest;
 #[cfg(test)]
 mod tests;
 
@@ -14,17 +13,15 @@ use std::{fs, io, ops::Range, path::Path};
 
 use toml::{Value, de::DeTable};
 
-use super::{MADE, make, rewriting, write};
-pub use latest::keep_latest_audio_device;
+use super::{MADE, make, write};
 
 const AUDIO_DEVICE: &str = "audio_device";
 
 /// Keeps the audio device whose ID is `device` in `file`, making the file
 /// when it is not there yet, or takes the setting out for the default
-/// device
-fn keep_audio_device(file: &Path, device: Option<&str>) -> Result<(), String> {
+/// device.  The caller holds the lock of its [`Rewriter`](super::Rewriter).
+pub(super) fn keep_audio_device(file: &Path, device: Option<&str>) -> Result<(), String> {
     let cannot = |why: String| format!("config.toml cannot keep the audio device: {why}");
-    let _rewriting = rewriting();
     make(file).map_err(|error| cannot(error.to_string()))?;
     // A link to a file that is not there yet leaves make nothing to create,
     // and the write makes the file that the link names

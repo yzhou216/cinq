@@ -8,7 +8,7 @@ use std::{fs, io};
 
 use tempfile::TempDir;
 
-use super::{keep_audio_device, keep_latest_audio_device, with_audio_device};
+use super::{super::Rewriter, keep_audio_device, with_audio_device};
 
 const MADE: &str = "# Settings of cinq\n";
 
@@ -163,16 +163,26 @@ fn read_only_file_stays_in_a_directory_that_takes_the_new_one() -> io::Result<()
 
 #[test]
 fn the_latest_choice_of_a_device_wins_whichever_write_comes_last() -> io::Result<()> {
+    let rewriter = Rewriter::default();
     let home = TempDir::new()?;
     let file = home.path().join("config.toml");
     // The thread of the second choice reaches the file before the first's
-    assert_eq!(keep_latest_audio_device(&file, Some("alsa:b"), 2), Ok(()));
-    assert_eq!(keep_latest_audio_device(&file, Some("alsa:a"), 1), Ok(()));
+    assert_eq!(
+        rewriter.keep_latest_audio_device(&file, Some("alsa:b"), 2),
+        Ok(())
+    );
+    assert_eq!(
+        rewriter.keep_latest_audio_device(&file, Some("alsa:a"), 1),
+        Ok(())
+    );
     assert!(fs::read_to_string(&file)?.ends_with("audio_device = \"alsa:b\"\n"));
     // The default device is a choice as well, and a later one still applies
-    assert_eq!(keep_latest_audio_device(&file, None, 3), Ok(()));
+    assert_eq!(rewriter.keep_latest_audio_device(&file, None, 3), Ok(()));
     assert!(!fs::read_to_string(&file)?.contains("audio_device"));
-    assert_eq!(keep_latest_audio_device(&file, Some("alsa:c"), 4), Ok(()));
+    assert_eq!(
+        rewriter.keep_latest_audio_device(&file, Some("alsa:c"), 4),
+        Ok(())
+    );
     assert!(fs::read_to_string(&file)?.ends_with("audio_device = \"alsa:c\"\n"));
     Ok(())
 }

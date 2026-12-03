@@ -29,6 +29,7 @@
 mod edit;
 mod parse;
 mod problem;
+mod rewriter;
 mod watch;
 
 use std::{
@@ -36,14 +37,13 @@ use std::{
     io::{self, Write},
     net::SocketAddr,
     path::{self, Path, PathBuf},
-    sync::{Mutex, MutexGuard},
 };
 
 use super::keymap::Keymap;
-use crate::{back::READY_AHEAD, front::files::read, lock::lock};
-pub use edit::keep_latest_audio_device;
+use crate::{back::READY_AHEAD, front::files::read};
 pub(super) use parse::parse;
 pub use problem::Problem;
+pub use rewriter::Rewriter;
 pub use watch::{Errors, guard, restore, watch};
 
 #[derive(Debug, Clone, Default)]
@@ -125,14 +125,6 @@ pub fn file(directory: Option<&Path>) -> Option<PathBuf> {
         .map(|directory| path::absolute(directory).unwrap_or_else(|_| directory.to_owned()))
         .or_else(|| dirs::config_dir().map(|directory| directory.join("cinq")))
         .map(|directory| directory.join("config.toml"))
-}
-
-/// Held while a thread reads config.toml to change it and writes it back, so
-/// that two threads cannot each write over what the other changed
-static REWRITING: Mutex<()> = Mutex::new(());
-
-fn rewriting() -> MutexGuard<'static, ()> {
-    lock(&REWRITING)
 }
 
 /// Writes config.toml through `atomic::write`, which replaces a file that

@@ -10,7 +10,7 @@ use std::time::Instant;
 use iced::window;
 
 use super::{
-    config::Config,
+    config::{Config, Rewriter},
     update::{Clipboard, History, Measures, Reader, Show, Stage},
 };
 use crate::back::{CueId, CueList, Kind, Workspace};
@@ -60,6 +60,8 @@ pub(super) struct App {
     /// Time of the last clock tick, or `None` while the clock is stopped
     pub(super) last_tick: Option<Instant>,
     pub(super) config: Config,
+    /// Order of the writes that threads make to the configuration file
+    pub(super) rewriter: Rewriter,
     /// What the operator has typed that no action has used yet, and the
     /// modes that take the keys
     pub(super) typing: Typing,

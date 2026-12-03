@@ -10,7 +10,7 @@ mod bind;
 mod line;
 mod settings;
 
-use std::{net::SocketAddr, ops::Range, sync::LazyLock};
+use std::{net::SocketAddr, ops::Range};
 
 use itertools::Itertools;
 use toml::{
@@ -42,7 +42,8 @@ pub(in crate::front) fn parse(text: &str) -> (Keymap, Sound, Option<SocketAddr>,
         }
     };
     let unknown = unknown_settings(&table);
-    let (keymaps, malformed) = keymaps_table(&table);
+    let none = DeTable::new();
+    let (keymaps, malformed) = keymaps_table(&table, &none);
     let shadowed = shadowed_keymaps(keymaps);
     let (name, named_at, unnamed) = keymap_name(&table);
     let (chosen, built) =
@@ -86,14 +87,16 @@ fn unknown_settings(table: &DeTable) -> Vec<Problem> {
         .collect()
 }
 
-/// Returns the `[keymaps]` table, or an empty one where there is none, with
-/// the problem of one that is not a table
-fn keymaps_table<'a>(table: &'a DeTable<'a>) -> (&'a DeTable<'a>, Vec<Problem>) {
-    static NONE: LazyLock<DeTable<'static>> = LazyLock::new(DeTable::new);
+/// Returns the `[keymaps]` table, or `none` where there is none, with the
+/// problem of one that is not a table
+fn keymaps_table<'a>(
+    table: &'a DeTable<'a>,
+    none: &'a DeTable<'a>,
+) -> (&'a DeTable<'a>, Vec<Problem>) {
     match table.get("keymaps").map(spanned) {
         Some((DeValue::Table(keymaps), _)) => (keymaps, Vec::new()),
-        Some((_, span)) => (&NONE, vec![Problem::at(span, "keymaps should be a table")]),
-        None => (&NONE, Vec::new()),
+        Some((_, span)) => (none, vec![Problem::at(span, "keymaps should be a table")]),
+        None => (none, Vec::new()),
     }
 }
 
