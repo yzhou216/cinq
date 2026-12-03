@@ -30,8 +30,6 @@ mod workspace;
 
 use std::time::Duration;
 
-#[cfg(test)]
-use cue::Loop;
 use cue::{Clip, Pass, Shown};
 
 pub use audio::{Audio, Fault, READY_AHEAD, SOUND_FILES, devices as audio_devices};

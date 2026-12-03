@@ -69,7 +69,7 @@ impl<'a> Reach<'a> {
         groups
             .chain(start, &|id| self.cue(id))
             .into_iter()
-            .filter(|(cue, _)| Workspace::problem_among(groups, cue, |id| self.cue(id)).is_none())
+            .filter(|(cue, _)| groups.problem(cue, |id| self.cue(id)).is_none())
             .collect()
     }
 

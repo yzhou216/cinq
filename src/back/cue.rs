@@ -5,7 +5,7 @@
 //! Cue data model, with the cue lists that hold cues
 
 mod behavior;
-mod clip;
+pub(in crate::back) mod clip;
 mod edit;
 mod ids;
 mod kind;
@@ -23,8 +23,6 @@ use bon::Builder;
 
 use super::{InstrumentId, output::Sends};
 
-#[cfg(test)]
-pub(super) use clip::Loop;
 pub(super) use clip::{Clip, Pass, Shown};
 pub use edit::Edit;
 pub use ids::IdMap;

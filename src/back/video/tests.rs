@@ -29,7 +29,9 @@ use super::{
 };
 use crate::{
     back::{
-        Clip, Cue, CueId, Kind, Load, Loop, Picture, Video, Workspace, load_files,
+        Clip, Cue, CueId, Kind, Load, Picture, Video, Workspace,
+        cue::clip::Loop,
+        load_files,
         workspace::tests::{GO, fresh},
     },
     waiting,

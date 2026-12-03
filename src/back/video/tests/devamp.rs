@@ -12,7 +12,8 @@ use super::{
     showing_cues,
 };
 use crate::back::{
-    Clip, Command, Cue, CueId, Kind, Loop, Shown, Video,
+    Clip, Command, Cue, CueId, Kind, Shown, Video,
+    cue::clip::Loop,
     video::{Showing, player::Player},
     workspace::tests::{GO, devamp_cue},
 };

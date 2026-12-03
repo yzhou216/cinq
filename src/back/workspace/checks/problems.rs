@@ -25,27 +25,12 @@ impl Workspace {
     /// and the group that holds `cue`, without a scan of every cue, which a
     /// view of a long list needs for each of its cues.
     pub fn problem_in<'a>(&self, groups: &Groups, cue: &'a Cue) -> Option<Problem<'a>> {
-        cue.problem_with(
-            |id| {
-                groups
-                    .position(id)
-                    .and_then(|row| groups.list().cues.get(row))
-                    .or_else(|| self.cue(id))
-            },
-            |target| groups.holds(target.id, cue.id),
-        )
-    }
-
-    /// Returns why `cue` cannot play, as `problem` tells, where `groups` are
-    /// those of the list that holds `cue` and `find` looks up the cue that
-    /// an identity names, so that a search that asks for many cues pays for
-    /// neither a scan of the cues nor a walk of the list for each
-    pub(in crate::back::workspace) fn problem_among<'a, 't>(
-        groups: &Groups,
-        cue: &'a Cue,
-        find: impl Fn(CueId) -> Option<&'t Cue>,
-    ) -> Option<Problem<'a>> {
-        cue.problem_with(find, |target| groups.holds(target.id, cue.id))
+        groups.problem(cue, |id| {
+            groups
+                .position(id)
+                .and_then(|row| groups.list().cues.get(row))
+                .or_else(|| self.cue(id))
+        })
     }
 
     /// Returns the cues that cannot play, each with why, as `problem` tells,

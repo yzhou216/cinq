@@ -6,7 +6,7 @@
 //! action takes
 
 use super::Groups;
-use crate::back::{Cue, CueId, Kind, cue::seconds::sum};
+use crate::back::{Advance, Cue, CueId, Kind, Problem, cue::seconds::sum};
 
 impl<'a> Groups<'a> {
     /// Returns the cues one GO on `start` fires, each paired with its delay
@@ -27,13 +27,28 @@ impl<'a> Groups<'a> {
         let inside = self.depths.get(from).is_some_and(|&depth| depth > 0);
         std::iter::successors(Some((from, 0.0_f32)), |&(index, delay)| {
             let cue = self.list.cues.get(index)?;
-            cue.next_delay_in(self, find)
+            self.delay_after(cue, find)
                 .filter(|_| !inside)
                 .map(|gap| (self.extent(index).end, sum(delay, gap)))
         })
         .take_while(|&(index, _)| index < self.list.cues.len())
         .flat_map(|(index, delay)| self.fired_with(index, delay))
         .collect()
+    }
+
+    /// Returns the delay between a cue firing and it firing the next cue of
+    /// the list, or `None` when the next cue waits for GO
+    pub(in crate::back::cue) fn delay_after<'t>(
+        &self,
+        cue: &Cue,
+        find: &dyn Fn(CueId) -> Option<&'t Cue>,
+    ) -> Option<f32> {
+        match cue.advance {
+            Advance::Manual => None,
+            Advance::Continue => Some(sum(cue.pre_wait.value(), cue.post_wait.value())),
+            Advance::Follow if self.endless(cue) => None,
+            Advance::Follow => Some(sum(cue.pre_wait.value(), self.action_of(cue, find))),
+        }
     }
 
     /// Returns the cue at `index` with the cues that it holds, each with its
@@ -69,12 +84,22 @@ impl<'a> Groups<'a> {
             .fold(0.0, f32::max)
     }
 
-    /// Returns whether GO fires a cue to play, which it does not for a cue
-    /// with a problem, as [`Cue::problem_with`] tells, such as a missing
-    /// file or a target that the cue cannot take or that is gone
-    fn plays<'t>(&self, cue: &Cue, find: &dyn Fn(CueId) -> Option<&'t Cue>) -> bool {
+    /// Returns why a cue of the list cannot play, as [`Cue::problem_with`]
+    /// tells, with the group that holds a start cue's target told by the
+    /// list.  GO fires no cue that has a problem, such as a missing file or
+    /// a target that the cue cannot take or that is gone.
+    pub fn problem<'c, 't>(
+        &self,
+        cue: &'c Cue,
+        find: impl Fn(CueId) -> Option<&'t Cue>,
+    ) -> Option<Problem<'c>> {
         cue.problem_with(find, |target| self.holds(target.id, cue.id))
-            .is_none()
+    }
+
+    /// Returns whether GO fires a cue to play, which it does not for a cue
+    /// with a problem
+    fn plays<'t>(&self, cue: &Cue, find: &dyn Fn(CueId) -> Option<&'t Cue>) -> bool {
+        self.problem(cue, find).is_none()
     }
 
     /// Returns whether the action of a cue has no end, as that of a group
