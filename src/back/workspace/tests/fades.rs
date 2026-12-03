@@ -110,3 +110,33 @@ fn redo_of_a_clamped_level_edit_and_of_one_that_left_a_run_goes_as_the_edit_did(
     let redone = left.apply(Command::Undo).apply(Command::Redo);
     assert_eq!(level(&redone, 1), Some(-15.0));
 }
+
+#[test]
+fn undo_of_a_level_edit_leaves_out_nothing_for_a_run_that_fired_after_it() {
+    let raised = workspace(vec![audio(1), toward(2, 6.0, 1.0), start_cue(3, 1)])
+        .apply(GO)
+        .apply(GO)
+        .apply(Command::Tick(2.0));
+    assert_eq!(level(&raised, 1), Some(6.0));
+    let loudest = raised.apply(edit(1, Edit::Level(LOUDEST)));
+    assert_eq!(level(&loudest, 1), Some(LOUDEST));
+    let again = loudest.apply(GO).apply(Command::Tick(0.0));
+    assert_eq!(level(&again, 1), Some(LOUDEST));
+    assert_eq!(level(&again.apply(Command::Undo), 1), Some(0.0));
+}
+
+#[test]
+fn undo_of_level_edits_joined_across_a_new_run_leaves_out_nothing_for_it() {
+    let loudest = workspace(vec![audio(1), toward(2, 6.0, 1.0), start_cue(3, 1)])
+        .apply(GO)
+        .apply(GO)
+        .apply(Command::Tick(2.0))
+        .apply(edit(1, Edit::Level(LOUDEST)))
+        .apply(GO)
+        .apply(Command::Tick(0.0));
+    let lowered = loudest.apply(edit(1, Edit::Level(6.0)));
+    assert_eq!(level(&lowered, 1), Some(6.0));
+    let undone = lowered.apply(Command::Undo);
+    assert_eq!(level(&undone, 1), Some(0.0));
+    assert_eq!(level(&undone.apply(Command::Redo), 1), Some(6.0));
+}

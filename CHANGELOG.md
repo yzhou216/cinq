@@ -435,6 +435,11 @@ Major changes and improvements in each release of cinq, newest first.
   pick to `g p` made the bar say `gp: pick` over a menu that reads no sequence,
   and one that bound Panic to `W` made it say `W: Panic` over a field that types
   the letter.
+- Undo and redo of a level edit leave out the part of the change that the run
+  did not follow only for that run.  A cue that fires again after the edit
+  moves by the whole change.  Before, undo left such a cue off by the dB that
+  the earlier run had held back, so that a cue at +12 dB that fired again went
+  to +6 dB and not to 0 dB when an edit from 0 dB to +12 dB was undone.
 
 ## v0.1.8
 

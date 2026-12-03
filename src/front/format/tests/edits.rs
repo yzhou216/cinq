@@ -15,7 +15,7 @@ fn edited(redo: Edit) -> String {
             cue: CueId(1),
             undo,
             redo,
-            held: 0.0,
+            held: None,
         },
     )
 }

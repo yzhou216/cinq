@@ -7,7 +7,7 @@
 
 mod moves;
 
-use super::Change;
+use super::{Change, Held};
 use crate::back::CueId;
 
 impl Change {
@@ -70,7 +70,7 @@ impl Change {
                 cue,
                 undo,
                 redo,
-                held: held + more,
+                held: Held::joined(held, more),
             },
             (
                 Self::Outputs { before, .. },

@@ -5,7 +5,7 @@
 //! Undo and redo on a workspace, which take changes back and make them
 //! again without recording them as new changes
 
-use super::{Change, Entry, Placed, Standby, Turn};
+use super::{Change, Entry, Held, Placed, Standby, Turn};
 use crate::back::workspace::Workspace;
 
 impl Workspace {
@@ -114,7 +114,7 @@ impl Workspace {
             Change::Regrouped { list, after, .. } => self.with_arrangement(list, &after),
             Change::Edited {
                 cue, redo, held, ..
-            } => self.changed_by(cue, redo, -held),
+            } => self.changed_by(cue, redo, held.map(Held::redone)),
             Change::Standby(standby) => self.with_standby_moved(standby),
             Change::Restored { after, .. } => self.with_kept(after),
             Change::Outputs { after, .. } => self.with_outputs(after),

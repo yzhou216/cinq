@@ -20,7 +20,7 @@ mod change;
 mod joining;
 mod undo;
 
-pub use change::{Change, Kept, Placed, Standby, Turn};
+pub use change::{Change, Held, Kept, Placed, Standby, Turn};
 
 #[derive(Debug, Clone, Default)]
 pub(super) struct History {
