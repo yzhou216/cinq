@@ -40,7 +40,11 @@ use std::{
 };
 
 use super::keymap::Keymap;
-use crate::{back::READY_AHEAD, front::files::read};
+use crate::{
+    atomic::{self, Durability},
+    back::READY_AHEAD,
+    front::files::read,
+};
 pub(super) use parse::parse;
 pub use problem::Problem;
 pub use rewriter::Rewriter;
@@ -135,7 +139,7 @@ fn write(file: &Path, text: &str) -> io::Result<()> {
     if fs::metadata(file).is_ok_and(|metadata| metadata.permissions().readonly()) {
         File::options().write(true).open(file)?;
     }
-    crate::atomic::write(file, text, false)
+    atomic::write(file, text, Durability::Cached)
 }
 
 const MADE: &str = "# Settings of cinq, which the manual page cinq(5) describes\n";

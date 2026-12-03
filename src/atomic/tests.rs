@@ -14,7 +14,7 @@ use std::{
 
 use tempfile::TempDir;
 
-use super::{write, write_ordered, write_ordered_after};
+use super::{Durability::Cached, renamed_in_order, staged, write, write_ordered};
 
 #[cfg(unix)]
 #[test]
@@ -41,7 +41,7 @@ fn reader_sees_the_old_text_or_the_new_never_a_part() -> io::Result<()> {
         });
         (0..50).for_each(|round| {
             let text = if round % 2 == 0 { &new } else { &old };
-            write(&file, text, false).expect("the file can be written");
+            write(&file, text, Cached).expect("the file can be written");
         });
         done.store(true, Ordering::Relaxed);
         assert!(reader.join().expect("the reader ends") > 0);
@@ -60,7 +60,7 @@ fn concurrent_writes_end_with_one_whole_file() -> io::Result<()> {
     thread::scope(|scope| {
         texts.iter().for_each(|text| {
             scope.spawn(|| {
-                (0..20).for_each(|_| write(&file, text, false).expect("the file can be written"));
+                (0..20).for_each(|_| write(&file, text, Cached).expect("the file can be written"));
             });
         });
     });
@@ -82,7 +82,7 @@ fn failed_write_leaves_the_old_file() -> io::Result<()> {
     let file = home.path().join("config.toml");
     fs::write(&file, "old")?;
     fs::set_permissions(home.path(), fs::Permissions::from_mode(0o500))?;
-    let refused = write(&file, "new", false);
+    let refused = write(&file, "new", Cached);
     fs::set_permissions(home.path(), fs::Permissions::from_mode(0o700))?;
     // Root writes anywhere, so that nothing is refused
     if refused.is_err() {
@@ -99,14 +99,15 @@ fn older_write_that_finishes_last_leaves_the_newer_text() -> io::Result<()> {
     let (reached, reach) = mpsc::channel();
     thread::scope(|scope| {
         let file_ref = &file;
+        // Held after the text is ready, where a slow disk would hold it
         let older = scope.spawn(move || {
-            write_ordered_after(file_ref, "one", false, 1, || {
-                reached.send(()).expect("the test waits");
-                release.recv().expect("the test releases");
-            })
+            let (temporary, named) = staged(file_ref, "one", Cached)?;
+            reached.send(()).expect("the test waits");
+            release.recv().expect("the test releases");
+            renamed_in_order(temporary, &named, 1)
         });
         reach.recv().expect("the older write is ready");
-        write_ordered(&file, "two", false, 2).expect("the newer write succeeds");
+        write_ordered(&file, "two", Cached, 2).expect("the newer write succeeds");
         held.send(()).expect("the older write waits");
         older
             .join()
@@ -127,7 +128,7 @@ fn ordered_write_into_a_directory_that_is_gone_fails_and_creates_nothing() -> io
     let home = TempDir::new()?;
     // As a show on a drive that was taken out
     let gone = home.path().join("drive");
-    let refused = write_ordered(&gone.join("show.cinq.toml"), "text", false, 1);
+    let refused = write_ordered(&gone.join("show.cinq.toml"), "text", Cached, 1);
     assert!(refused.is_err());
     assert!(!gone.exists());
     Ok(())
@@ -137,7 +138,7 @@ fn ordered_write_into_a_directory_that_is_gone_fails_and_creates_nothing() -> io
 fn write_to_a_bare_relative_name_lands_in_the_current_directory() -> io::Result<()> {
     let name = format!("r28-probe-{}.cinq.toml", std::process::id());
     let file = Path::new(&name);
-    write(file, "text", false)?;
+    write(file, "text", Cached)?;
     let text = fs::read_to_string(file);
     fs::remove_file(file)?;
     assert_eq!(text?, "text");
@@ -148,7 +149,7 @@ fn write_to_a_bare_relative_name_lands_in_the_current_directory() -> io::Result<
 fn write_creates_the_directory_that_is_not_there() -> io::Result<()> {
     let home = TempDir::new()?;
     let file = home.path().join("a").join("b").join("config.toml");
-    write(&file, "text", false)?;
+    write(&file, "text", Cached)?;
     assert_eq!(fs::read_to_string(&file)?, "text");
     Ok(())
 }

@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use std::{
-    collections::BTreeSet,
     fs,
     path::PathBuf,
-    sync::{Mutex, mpsc},
+    sync::mpsc,
     time::{Duration, Instant},
 };
 
@@ -17,6 +16,7 @@ use crate::{
     back::{
         Workspace,
         audio::tests::silence,
+        bounded::Claims,
         load::{
             Watch, watch,
             watch::{following, looked},
@@ -137,7 +137,7 @@ fn pipe_among_the_files_does_not_hold_back_the_others() {
 
 #[test]
 fn file_that_never_answers_is_skipped_while_the_others_are_looked_at() {
-    static BUSY: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+    static BUSY: Claims<PathBuf> = Claims::new();
     let directory = directory();
     let files = watched(&read(&directory, &["good.wav", "fake.wav"]));
     let (_held, blocked) = mpsc::channel::<()>();
@@ -152,4 +152,23 @@ fn file_that_never_answers_is_skipped_while_the_others_are_looked_at() {
     assert!(!first && !again && other);
     // One short wait in all, and none for the file that still holds its helper
     assert!(started.elapsed() < Duration::from_secs(5));
+}
+
+#[test]
+fn dropped_watch_ends_its_thread_without_waiting_out_the_interval() {
+    /// Tells when the thread lets go of it, which is when the thread ends
+    struct Ends(mpsc::Sender<()>);
+    impl Drop for Ends {
+        fn drop(&mut self) {
+            let _ = self.0.send(());
+        }
+    }
+    let (ended, ends) = mpsc::channel();
+    let thread_owns = Ends(ended);
+    let woken = following(Vec::new(), Duration::from_secs(3600), move |_| {
+        let _ = &thread_owns;
+        false
+    });
+    drop(woken);
+    assert!(ends.recv_timeout(waiting::LIMIT).is_ok());
 }

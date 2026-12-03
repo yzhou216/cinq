@@ -70,9 +70,9 @@ fn show_read_back_holds_what_was_written_along_with_its_kept_changes() {
     let directory = temporary();
     let file = directory.path().join("storm.cinq.toml");
     let unsaved_directory = directory.path().join("unsaved");
-    write(&file, SHOW, true).expect("the show can be written");
+    write(&file, SHOW, Synced).expect("the show can be written");
     let kept = SHOW.replace("Note", "Kept");
-    write(&kept_file(&unsaved_directory, Some(&file)), &kept, false).expect("changes can be kept");
+    write(&kept_file(&unsaved_directory, Some(&file)), &kept, Cached).expect("changes can be kept");
     let keeper = Keeper::new(Some(unsaved_directory));
     let read = Read::new(Some(file), keeper.reader().as_ref());
     assert_eq!(read.text, Ok(Some(SHOW.to_owned())));

@@ -13,16 +13,16 @@ fn kept_file_that_a_crash_left_after_a_save_does_not_undo_a_later_edit_of_the_fi
     let directory = temporary();
     let file = directory.path().join("storm.cinq.toml");
     let unsaved = directory.path().join("unsaved");
-    write(&file, SHOW, true).expect("the show can be written");
+    write(&file, SHOW, Synced).expect("the show can be written");
     // The save wrote the file, and the crash came before its kept file went
-    write(&kept_file(&unsaved, Some(&file)), SHOW, false).expect("the kept file can be written");
+    write(&kept_file(&unsaved, Some(&file)), SHOW, Cached).expect("the kept file can be written");
     let mut keeper = Keeper::new(Some(unsaved));
     let app = App::default().opened(Read::new(Some(file.clone()), keeper.reader().as_ref()));
     assert!(!app.show.unsaved());
     kept_by(&mut keeper, &app);
     keeper.settled();
     // Another program edits the show while cinq is closed
-    write(&file, &SHOW.replace("Note", "Other"), true).expect("the show can be written");
+    write(&file, &SHOW.replace("Note", "Other"), Synced).expect("the show can be written");
     let again = App::default().opened(Read::new(Some(file), keeper.reader().as_ref()));
     assert_eq!(cue_name(&again), Some("Other"));
     assert!(!again.show.unsaved());
@@ -73,10 +73,10 @@ fn kept_file_that_differs_from_the_saved_show_stays_when_the_show_opens() {
     let directory = temporary();
     let file = directory.path().join("storm.cinq.toml");
     let unsaved = directory.path().join("unsaved");
-    write(&file, SHOW, true).expect("the show can be written");
+    write(&file, SHOW, Synced).expect("the show can be written");
     let kept = kept_file(&unsaved, Some(&file));
     let changed = SHOW.replace("Note", "Mine");
-    write(&kept, &changed, false).expect("the kept file can be written");
+    write(&kept, &changed, Cached).expect("the kept file can be written");
     let keeper = Keeper::new(Some(unsaved));
     let app = App::default().opened(Read::new(Some(file), keeper.reader().as_ref()));
     assert!(app.show.unsaved());

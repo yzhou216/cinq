@@ -10,7 +10,7 @@ fn on_disk() -> (TempDir, PathBuf, PathBuf, Keeper) {
     let directory = temporary();
     let file = directory.path().join("storm.cinq.toml");
     let unsaved_directory = directory.path().join("unsaved");
-    write(&file, SHOW, true).expect("the show can be written");
+    write(&file, SHOW, Synced).expect("the show can be written");
     let kept = kept_file(&unsaved_directory, Some(&file));
     (directory, file, kept, Keeper::new(Some(unsaved_directory)))
 }

@@ -12,7 +12,7 @@ fn refused_save_tells_its_kind_without_paths_or_error_numbers() {
     fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o500))
         .expect("the directory can be made read only");
     let file = directory.path().join("storm.cinq.toml");
-    let refused = write(&file, "text", false);
+    let refused = write(&file, "text", Cached);
     // Restored first, so that the directory can go
     fs::set_permissions(directory.path(), fs::Permissions::from_mode(0o700))
         .expect("the directory can be restored");
@@ -61,7 +61,7 @@ fn saving_keeps_the_permissions_of_the_show_and_the_link_to_it() {
         .expect("the permissions can be set");
     let link = directory.path().join("link.cinq.toml");
     symlink(&show, &link).expect("the link can be made");
-    write(&link, "changed", true).expect("the show can be saved");
+    write(&link, "changed", Synced).expect("the show can be saved");
     assert_eq!(fs::read_to_string(&show).ok().as_deref(), Some("changed"));
     assert!(fs::symlink_metadata(&link).is_ok_and(|metadata| metadata.file_type().is_symlink()));
     let mode = fs::metadata(&show).map(|metadata| metadata.permissions().mode() & 0o777);
@@ -79,7 +79,7 @@ fn saving_through_a_link_to_a_file_that_is_not_there_creates_that_file() {
     let link = directory.path().join("link.cinq.toml");
     symlink("storm.cinq.toml", &middle).expect("the link can be made");
     symlink("middle.cinq.toml", &link).expect("the link can be made");
-    write(&link, "changed", true).expect("the show can be saved");
+    write(&link, "changed", Synced).expect("the show can be saved");
     assert_eq!(fs::read_to_string(&show).ok().as_deref(), Some("changed"));
     assert!(fs::symlink_metadata(&link).is_ok_and(|metadata| metadata.file_type().is_symlink()));
 }

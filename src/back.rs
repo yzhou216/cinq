@@ -14,6 +14,7 @@
 //! commands, and read the files that cues name.
 
 mod audio;
+mod bounded;
 mod cue;
 mod edit;
 mod failure;

@@ -14,55 +14,86 @@ use std::{
     io::{self, Write},
     iter,
     path::{Path, PathBuf},
-    sync::{Mutex, PoisonError},
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
 };
+
+use crate::lock::lock;
+
+/// Whether a write waits for the text to reach the disk
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Durability {
+    /// Leaves the text to the cache of the system
+    Cached,
+    /// Waits for the disk, as saving a show does, so that the text outlasts
+    /// a power cut
+    Synced,
+}
 
 /// Writes `text` to a file next to `file`, which then takes its place, so
 /// that a failure halfway leaves the file as it was.  The file keeps its
 /// permissions, and a link to it stays a link, since the text goes to the
 /// file that the link names.  The directory of the file is created when it
 /// is not there.  A new file gets the permissions of any file that the
-/// program creates.  Waiting for the disk, as saving a show does, makes the
-/// text outlast a power cut as well.
-pub fn write(file: &Path, text: &str, wait_for_disk: bool) -> io::Result<()> {
+/// program creates.
+pub fn write(file: &Path, text: &str, durability: Durability) -> io::Result<()> {
     target(file).parent().map_or(Ok(()), fs::create_dir_all)?;
-    let (temporary, file) = staged(file, text, wait_for_disk)?;
+    let (temporary, file) = staged(file, text, durability)?;
     temporary.persist(file).map(drop).map_err(io::Error::from)
 }
 
-/// Serial of the newest write that took the place of each file
-static RENAMED: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
+/// Serial of the newest save to begin, which orders saves that end in
+/// another order than they began
+///
+/// A static, since the process has one file system and its saves are
+/// ordered among all shows, [`RENAMED`] with them.
+static BEGUN: AtomicU64 = AtomicU64::new(0);
 
-/// Writes as `write` does for the save with `serial`, where a larger serial
-/// is a newer save.  A write that is slow to reach the disk can be overtaken
-/// by a newer one, and its rename must not follow the newer rename, which
-/// would bring the older text back.  A write that finds a newer one in place
-/// leaves its file alone and returns without an error, since the file
-/// already holds newer text.  A directory that is gone is an error and stays
-/// gone, since a show whose drive was taken out must not be written to the
-/// disk of the system as saved.
-pub fn write_ordered(file: &Path, text: &str, wait_for_disk: bool, serial: u64) -> io::Result<()> {
-    write_ordered_after(file, text, wait_for_disk, serial, || ())
+/// Returns the serial of a save that begins now, larger than any before it
+pub fn next_serial() -> u64 {
+    BEGUN.fetch_add(1, Ordering::Relaxed) + 1
 }
 
-/// Calls `before_rename` once the text is ready, which lets a test hold a
-/// write at the point where it can be overtaken
-fn write_ordered_after(
+/// Serial of the newest write that took the place of each file
+///
+/// A static for the same reason as [`BEGUN`]: a show that closes while its
+/// save is slow must not let that save come after a newer save of the next
+/// show to the same file.
+static RENAMED: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
+
+/// Writes as `write` does for the save with `serial` from [`next_serial`],
+/// where a larger serial is a newer save.  A write that is slow to reach the
+/// disk can be overtaken by a newer one, and its rename must not follow the
+/// newer rename, which would bring the older text back.  A write that finds
+/// a newer one in place leaves its file alone and returns without an error,
+/// since the file already holds newer text.  A directory that is gone is an
+/// error and stays gone, since a show whose drive was taken out must not be
+/// written to the disk of the system as saved.
+pub fn write_ordered(
     file: &Path,
     text: &str,
-    wait_for_disk: bool,
+    durability: Durability,
     serial: u64,
-    before_rename: impl FnOnce(),
 ) -> io::Result<()> {
-    let (temporary, file) = staged(file, text, wait_for_disk)?;
-    before_rename();
+    let (temporary, file) = staged(file, text, durability)?;
+    renamed_in_order(temporary, &file, serial)
+}
+
+/// Gives `file` the text of `temporary` unless a newer write did
+fn renamed_in_order(
+    temporary: tempfile::NamedTempFile,
+    file: &Path,
+    serial: u64,
+) -> io::Result<()> {
     // Renaming under the lock keeps an older rename from following a newer
-    let mut renamed = RENAMED.lock().unwrap_or_else(PoisonError::into_inner);
-    if renamed.get(&file).is_some_and(|&newer| newer > serial) {
+    let mut renamed = lock(&RENAMED);
+    if renamed.get(file).is_some_and(|&newer| newer > serial) {
         return temporary.close();
     }
-    temporary.persist(&file).map_err(io::Error::from)?;
-    renamed.insert(file, serial);
+    temporary.persist(file).map_err(io::Error::from)?;
+    renamed.insert(file.to_owned(), serial);
     Ok(())
 }
 
@@ -71,7 +102,7 @@ fn write_ordered_after(
 fn staged(
     file: &Path,
     text: &str,
-    wait_for_disk: bool,
+    durability: Durability,
 ) -> io::Result<(tempfile::NamedTempFile, PathBuf)> {
     let file = target(file);
     let directory = file.parent().unwrap_or(Path::new("."));
@@ -82,7 +113,7 @@ fn staged(
             .set_permissions(metadata.permissions())?;
     }
     temporary.as_file().write_all(text.as_bytes())?;
-    if wait_for_disk {
+    if durability == Durability::Synced {
         temporary.as_file().sync_all()?;
     }
     Ok((temporary, file))

@@ -7,14 +7,13 @@
 use std::{
     convert, io,
     path::{Path, PathBuf},
-    sync::atomic::{AtomicU64, Ordering},
 };
 
 use iced::Task;
 
 use super::{EXTENSION, Saved, Show, chooser, named, with_extension};
 use crate::{
-    atomic::write_ordered,
+    atomic::{Durability::Synced, next_serial, write_ordered},
     front::{App, Message, Problems, Report, update::on_own_thread},
     survive::survived,
     warn,
@@ -35,10 +34,6 @@ pub(super) fn refused(file: &Path, error: &io::Error) -> String {
 pub(super) fn survivingly(work: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
     survived("saving", work).and_then(convert::identity)
 }
-
-/// Serial of the newest save that began, which orders results that end in
-/// another order than the saves began
-static SAVES: AtomicU64 = AtomicU64::new(0);
 
 impl App {
     pub(in crate::front::update) fn choose_file(&self) -> Task<Message> {
@@ -65,12 +60,12 @@ impl App {
         let show = self.show.id;
         let draft = self.workspace.draft();
         let revision = self.workspace.revision();
-        let serial = SAVES.fetch_add(1, Ordering::Relaxed) + 1;
+        let serial = next_serial();
         // Writing out the text of a large show takes time, which the thread
         // takes rather than the interface
         on_own_thread(move || Saved {
             result: survivingly(|| {
-                write_ordered(&file, &draft.show(file.parent()), true, serial)
+                write_ordered(&file, &draft.show(file.parent()), Synced, serial)
                     .map_err(|error| refused(&file, &error))
             }),
             show,
