@@ -22,10 +22,17 @@ impl Tab {
     /// Returns the tab `offset` places to the right, wrapping around at
     /// either end
     pub fn stepped(self, offset: isize) -> Self {
-        let count = Self::VARIANTS.len() as isize;
+        let count = Self::VARIANTS.len();
         // Reduced first, since a count as large as a number can hold would
         // overflow the sum
-        Self::VARIANTS[(self as isize + offset.rem_euclid(count)).rem_euclid(count) as usize]
+        let by = offset.unsigned_abs() % count;
+        let from = self as usize;
+        let to = if offset < 0 {
+            from + count - by
+        } else {
+            from + by
+        };
+        Self::VARIANTS[to % count]
     }
 
     /// Returns the tab with a number, counted from one, or the last tab
