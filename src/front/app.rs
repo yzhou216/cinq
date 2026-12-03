@@ -93,26 +93,6 @@ impl App {
         self.navigation.selected_row(&self.workspace)
     }
 
-    /// Returns the state with the navigation that `change` makes of the one
-    /// it has, which a test uses to set up where the interface looks
-    #[cfg(test)]
-    pub(super) fn navigating(self, change: impl FnOnce(Navigation) -> Navigation) -> Self {
-        Self {
-            navigation: change(self.navigation),
-            ..self
-        }
-    }
-
-    /// Returns the state with the typing that `change` makes of the one it
-    /// has, which a test uses to set up what the operator has typed
-    #[cfg(test)]
-    pub(super) fn typing_changed(self, change: impl FnOnce(Typing) -> Typing) -> Self {
-        Self {
-            typing: change(self.typing),
-            ..self
-        }
-    }
-
     pub(super) fn editable(&self) -> bool {
         !self.workspace.show_mode()
     }

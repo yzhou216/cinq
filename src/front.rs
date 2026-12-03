@@ -23,6 +23,8 @@ mod format;
 mod keymap;
 mod layout;
 mod message;
+#[cfg(test)]
+mod setup;
 mod shorten;
 mod stepping;
 mod texts;

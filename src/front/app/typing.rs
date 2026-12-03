@@ -146,13 +146,6 @@ impl Typing {
             ..self
         }
     }
-
-    /// Returns the typing with `keyboard` as what has the keyboard, which
-    /// only a test needs to set up
-    #[cfg(test)]
-    pub(in crate::front) fn with_keyboard(self, keyboard: Keyboard) -> Self {
-        Self { keyboard, ..self }
-    }
 }
 
 #[cfg(test)]

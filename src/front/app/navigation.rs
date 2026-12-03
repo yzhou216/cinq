@@ -116,13 +116,6 @@ impl Navigation {
         }
     }
 
-    /// Returns the navigation with `list` on screen and the selection as it
-    /// was, which only a test needs to set up a list apart from a cue
-    #[cfg(test)]
-    pub(in crate::front) fn with_list(self, list: usize) -> Self {
-        Self { list, ..self }
-    }
-
     /// Returns the navigation with `selected` selected among the cues of the
     /// list on screen, or nothing selected
     pub(in crate::front) fn with_selected(self, selected: Option<CueId>) -> Self {
