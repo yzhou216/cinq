@@ -12,7 +12,7 @@ use super::{
     active::Fade,
     group_runs::{started_by, waiting_for_ends},
 };
-use crate::back::{Active, Cue, CueId, CueList, Workspace};
+use crate::back::{Active, Cue, CueId, CueList, Workspace, cue::widen};
 
 impl Workspace {
     /// Returns the cues that the next GO of `list` fires, each with its
@@ -99,8 +99,8 @@ impl Workspace {
             .into_iter()
             .zip(started_by(&groups, &runs))
             .map(|((cue, delay, run), after)| {
-                let span = Active::new(cue, run, after, delay.into()).spanning(
-                    groups.action_of(cue, &|id| self.cue(id)).into(),
+                let span = Active::new(cue, run, after, widen(delay)).spanning(
+                    widen(groups.action_of(cue, &|id| self.cue(id))),
                     groups.endless(cue),
                 );
                 (cue, span)

@@ -58,7 +58,7 @@ pub(super) fn upcoming(
         ))
     });
     let next = workspace.ahead().into_iter().filter_map(|(cue, delay)| {
-        let starts = f64::from(delay) + widen(cue.pre_wait.value());
+        let starts = widen(delay) + widen(cue.pre_wait.value());
         let clip = cue.clip().filter(|_| cue.sounds() && starts <= ahead)?;
         Some(asks(
             cue,
