@@ -113,7 +113,9 @@ fn on_black(mut pixels: Vec<u8>) -> Vec<u8> {
         .0
         .iter_mut()
         .for_each(|[red, green, blue, alpha]| {
-            let laid = |value: u8| (u16::from(value) * u16::from(*alpha) / 255) as u8;
+            let laid = |value: u8| {
+                u8::try_from(u16::from(value) * u16::from(*alpha) / 255).unwrap_or(u8::MAX)
+            };
             (*red, *green, *blue, *alpha) = (laid(*red), laid(*green), laid(*blue), u8::MAX);
         });
     pixels

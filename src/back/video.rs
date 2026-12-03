@@ -25,20 +25,20 @@
 
 mod decoder;
 mod player;
+mod showing;
 mod still;
 #[cfg(test)]
 pub(super) mod tests;
 mod track;
 
-use std::{collections::HashMap, path::PathBuf};
+use std::collections::HashMap;
 
 use itertools::{Either, Itertools};
 
-use super::{
-    Active, Cue, CueId, Problem, Shown, Stamp, Workspace, failure::unplayable, items::taken,
-};
+use super::{Active, Command, CueId, Problem, Shown, Workspace, failure::unplayable, items::taken};
 pub use decoder::Picture;
 use player::{Advanced, Player};
+use showing::Showing;
 pub(super) use still::probe as probe_still;
 pub(super) use track::probe;
 
@@ -48,47 +48,10 @@ pub const VIDEO_FILES: [&str; 3] = ["m4v", "mov", "mp4"];
 /// Endings of the picture files that show, as PNG and JPEG name them
 pub const PICTURE_FILES: [&str; 3] = ["jpeg", "jpg", "png"];
 
-/// What a player decodes, which one made ready ahead has to match for a
-/// run to take it
-struct Showing {
-    path: PathBuf,
-    shown: Shown,
-    /// Stamp of the file as its cue last read it, which changes once the
-    /// media watch has found the file replaced
-    seen: Option<Stamp>,
-}
-
-impl Showing {
-    fn of(cue: &Cue, path: PathBuf, shown: Shown) -> Self {
-        Self {
-            path,
-            shown,
-            seen: cue.seen,
-        }
-    }
-
-    /// Returns whether a player made ready for `self` decodes `other` as
-    /// well, which it does when the two differ in no more than a devamp cue
-    /// letting the clip go on, as one in the pre-wait of the run does, since
-    /// the player moves on to the new clip once it is taken.  A player of a
-    /// file that has been replaced since goes, so that the next sync makes
-    /// it anew from the file as it is.
-    fn matches(&self, other: &Self) -> bool {
-        let unreleased = |shown| match shown {
-            Shown::Clip(clip) => Shown::Clip(clip.unreleased()),
-            Shown::Still => Shown::Still,
-        };
-        self.path == other.path
-            && self.seen == other.seen
-            && unreleased(self.shown) == unreleased(other.shown)
-    }
-}
-
 #[derive(Default)]
 pub struct Video {
-    /// Players of the runs, each with the serial number of its run
-    runs: HashMap<CueId, (u32, Player)>,
-    ready: HashMap<CueId, (Showing, Player)>,
+    runs: Runs,
+    ready: Ready,
 }
 
 impl Video {
@@ -100,44 +63,12 @@ impl Video {
         // takes, stay behind and go at the end
         let mut ended = std::mem::take(&mut self.runs);
         let mut ready = std::mem::take(&mut self.ready);
-        let ((runs, pictures), failures): ((HashMap<_, _>, Vec<_>), Vec<_>) = workspace
-            .active()
-            .iter()
-            .filter_map(|active| {
-                let shown = active.shown()?;
-                let cue = workspace.cue(active.id)?;
-                let showing = workspace
-                    .path(cue)
-                    .map(|path| Showing::of(cue, path, shown));
-                let player = taken(&mut ended, &cue.id, |run| *run == active.run).or_else(|| {
-                    taken(&mut ready, &cue.id, |made| {
-                        showing
-                            .as_ref()
-                            .is_some_and(|showing| made.matches(showing))
-                    })
-                });
-                Some((cue, active.run, moved_on(showing, shown, active, player)))
-            })
-            .partition_map(|(cue, run, advanced)| match advanced {
-                Ok((player, picture)) => Either::Left((
-                    (cue.id, (run, player)),
-                    picture.map(|picture| (cue.id, picture)),
-                )),
-                Err(reason) => Either::Right(unplayable(&workspace, cue, reason)),
-            });
+        let (runs, pictures, failures) = advanced_runs(&workspace, &mut ended, &mut ready);
         self.runs = runs;
-        self.ready = workspace
-            .upcoming()
-            .filter_map(|(cue, path)| {
-                let showing = Showing::of(cue, path, cue.shown()?);
-                let player = taken(&mut ready, &cue.id, |made| made.matches(&showing))
-                    .unwrap_or_else(|| Player::start(showing.path.clone(), showing.shown));
-                Some((cue.id, (showing, player)))
-            })
-            .collect();
+        self.ready = made_ready(&workspace, &mut ready);
         (
             failures.into_iter().fold(workspace, Workspace::apply),
-            pictures.into_iter().flatten().collect(),
+            pictures,
         )
     }
 
@@ -178,4 +109,62 @@ fn moved_on(
     } else {
         Ok((player, None))
     }
+}
+
+/// Players of the runs, each with the serial number of its run
+type Runs = HashMap<CueId, (u32, Player)>;
+
+/// Players made ready ahead for the cues that may start next
+type Ready = HashMap<CueId, (Showing, Player)>;
+
+/// Returns the players of the runs that go on, the pictures that have come
+/// due, each with its cue, and the commands that fail the files whose
+/// picture cannot play.  Each run takes its player from `ended`, or else
+/// from `ready` where one is made for it.
+fn advanced_runs(
+    workspace: &Workspace,
+    ended: &mut Runs,
+    ready: &mut Ready,
+) -> (Runs, Vec<(CueId, Picture)>, Vec<Command>) {
+    let ((runs, pictures), failures): ((Runs, Vec<_>), Vec<_>) = workspace
+        .active()
+        .iter()
+        .filter_map(|active| {
+            let shown = active.shown()?;
+            let cue = workspace.cue(active.id)?;
+            let showing = workspace
+                .path(cue)
+                .map(|path| Showing::of(cue, path, shown));
+            let player = taken(ended, &cue.id, |run| *run == active.run).or_else(|| {
+                taken(ready, &cue.id, |made| {
+                    showing
+                        .as_ref()
+                        .is_some_and(|showing| made.matches(showing))
+                })
+            });
+            Some((cue, active.run, moved_on(showing, shown, active, player)))
+        })
+        .partition_map(|(cue, run, advanced)| match advanced {
+            Ok((player, picture)) => Either::Left((
+                (cue.id, (run, player)),
+                picture.map(|picture| (cue.id, picture)),
+            )),
+            Err(reason) => Either::Right(unplayable(workspace, cue, reason)),
+        });
+    (runs, pictures.into_iter().flatten().collect(), failures)
+}
+
+/// Returns the players of the pictures that the next GO of each list may
+/// start, `ready` as far as they still decode what the cues now show, and
+/// new ones for the rest
+fn made_ready(workspace: &Workspace, ready: &mut Ready) -> Ready {
+    workspace
+        .upcoming()
+        .filter_map(|(cue, path)| {
+            let showing = Showing::of(cue, path, cue.shown()?);
+            let player = taken(ready, &cue.id, |made| made.matches(&showing))
+                .unwrap_or_else(|| Player::start(showing.path.clone(), showing.shown));
+            Some((cue.id, (showing, player)))
+        })
+        .collect()
 }

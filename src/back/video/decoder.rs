@@ -42,7 +42,7 @@ use rust_h264::{
     nal::NalUnit,
 };
 
-use super::track::{TOO_LARGE, Track, oversized};
+use super::track::{Span, Track, within_levels};
 use crate::{back::Pass, survive};
 pub(super) use color::Declared;
 pub use color::Picture;
@@ -121,7 +121,12 @@ fn decoded(
     player: &Weak<()>,
 ) -> Result<usize, Stop> {
     let mut track = Track::open(path).map_err(Stop::Failed)?;
-    let Some((from, to, first)) = track.span(pass.from, pass.to) else {
+    let Some(Span {
+        from,
+        to,
+        shows: first,
+    }) = track.span(pass.from, pass.to)
+    else {
         return Ok(0);
     };
     let (turn, colors) = (track.turn, track.colors);
@@ -155,9 +160,7 @@ fn decoded(
             let units = track.units(&sample);
             // Parameter set in a sample, as avc3 allows, which the check of the
             // description at load cannot see
-            if oversized(&units) {
-                return Err(Stop::Failed(TOO_LARGE.to_owned()));
-            }
+            within_levels(&units).map_err(Stop::Failed)?;
             let picture = picture(&mut decoder, &units);
             let (due, order) = order.decoded(index - from, picture);
             if order.waiting() > REORDER {

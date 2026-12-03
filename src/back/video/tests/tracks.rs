@@ -142,8 +142,8 @@ fn video_whose_edit_list_cuts_its_start_shows_the_first_picture_that_is_left_fir
         .collect();
     assert_eq!(units, [-40, -20, 0, 20, 40]);
     // Decoding starts at the one sync sample, whatever shows before the start
-    let (from, to, first) = track.span(0.0, 0.1).expect("the part has pictures");
-    assert_eq!((from, to, first), (0, 4, 0.0));
+    let part = track.span(0.0, 0.1).expect("the part has pictures");
+    assert_eq!((part.from, part.to, part.shows), (0, 4, 0.0));
 }
 
 #[test]

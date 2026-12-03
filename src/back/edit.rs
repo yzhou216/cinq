@@ -11,6 +11,8 @@
 //! media at its own rate.  The picture and the sound of a file both take
 //! their own cut, so that they stay together.
 
+use std::num::NonZeroU32;
+
 use mp4_atom::{Atom, DecodeAtom, Elst, Error, FixedPoint, Header, Mdhd, Mvhd};
 
 /// Part of the media of a track that plays, in units of its timescale
@@ -22,7 +24,7 @@ pub(in crate::back) struct Cut {
     /// has no length of its own and runs to the end of the media
     pub(in crate::back) length: u64,
     /// Units of time a second in the media
-    timescale: u32,
+    timescale: NonZeroU32,
 }
 
 impl Cut {
@@ -33,16 +35,20 @@ impl Cut {
     /// empty one that delays the start among them, edits at other rates,
     /// and edits that hold a frame leave the whole media to play, as before
     /// the lists were read, since no sound could follow them.
-    pub(in crate::back) fn of(elst: &Elst, movie_scale: u32, media_scale: u32) -> Option<Self> {
+    pub(in crate::back) fn of(
+        elst: &Elst,
+        movie_scale: NonZeroU32,
+        media_scale: NonZeroU32,
+    ) -> Option<Self> {
         let [edit] = elst.entries.as_slice() else {
             return None;
         };
-        (edit.media_rate == FixedPoint::from(1_i16) && movie_scale > 0 && media_scale > 0)
-            .then_some(())?;
+        (edit.media_rate == FixedPoint::from(1_i16)).then_some(())?;
         let length = match edit.segment_duration {
             0 => u64::MAX,
             duration => u64::try_from(
-                u128::from(duration) * u128::from(media_scale) / u128::from(movie_scale),
+                u128::from(duration) * u128::from(media_scale.get())
+                    / u128::from(movie_scale.get()),
             )
             .unwrap_or(u64::MAX),
         };
@@ -60,15 +66,22 @@ impl Cut {
         let media = decoded::<Mdhd>(media).ok()?;
         Self::of(
             &decoded::<Elst>(edits).ok()?,
-            movie.timescale,
-            media.timescale,
+            NonZeroU32::new(movie.timescale)?,
+            NonZeroU32::new(media.timescale)?,
         )
     }
 
     /// Returns the seconds that `units` of the media last
     pub(in crate::back) fn seconds(&self, units: u64) -> f64 {
-        units as f64 / f64::from(self.timescale)
+        seconds(i64::try_from(units).unwrap_or(i64::MAX), self.timescale)
     }
+}
+
+/// Returns the seconds that `units` last when `timescale` of them make a
+/// second.  A double holds the units exactly up to 2^53, far past the
+/// duration of any file, and past it only the last digits go.
+pub(in crate::back) fn seconds(units: i64, timescale: NonZeroU32) -> f64 {
+    units as f64 / f64::from(timescale.get())
 }
 
 /// Decodes the box of type `T` whose bytes after its header are `bytes`

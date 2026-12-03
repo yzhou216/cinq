@@ -58,8 +58,8 @@ impl Picture {
         }
         let (width, height) = (self.width as usize, self.height as usize);
         let (across, down) = match turn {
-            Turn::Quarter | Turn::ThreeQuarters => (height, width),
-            Turn::None | Turn::Half => (width, height),
+            Turn::Quarter | Turn::ThreeQuarters => (self.height, self.width),
+            Turn::None | Turn::Half => (self.width, self.height),
         };
         // Place in the turned picture of the pixel at `x` and `y`
         let target = |x: usize, y: usize| match turn {
@@ -80,8 +80,8 @@ impl Picture {
                 });
             });
         Self {
-            width: across as u32,
-            height: down as u32,
+            width: across,
+            height: down,
             pixels: pixels.into_flattened(),
         }
     }
