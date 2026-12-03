@@ -2,11 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{
-    super::{hints::notices::notice, order::yielding},
-    cancel::COLUMNS,
-    hints_fitted, opened, opened_with,
-};
+use super::{super::order::yielding, cancel::COLUMNS, hints_fitted, notice, opened, opened_with};
 use crate::{
     back::{Command, OutputId, Workspace},
     front::{

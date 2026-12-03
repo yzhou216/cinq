@@ -26,7 +26,7 @@ use super::{
 };
 use crate::front::{
     shorten::shortened,
-    view::{FONT, TEXT_SIZE, char_width, line_height, theme},
+    view::{FONT, TEXT_SIZE, columns_in, line_height, theme},
 };
 
 /// Returns a label on one line in the default font and size.  It goes by
@@ -122,7 +122,7 @@ impl Dropdown<'_> {
             ),
         };
         let room = bounds.width - PADDING.x() - ARROW;
-        let name = label(shortened(name, (room / char_width()) as usize), room);
+        let name = label(shortened(name, columns_in(room)), room);
         let start = Point::new(
             bounds.x + PADDING.left,
             bounds.center_y() - line_height() / 2.0,

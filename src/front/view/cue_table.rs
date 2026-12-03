@@ -61,23 +61,6 @@ pub(in crate::front) fn searchable(workspace: &Workspace, groups: &Groups) -> Ve
         .collect()
 }
 
-#[cfg(test)]
-thread_local! {
-    /// Fewest rows from which a test has the list build near the window only
-    static LIMIT: std::cell::Cell<usize> = const { std::cell::Cell::new(VIRTUAL_FROM) };
-}
-
-fn virtual_from() -> usize {
-    #[cfg(test)]
-    {
-        LIMIT.get()
-    }
-    #[cfg(not(test))]
-    {
-        VIRTUAL_FROM
-    }
-}
-
 pub(super) fn view(app: &App) -> Element<'_, Message> {
-    responsive(move |size| list(app, size.width - SCROLL_BAR, virtual_from())).into()
+    responsive(move |size| list(app, size.width - SCROLL_BAR, VIRTUAL_FROM)).into()
 }

@@ -102,7 +102,7 @@ fn the_notice_of_a_change_names_no_undo_while_the_stage_window_has_the_keyboard(
         stage,
         ..opened(false, false)
     };
-    let notice = |app: &App| notices::notice(app).expect("a change was made");
+    let notice = |app: &App| notices::notice(app).expect("a change was made").joined();
     assert!(notice(&app(Stage::default())).contains("u: undo"));
     assert!(!notice(&app(Stage::holding_keyboard())).contains("undo"));
 }

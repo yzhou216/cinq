@@ -20,6 +20,7 @@
 mod fit;
 mod hints;
 mod name;
+mod notice;
 mod order;
 #[cfg(test)]
 mod tests;
@@ -31,8 +32,8 @@ use iced::{
 use unicode_width::UnicodeWidthStr;
 
 use super::{
-    LINE, SEARCH, SPACING, char_width, format, giving_way, keep_keys, line_height, line_keys,
-    no_match, theme, warnings,
+    LINE, SEARCH, SPACING, columns_in, columns_width, format, giving_way, keep_keys, line_height,
+    line_keys, no_match, theme, warnings,
 };
 use crate::front::{App, Message, Search, keymap::Action};
 
@@ -103,11 +104,11 @@ fn hints_in(app: &App, room: usize) -> String {
 const GAP: usize = 2;
 
 fn gap() -> f32 {
-    GAP as f32 * char_width()
+    columns_width(GAP)
 }
 
 fn columns(width: f32) -> usize {
-    ((width - 2.0 * SPACING - gap()) / char_width()).floor() as usize
+    columns_in(width - 2.0 * SPACING - gap())
 }
 
 /// Columns that the search line keeps for its text and its note, which the

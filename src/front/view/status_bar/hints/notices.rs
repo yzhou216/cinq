@@ -5,12 +5,10 @@
 //! What the status bar tells before its keys: a remark, a field left
 //! unapplied, the latest copy or cut, and the latest change to the show
 
-use std::iter;
-
 use itertools::Itertools;
 
 use super::{
-    super::{LINE, format},
+    super::{format, notice::Notice},
     keys::Keys,
     menu_open,
 };
@@ -24,7 +22,7 @@ use crate::{
 /// latest, and nothing while a menu is open, whose keys of picking and closing
 /// come before any notice, since a notice outlasts every key when the bar is
 /// short
-pub(in crate::front::view::status_bar) fn told(app: &App) -> Option<String> {
+pub(in crate::front::view::status_bar) fn told(app: &App) -> Option<Notice> {
     asked(app)
         .or_else(|| notice(app))
         .filter(|_| !menu_open(app))
@@ -32,16 +30,16 @@ pub(in crate::front::view::status_bar) fn told(app: &App) -> Option<String> {
 
 /// Tells what the operator asked for or what went wrong, which comes before
 /// the latest change to the show
-pub(super) fn asked(app: &App) -> Option<String> {
+pub(super) fn asked(app: &App) -> Option<Notice> {
     clipped(app)
-        .or_else(|| app.notices.remark.map(str::to_owned))
-        .or_else(|| app.notices.unapplied.clone())
-        .or_else(|| app.notices.told.clone())
+        .or_else(|| app.notices.remark.map(Notice::stored))
+        .or_else(|| app.notices.unapplied.as_deref().map(Notice::stored))
+        .or_else(|| app.notices.told.as_deref().map(Notice::stored))
 }
 
 /// Tells what the latest copy or cut took, with the key that pastes it and,
 /// for a cut, the key that takes it back
-pub(in crate::front::view::status_bar) fn clipped(app: &App) -> Option<String> {
+pub(in crate::front::view::status_bar) fn clipped(app: &App) -> Option<Notice> {
     let clipped = app.notices.clipped.as_ref()?;
     let paste = Keys(app)
         .here(Action::PasteBelow, "paste")
@@ -50,10 +48,8 @@ pub(in crate::front::view::status_bar) fn clipped(app: &App) -> Option<String> {
         .here(Action::Undo, Action::Undo.name())
         .filter(|_| clipped.cut && app.workspace.undoable().is_some());
     Some(
-        iter::once(clipped.told.clone())
-            .chain(paste.map(|(_, hint)| hint))
-            .chain(undo.map(|(_, hint)| hint))
-            .join(LINE),
+        Notice::new(clipped.told.as_str())
+            .answered(paste.into_iter().chain(undo).map(|(_, hint)| hint)),
     )
 }
 
@@ -62,7 +58,7 @@ pub(in crate::front::view::status_bar) fn clipped(app: &App) -> Option<String> {
 /// outputs show, only a change to the outputs is told, since a notice about
 /// cues that are out of sight would take the room of the keys of the outputs,
 /// which notices outrank when the bar is short.
-pub(in crate::front::view::status_bar) fn notice(app: &App) -> Option<String> {
+pub(in crate::front::view::status_bar) fn notice(app: &App) -> Option<Notice> {
     let workspace = &app.workspace;
     let (turn, change) = told_change(app)?;
     let told = format::change(workspace, change);
@@ -93,8 +89,8 @@ pub(in crate::front::view::status_bar) fn notice(app: &App) -> Option<String> {
     // A text field keeps every key, so that no key takes the change back
     // there, while a closed list lets the keys of undo and redo act
     next.map(|_| match Keys(app).here(action, action.name()) {
-        Some((_, hint)) => format!("{told}{LINE}{hint}"),
-        None => told,
+        Some((_, hint)) => Notice::new(told).answered([hint]),
+        None => Notice::new(told),
     })
 }
 

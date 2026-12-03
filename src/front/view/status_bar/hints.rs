@@ -24,7 +24,7 @@ use crate::front::{
 
 #[cfg(test)]
 pub(super) fn hints(app: &App) -> Vec<(Option<Action>, String)> {
-    hints_told(app, notices::told(app))
+    hints_told(app, notices::told(app).map(|told| told.joined()))
 }
 
 /// Returns whether a menu is open, which the help page covers

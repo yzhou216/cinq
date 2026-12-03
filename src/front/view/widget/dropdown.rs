@@ -46,7 +46,7 @@ pub(in crate::front::view) use crate::front::shorten::{ELLIPSIS, shortened, shor
 use crate::front::{
     Message,
     keymap::Keymap,
-    view::{char_width, widest},
+    view::{char_width, columns_width, widest},
 };
 
 /// Padding of the list and of each option of its menu, as iced's pick list
@@ -139,7 +139,7 @@ impl<'a> Dropdown<'a> {
             .iter()
             .map(String::as_str)
             .chain(self.placeholder.as_deref());
-        widest(texts) as f32 * char_width()
+        columns_width(widest(texts))
     }
 }
 

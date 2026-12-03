@@ -13,7 +13,7 @@ use super::{
 };
 use crate::front::{
     App,
-    view::{char_width, giving_way},
+    view::{columns_width, giving_way},
 };
 
 /// What gives way when the room is short, in turn
@@ -32,7 +32,7 @@ pub(super) type Fitted = (Column, Option<f32>);
 /// is none.  It is the only column left to narrow once the yielding columns
 /// have gone.
 fn squeezed(columns: Vec<Fitted>, deficit: f32) -> Vec<Fitted> {
-    let floor = STATE_LEAST as f32 * char_width();
+    let floor = columns_width(STATE_LEAST);
     columns
         .into_iter()
         .map(|(column, width)| match (column, width) {
@@ -59,7 +59,7 @@ pub(super) fn fitting(app: &App, layout: &Layout, room: f32) -> Vec<Fitted> {
     let all = shown(app, layout);
     let steps = giving_steps(&all);
     // Room of a name in columns of the font, counting the gutter of the mark
-    let room_of = |columns: usize| (columns + layout.gutter()) as f32 * char_width();
+    let room_of = |columns: usize| columns_width(columns + layout.gutter());
     let wanted = room_of(widest_name(app, layout).clamp(NAME_LEAST, NAME_MOST));
     let name_room = |columns: &[Fitted]| {
         room - columns
@@ -95,7 +95,7 @@ fn shown(app: &App, layout: &Layout) -> Vec<Fitted> {
             match column {
                 Column::State if failed => (
                     column,
-                    width.map(|width| width.max(FAILED_ROOM as f32 * char_width())),
+                    width.map(|width| width.max(columns_width(FAILED_ROOM))),
                 ),
                 _ => (column, width),
             }
@@ -137,7 +137,7 @@ fn remaining(all: &[Fitted], gone: &[Step]) -> Vec<Fitted> {
         .filter(|(column, _)| !gone.contains(&Step::Drop(*column)))
         .map(|&(column, width)| match (column, width) {
             (Column::Target, Some(width)) if narrow => {
-                (column, Some(width.min(TARGET_ROOM as f32 * char_width())))
+                (column, Some(width.min(columns_width(TARGET_ROOM))))
             }
             shown => shown,
         })
@@ -147,10 +147,11 @@ fn remaining(all: &[Fitted], gone: &[Step]) -> Vec<Fitted> {
 /// Returns `columns` with the Target column grown by `spare`, up to the
 /// widest of its texts or [`TARGET_GROWN`] columns of the font
 fn grown(app: &App, layout: &Layout, columns: Vec<Fitted>, spare: f32) -> Vec<Fitted> {
-    let most = Column::Target
-        .widest(&app.workspace, &layout.groups, layout.known())
-        .min(TARGET_GROWN) as f32
-        * char_width();
+    let most = columns_width(
+        Column::Target
+            .widest(&app.workspace, &layout.groups, layout.known())
+            .min(TARGET_GROWN),
+    );
     columns
         .into_iter()
         .map(|(column, width)| match (column, width) {

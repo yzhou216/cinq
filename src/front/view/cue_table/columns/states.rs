@@ -42,10 +42,6 @@ pub(in crate::front::view::cue_table) fn lines(
         || workspace.problem(cue),
         |groups| workspace.problem_in(groups, cue),
     );
-    let unlit = look.patched.map_or_else(
-        || workspace.unlit(cue),
-        |patched| workspace.unlit_with(cue, patched),
-    );
     let state = state_of(
         look.active_of(workspace, cue.id),
         workspace,
@@ -53,19 +49,70 @@ pub(in crate::front::view::cue_table) fn lines(
         own,
         look.hidden,
         look.selected,
-        unlit,
+        unlit_of(workspace, cue, look),
     );
-    let sendable = own.is_none();
-    let warning = |told: &str| (told.to_owned(), text::warning as fn(&Theme) -> _);
-    let failed = (sendable && workspace.sends_to_failing(cue, look.failing))
-        .then(|| warning("OUTPUT FAILED"));
-    let unsent = (sendable && workspace.sends_to_failed(cue, look.unreached))
-        .then(|| warning("SEND FAILED"));
     mark.into_iter()
         .chain((!state.0.is_empty()).then_some(state))
-        .chain(failed)
-        .chain(unsent)
+        .chain(
+            own.is_none()
+                .then(|| unreached(workspace, cue, look))
+                .into_iter()
+                .flatten(),
+        )
         .collect()
+}
+
+/// Returns the check of the light levels of `cue`, which a look that has the
+/// patch reads from it instead of from the workspace
+fn unlit_of(workspace: &Workspace, cue: &Cue, look: Look) -> Option<Unlit> {
+    look.patched.map_or_else(
+        || workspace.unlit(cue),
+        |patched| workspace.unlit_with(cue, patched),
+    )
+}
+
+/// Returns the yellow lines of a cue that has no problem, whose messages or
+/// sounds do not reach where they go
+fn unreached(workspace: &Workspace, cue: &Cue, look: Look) -> Vec<Line> {
+    let warning = |told: &str| (told.to_owned(), text::warning as fn(&Theme) -> _);
+    let failed = workspace
+        .sends_to_failing(cue, look.failing)
+        .then(|| warning("OUTPUT FAILED"));
+    let unsent = workspace
+        .sends_to_failed(cue, look.unreached)
+        .then(|| warning("SEND FAILED"));
+    failed.into_iter().chain(unsent).collect()
+}
+
+/// Returns the yellow lines of `cue`, which has no problem, that tell what a
+/// collapsed group that hides it must not hide: the silence of a cue that
+/// plays nothing, and the outputs and destinations that it does not reach
+pub(in crate::front::view::cue_table) fn warnings(
+    workspace: &Workspace,
+    cue: &Cue,
+    look: Look,
+) -> Vec<Line> {
+    look.active_of(workspace, cue.id)
+        .is_none()
+        .then(|| silence(workspace, cue, unlit_of(workspace, cue, look)))
+        .flatten()
+        .into_iter()
+        .chain(unreached(workspace, cue, look))
+        .collect()
+}
+
+/// Returns the yellow line of a cue that plays nothing, which sends nowhere
+/// or sets no light
+fn silence(workspace: &Workspace, cue: &Cue, unlit: Option<Unlit>) -> Option<Line> {
+    let words = if workspace.sends_nowhere(cue) {
+        "NO OUTPUT"
+    } else {
+        match unlit? {
+            Unlit::Empty => "NO LEVELS",
+            Unlit::Unpatched(_) => "UNPATCHED",
+        }
+    };
+    Some((words.to_owned(), text::warning))
 }
 
 /// Describes a cue in the State column, in the color of what it needs.  A
@@ -117,12 +164,9 @@ pub(in crate::front::view::cue_table) fn state_of(
         (None, Some(active)) => (format::phase(active), text::success),
         (None, None) => match hidden {
             Some(hidden) => problem(hidden),
-            None if workspace.sends_nowhere(cue) => ("NO OUTPUT".to_owned(), text::warning),
-            None => match unlit {
-                Some(Unlit::Empty) => ("NO LEVELS".to_owned(), text::warning),
-                Some(Unlit::Unpatched(_)) => ("UNPATCHED".to_owned(), text::warning),
-                None => (String::new(), text::default),
-            },
+            None => {
+                silence(workspace, cue, unlit).unwrap_or_else(|| (String::new(), text::default))
+            }
         },
     }
 }

@@ -32,7 +32,7 @@ use crate::{
         App, Message, Setting,
         message::reasons::rejection,
         view::{
-            SENDS, SPACING, button, char_width, faults, format, widest,
+            SENDS, SPACING, button, columns_width, faults, format, widest,
             widget::shortened_start as cut,
         },
     },
@@ -100,7 +100,7 @@ pub(super) fn view<'a>(app: &'a App, cue: &'a Cue) -> Element<'a, Message> {
     // Names take the room of the longest plain one, so that the fields line up
     // and every send takes the same width in the rows that wrap, while a name
     // that carries fault words takes what it needs
-    let name_room = char_width() * room as f32;
+    let name_room = columns_width(room);
     let outputs = app
         .workspace
         .outputs()

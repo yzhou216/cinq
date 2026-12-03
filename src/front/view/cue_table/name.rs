@@ -24,7 +24,7 @@ use crate::{
     back::{Cue, Kind},
     front::{
         Message,
-        view::{FONT, char_width, hinted},
+        view::{FONT, columns_width, hinted},
     },
 };
 
@@ -43,13 +43,13 @@ fn flip(cue: &Cue) -> Option<Message> {
 /// of a group
 pub(super) fn cell<'a>(cue: &Cue, name: String, depth: u8, gutter: usize) -> Element<'a, Message> {
     let vertical = padding::vertical(ROW_PADDING);
-    let indent = space().width(f32::from(depth) * INDENT as f32 * char_width());
+    let indent = space().width(columns_width(usize::from(depth) * INDENT));
     let before: Element<'a, Message> = match flip(cue) {
         Some(flip) => hinted(
             mouse_area(container(text(mark(cue))).padding(vertical)).on_press(flip.clone()),
             flip,
         ),
-        None => space().width(gutter as f32 * char_width()).into(),
+        None => space().width(columns_width(gutter)).into(),
     };
     let weight = match cue.kind {
         Kind::Group => Weight::Bold,

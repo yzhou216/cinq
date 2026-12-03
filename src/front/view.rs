@@ -136,6 +136,17 @@ pub(super) fn char_width() -> f32 {
     *WIDTH
 }
 
+/// Returns the width of `columns` columns of the font
+pub(super) fn columns_width(columns: usize) -> f32 {
+    columns as f32 * char_width()
+}
+
+/// Returns the whole columns of the font that fit in `room` pixels, none for
+/// a room of less than one or below zero
+pub(super) fn columns_in(room: f32) -> usize {
+    (room / char_width()).max(0.0) as usize
+}
+
 /// Returns the columns of the font that the widest of `texts` takes, two for
 /// a wide character such as a Chinese one
 fn widest<S: AsRef<str>>(texts: impl IntoIterator<Item = S>) -> usize {

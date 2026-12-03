@@ -39,7 +39,7 @@ fn the_key_that_leaves_a_field_outlasts_the_words_of_a_notice_that_is_cut() {
     let shown = |outlasting: &[Action], room| {
         shown(
             &hints,
-            Some(told.to_owned()),
+            Some(Notice::stored(told)),
             false,
             room,
             &YIELDING_IN_FIELD,
@@ -62,7 +62,7 @@ fn a_notice_that_would_keep_under_three_words_gives_its_room_to_the_keys() {
     let shown = |room| {
         shown(
             &hints,
-            Some(told.to_owned()),
+            Some(Notice::stored(told)),
             false,
             room,
             &YIELDING_IN_FIELD,
@@ -83,7 +83,7 @@ fn a_notice_that_is_cut_keeps_the_words_that_tell_which_cue_before_those_that_do
     let shown = |told: &str, room| {
         shown(
             &hints,
-            Some(told.to_owned()),
+            Some(Notice::stored(told)),
             false,
             room,
             &YIELDING_IN_FIELD,

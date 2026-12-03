@@ -23,7 +23,7 @@ use iced::{
 };
 use strum::VariantArray;
 
-use super::{INSPECTOR, SPACING, char_width, cue_table::RADIO, keep_keys, radio};
+use super::{INSPECTOR, SPACING, columns_in, columns_width, cue_table::RADIO, keep_keys, radio};
 use crate::front::{App, Message, Tab};
 use field::Field;
 use forms::forms;
@@ -68,8 +68,8 @@ fn columns(width: f32) -> usize {
         .map(|tab| tab.to_string().chars().count())
         .max()
         .unwrap_or_default();
-    let page = width - 4.0 * SPACING - 1.0 - RADIO - tabs as f32 * char_width();
-    (page / char_width()).max(0.0) as usize
+    let page = width - 4.0 * SPACING - 1.0 - RADIO - columns_width(tabs);
+    columns_in(page)
 }
 
 pub(super) fn view(app: &App, window: Size) -> Element<'_, Message> {

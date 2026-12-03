@@ -5,7 +5,7 @@
 use unicode_width::UnicodeWidthStr;
 
 use super::{
-    super::{fit::shown, name},
+    super::{fit::shown, name, notice::Notice},
     GO, YIELDING, add, before, opened,
 };
 use crate::{
@@ -19,7 +19,7 @@ fn a_notice_of_wide_and_accented_characters_never_runs_past_any_room() {
     (0..=told.width() + 12).for_each(|room| {
         let bar = shown(
             before([GO]),
-            Some(told.to_owned()),
+            Some(Notice::stored(told)),
             false,
             room,
             &YIELDING,

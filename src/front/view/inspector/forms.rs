@@ -19,7 +19,7 @@ use crate::{
     back::Cue,
     front::{
         App, Message,
-        view::{FORMS, SPACING, char_width, cue_table::CELL_SPACE, dropdown_width, widest},
+        view::{FORMS, SPACING, columns_width, cue_table::CELL_SPACE, dropdown_width, widest},
     },
 };
 
@@ -51,7 +51,7 @@ fn form<'a>(app: &'a App, cue: &'a Cue, fields: &[Field]) -> Element<'a, Message
 /// more room for than a text field
 fn least(cue: &Cue, fields: &[Field]) -> f32 {
     let label = widest(rows(cue, fields).map(|field| field.label(cue))).max("Setting".width());
-    label as f32 * char_width() + CELL_SPACE + dropdown_width(VALUE_ROOM as f32) + CELL_SPACE
+    columns_width(label) + CELL_SPACE + dropdown_width(VALUE_ROOM as f32) + CELL_SPACE
 }
 
 /// Returns the forms of `columns` side by side, which share the width in the

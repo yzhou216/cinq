@@ -24,8 +24,9 @@ mod standby;
 use super::{
     GAP, SEARCH_ROOM,
     fit::{fitted, shown},
-    hints::{hints as hinted, notices::clipped},
+    hints::hints as hinted,
     mark,
+    notice::Notice,
     order::YIELDING,
     search_columns,
 };
@@ -34,8 +35,8 @@ use crate::{
     front::{App, app::Notices, keymap::Action, texts::NO_MATCH},
 };
 use fixtures::{
-    GO, add, added, before, clipping, covered, deleted, has_hint, held, hints, hints_fitted,
-    holding, keyed, opened, opened_with, owned, taken, texts,
+    GO, add, added, before, clipped, clipping, covered, deleted, has_hint, held, hints,
+    hints_fitted, holding, keyed, notice, opened, opened_with, owned, taken, texts,
 };
 
 #[test]
@@ -148,7 +149,7 @@ fn a_notice_that_does_not_fit_drops_the_key_that_teaches_then_gives_way_at_a_wor
     let shown = |room| {
         shown(
             before([GO]),
-            Some(told.to_owned()),
+            Some(Notice::stored(told)),
             false,
             room,
             &YIELDING,
@@ -183,7 +184,14 @@ fn a_notice_that_does_not_fit_drops_the_key_that_teaches_then_gives_way_at_a_wor
 fn a_notice_cut_where_a_name_ended_in_an_ellipsis_gets_no_second_one() {
     let told = "Cues play on Dante Virtual S…, deleted the output Sub | u: undo";
     assert_eq!(
-        shown(before([]), Some(told.to_owned()), false, 45, &YIELDING, &[]),
+        shown(
+            before([]),
+            Some(Notice::stored(told)),
+            false,
+            45,
+            &YIELDING,
+            &[]
+        ),
         "Cues play on Dante Virtual S… | u: undo"
     );
 }

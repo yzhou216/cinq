@@ -15,7 +15,7 @@ use std::iter;
 use itertools::Itertools;
 use unicode_width::UnicodeWidthStr;
 
-use super::{LINE, giving_way};
+use super::{LINE, giving_way, notice::Notice};
 use crate::front::{
     keymap::Action,
     view::widget::{ELLIPSIS, shortened as cut_short},
@@ -64,7 +64,7 @@ pub(super) fn fitted(
 /// notice that is `silent` keeps its words whole once its keys have gone.
 pub(super) fn shown(
     hints: impl Fn(Option<String>) -> Vec<(Option<Action>, String)>,
-    told: Option<String>,
+    told: Option<Notice>,
     silent: bool,
     room: usize,
     yielding: &[Action],
@@ -81,7 +81,7 @@ pub(super) fn shown(
             .iter()
             .flat_map(|told| shortened(told, silent))
             .map(Some);
-        iter::once(told.clone())
+        iter::once(told.as_ref().map(Notice::joined))
             .chain(shorter)
             .map(|told| fitted(&hints(told), room, yielding))
             .find(fits)
@@ -97,24 +97,25 @@ pub(super) fn shown(
         .unwrap_or_else(|| match room {
             // Ellipsis alone would take a column that is not there
             0 => String::new(),
-            _ => cut_short(&fitted(&hints(told), room, yielding), room),
+            _ => cut_short(
+                &fitted(&hints(told.as_ref().map(Notice::joined)), room, yielding),
+                room,
+            ),
         })
 }
 
-/// Returns `told` with the keys after its first part that only teach given up,
+/// Returns `told` with the keys after its words that only teach given up,
 /// all but the last, which takes the change back, then with that key given up
 /// too where the notice is of a cue gone silent, then with the words before
-/// the last `cue` of its first part given up for an ellipsis, a word fewer
+/// the last `cue` of its words given up for an ellipsis, a word fewer
 /// each time, then cut after each word of the part in turn, the longest
 /// first, with an ellipsis in place of the rest of the part, which a comma
 /// needs not, since the clause before it is whole
-fn shortened(told: &str, silent: bool) -> impl Iterator<Item = String> + '_ {
-    let head = told.split(LINE).next().unwrap_or(told);
-    let rest = &told[head.len()..];
-    let last = told
-        .rsplit_once(LINE)
-        .filter(|(before, _)| before.len() > head.len());
-    let rest = last.map_or(rest.to_owned(), |(_, last)| format!("{LINE}{last}"));
+fn shortened(told: &Notice, silent: bool) -> impl Iterator<Item = String> + '_ {
+    let head = told.words.as_str();
+    // Of several keys, only the last, which takes the change back, stays
+    let last = told.keys.last().filter(|_| told.keys.len() > 1);
+    let rest = last.map_or_else(|| told.keys_after(), |last| format!("{LINE}{last}"));
     let lighter = last.map(|_| format!("{head}{rest}"));
     // A cue gone silent is what the operator cannot hear, so that its words
     // outlast the key that takes the change back, which the keys teach

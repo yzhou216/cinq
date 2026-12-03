@@ -25,7 +25,7 @@ use crate::front::{
     Message,
     keymap::KeyPress,
     view::{
-        char_width, line_height,
+        columns_in, line_height,
         widget::{dropdown::PADDING, key_pressed, pressed},
     },
 };
@@ -65,7 +65,7 @@ pub(super) fn width(list: f32, widest: f32, window: f32) -> f32 {
 }
 
 pub(super) fn columns(width: f32) -> usize {
-    ((width - PADDING.x()) / char_width()).max(0.0) as usize
+    columns_in(width - PADDING.x())
 }
 
 /// Returns the box of the rows of the menu, whose names keep to `columns`

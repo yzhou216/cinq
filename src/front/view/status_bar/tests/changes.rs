@@ -10,12 +10,9 @@ mod warnings;
 use unicode_width::UnicodeWidthStr;
 
 use super::{
-    super::{
-        hints::notices::{notice, silent},
-        hints_in, name,
-    },
+    super::{hints::notices::silent, hints_in, name},
     cancel::COLUMNS,
-    clipping, opened,
+    clipping, notice, opened,
 };
 use crate::{
     back::{

@@ -18,7 +18,7 @@ use unicode_width::UnicodeWidthStr;
 use super::super::{INDENT, layout::Layout};
 use crate::{
     back::{Cue, Kind},
-    front::view::{FONT, Paragraph, TEXT_SIZE, char_width, line_height},
+    front::view::{FONT, Paragraph, TEXT_SIZE, columns_width, line_height},
 };
 
 /// Entries that the memory of measured texts keeps before it starts over
@@ -30,29 +30,30 @@ pub(super) const BROKEN: Wrapping = Wrapping::WordOrGlyph;
 /// Returns the width of what lies before the name of `cue` in its cell: the
 /// indent of its depth and the mark of a group, or the gutter that stands for it
 pub(super) fn named(layout: &Layout, cue: &Cue) -> f32 {
-    let indent = f32::from(layout.depth(cue)) * INDENT as f32 * char_width();
+    let indent = columns_width(usize::from(layout.depth(cue)) * INDENT);
     let mark = if cue.kind == Kind::Group {
         *MARK
     } else {
-        layout.gutter() as f32 * char_width()
+        columns_width(layout.gutter())
     };
     indent + mark
 }
 
-/// Width of the mark of a group, as a text draws it
+/// Width of the mark of a group, as a text draws it, measured once,
+/// since the font stays the same while the program runs
 static MARK: LazyLock<f32> =
     LazyLock::new(|| paragraph("- ", f32::INFINITY, Weight::Normal, BROKEN).min_width());
 
 /// Returns the lines that `text` takes in `width` pixels, where each line
 /// that the text breaks at begins another
-pub(super) fn lines(text: &str, width: f32, bold: bool, wrapping: Wrapping) -> usize {
-    let weight = if bold { Weight::Bold } else { Weight::Normal };
+pub(super) fn lines(text: &str, width: f32, weight: Weight, wrapping: Wrapping) -> usize {
     text.split('\n')
         .map(|part| {
             // A fit of a pixel to spare needs no engine, whatever its rounding.  The
             // columns of a text that is not ASCII, or is bold, are not those of the font
-            let fits =
-                !bold && part.is_ascii() && part.width() as f32 * char_width() <= width - 1.0;
+            let fits = weight == Weight::Normal
+                && part.is_ascii()
+                && columns_width(part.width()) <= width - 1.0;
             if fits {
                 1
             } else {

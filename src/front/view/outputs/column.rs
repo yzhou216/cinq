@@ -9,7 +9,7 @@ use strum::{IntoStaticStr, VariantArray};
 use unicode_width::UnicodeWidthStr;
 
 use super::{
-    super::{char_width, cue_table::RADIO, widest},
+    super::{char_width, columns_width, cue_table::RADIO, widest},
     device,
     fitting::{NAME_ROOM, SQUEEZED, Yield},
 };
@@ -53,7 +53,7 @@ impl Column {
             .iter()
             .enumerate()
             .map(|(row, output)| self.text(app, row, output));
-        widest(texts).max(<&str>::from(self).width()) as f32 * char_width()
+        columns_width(widest(texts).max(<&str>::from(self).width()))
     }
 
     /// Returns the width of the column: Device takes what the others leave,

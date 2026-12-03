@@ -6,7 +6,12 @@
 
 use unicode_width::UnicodeWidthStr;
 
-use super::super::{fit::fitted, hints::hints as hinted, order::yielding, status};
+use super::super::{
+    fit::fitted,
+    hints::{hints as hinted, notices},
+    order::yielding,
+    status,
+};
 use crate::{
     back::{Command, CueId, Kind, Place, Workspace, fresh, memo},
     front::{
@@ -17,6 +22,16 @@ use crate::{
         update::Clipped,
     },
 };
+
+/// Returns the words and keys that the latest change told, as the bar shows them
+pub(super) fn notice(app: &App) -> Option<String> {
+    notices::notice(app).map(|notice| notice.joined())
+}
+
+/// Returns the words and keys that the latest copy or cut told, as the bar shows them
+pub(super) fn clipped(app: &App) -> Option<String> {
+    notices::clipped(app).map(|notice| notice.joined())
+}
 
 pub(super) fn texts(app: &App) -> Vec<String> {
     hinted(app).into_iter().map(|(_, hint)| hint).collect()

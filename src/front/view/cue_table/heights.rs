@@ -22,27 +22,13 @@
 
 use std::{ops::Range, sync::Arc};
 
-use iced::widget::text::Wrapping;
-
-use super::{
-    CELL_PADDING, CELL_SPACE, RADIO, ROW_PADDING, ROW_SEPARATOR,
-    cells::{name_text, state_lines},
-    columns::Column,
-    fitting::Fitted,
-    layout::Layout,
-};
-use crate::{
-    back::Kind,
-    front::{
-        App, faults,
-        layout::Tops,
-        view::{char_width, line_height},
-    },
-};
+use super::ROW_SEPARATOR;
+use crate::front::layout::Tops;
 
 mod measure;
+mod predict;
 
-use measure::{BROKEN, lines, named};
+pub(super) use predict::heights;
 
 /// Where the rows of the cue list lie from the top of the table
 pub(super) struct Heights {
@@ -113,74 +99,6 @@ impl Heights {
         let end = self.tops.partition_point(|&top| top < to);
         first.min(end)..end
     }
-}
-
-/// Returns the heights of the rows that `layout` shows in the columns that
-/// `columns` fits in `room`, or none where the columns leave a name too
-/// little room for the prediction to hold.  The names of collapsed groups
-/// end with their count where `counting`.
-pub(super) fn heights(
-    app: &App,
-    layout: &Layout,
-    columns: &[Fitted],
-    room: f32,
-    counting: bool,
-) -> Option<Heights> {
-    let fixed: f32 = columns.iter().filter_map(|&(_, width)| width).sum();
-    // Room that the table leaves the name, as it divides what the others leave
-    let name =
-        (room - fixed) - CELL_SPACE * columns.len().saturating_sub(1) as f32 - 2.0 * CELL_PADDING;
-    // Columns of fixed width that hold plain text, with the room that each leaves its text and how
-    // it wraps there: the Number column shares its room with the radio beside the number, which
-    // wraps by word only
-    let texted: Vec<(Column, f32, Wrapping)> = columns
-        .iter()
-        .filter(|&&(column, _)| column != Column::State)
-        .filter_map(|&(column, width)| {
-            width.map(|width| match column {
-                Column::Number => (column, width - RADIO, Wrapping::Word),
-                _ => (column, width, BROKEN),
-            })
-        })
-        .collect();
-    let state = columns
-        .iter()
-        .find(|&&(column, _)| column == Column::State)
-        .and_then(|&(_, width)| width);
-    let failing = faults::failing(app);
-    let line = line_height();
-    // The text engine adds the line height once for each line, which rounds
-    // otherwise than a product does
-    let stacked = |lines: usize| (0..lines).fold(0.0, |height, _| height + line);
-    let height = |lines: usize| stacked(lines) + 2.0 * ROW_PADDING;
-    layout
-        .numbered()
-        .into_iter()
-        .map(|(row, cue)| {
-            let room = name - named(layout, cue);
-            // A name that leaves a column of the font or less could not be told from a wrap gone wrong
-            (room >= char_width()).then(|| {
-                let bold = cue.kind == Kind::Group;
-                let named = lines(&name_text(app, layout, cue, counting), room, bold, BROKEN);
-                let plain = texted.iter().map(|&(column, width, wrapping)| {
-                    let text = &column.texts(&app.workspace, &layout.groups, layout.known())[row];
-                    height(lines(text, width, false, wrapping))
-                });
-                let stated = state.map(|width| {
-                    let shown = state_lines(app, layout, cue, &failing);
-                    shown.iter().fold(0.0, |total, (text, _)| {
-                        total + stacked(lines(text, width, false, BROKEN))
-                    }) + 2.0 * ROW_PADDING
-                });
-                [height(1), height(named)]
-                    .into_iter()
-                    .chain(plain)
-                    .chain(stated)
-                    .fold(0.0, f32::max)
-            })
-        })
-        .collect::<Option<Vec<_>>>()
-        .map(Heights::of)
 }
 
 #[cfg(test)]

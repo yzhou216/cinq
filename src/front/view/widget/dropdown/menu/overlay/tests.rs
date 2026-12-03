@@ -20,13 +20,16 @@ use iced::{
 use super::*;
 use crate::front::{
     keymap::Keymap,
-    view::widget::{
-        dropdown::{
-            dropdown,
-            menu::Shared,
-            testing::{Sent, sent, tap},
+    view::{
+        char_width,
+        widget::{
+            dropdown::{
+                dropdown,
+                menu::Shared,
+                testing::{Sent, sent, tap},
+            },
+            probe::renderer,
         },
-        probe::renderer,
     },
 };
 

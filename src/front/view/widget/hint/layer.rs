@@ -12,7 +12,7 @@ use itertools::Itertools;
 
 use crate::front::{
     Message,
-    view::{FONT, TEXT_SIZE, char_width, line_height, theme},
+    view::{FONT, TEXT_SIZE, columns_width, line_height, theme},
 };
 
 /// Room between the letters of a label and the edge of its box
@@ -75,7 +75,7 @@ fn boxed(at: Point, letters: usize) -> Rectangle {
 }
 
 pub fn width(letters: usize) -> f32 {
-    letters as f32 * char_width() + 2.0 * PADDING
+    columns_width(letters) + 2.0 * PADDING
 }
 
 /// Returns a layer that draws each of `labels`, the letters still to type with

@@ -24,7 +24,7 @@ use crate::{
         App, Message, Setting, format,
         message::reasons::{address_help, rejection},
         view::{
-            ADDRESS, FORMS, button, char_width,
+            ADDRESS, FORMS, button, char_width, columns_width,
             cue_table::{CELL_SPACE, SCROLL_BAR},
             reached, theme,
             widget::hint,
@@ -53,7 +53,7 @@ pub(super) fn patch(app: &App) -> Element<'_, Message> {
 /// pixels, which it does while the Name column keeps [`NAME_ROOM`] columns
 /// beside the others
 fn now_fits(room: f32) -> bool {
-    let button = "Remove".width() as f32 * char_width() + 2.0 * DEFAULT_PADDING.x();
+    let button = columns_width("Remove".width()) + 2.0 * DEFAULT_PADDING.x();
     with_now(room, button + address_room(), 4.0)
 }
 
@@ -61,7 +61,7 @@ fn now_fits(room: f32) -> bool {
 /// Name column of [`NAME_ROOM`] columns, `others` pixels of other columns,
 /// and the cell spaces of its `columns`
 fn with_now(room: f32, others: f32, columns: f32) -> bool {
-    let now = "100%".width() as f32 * char_width();
+    let now = columns_width("100%".width());
     let name = NAME_ROOM * char_width() + text_input::DEFAULT_PADDING.x();
     name + now + others + columns * CELL_SPACE + SCROLL_BAR <= room
 }

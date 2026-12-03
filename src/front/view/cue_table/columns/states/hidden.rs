@@ -7,7 +7,7 @@
 use iced::{Theme, widget::text};
 use itertools::Itertools;
 
-use super::{Line, Look, lines};
+use super::{Line, Look, lines, warnings};
 use crate::{
     back::{Active, Cue, Groups, Kind, Problem, Workspace},
     front::view::format,
@@ -37,13 +37,6 @@ pub(in crate::front::view::cue_table) fn shown_lines(
 /// cue nor a light that sets nothing.  A cue with a problem is told by the
 /// problem instead.
 fn hidden_warnings(workspace: &Workspace, groups: &Groups, cue: &Cue, look: Look) -> Vec<Line> {
-    const WARNINGS: [&str; 5] = [
-        "OUTPUT FAILED",
-        "SEND FAILED",
-        "NO OUTPUT",
-        "NO LEVELS",
-        "UNPATCHED",
-    ];
     let member_look = Look {
         patched: look.patched,
         running: look.running,
@@ -57,8 +50,7 @@ fn hidden_warnings(workspace: &Workspace, groups: &Groups, cue: &Cue, look: Look
         .filter(|member| {
             member.kind != Kind::Group && workspace.problem_in(groups, member).is_none()
         })
-        .flat_map(|member| lines(workspace, member, member_look))
-        .filter(|(told, _)| WARNINGS.contains(&told.as_str()))
+        .flat_map(|member| warnings(workspace, member, member_look))
         .unique_by(|(told, _)| told.clone())
         .collect()
 }
