@@ -6,7 +6,9 @@ use super::{
     Sample, Track,
     timing::{span, timeline},
 };
-use crate::back::video::tests::movie::movie;
+use mp4_atom::{Elst, ElstEntry, FixedPoint};
+
+use crate::back::{edit::Cut, video::tests::movie::movie};
 
 /// Returns samples in the order of decoding, each of which shows at its
 /// number of pictures, a second each, and those of `syncs` can start
@@ -94,4 +96,21 @@ fn sync_samples_listed_out_of_order_still_start_decoding() {
         .map(|(index, _)| index)
         .collect();
     assert_eq!(syncs, [0, 3]);
+}
+
+#[test]
+fn an_edit_that_starts_at_the_end_of_time_still_gives_times() {
+    // A picture that shows before the start of an edit as far out as this
+    // lies further before zero than a count of units holds
+    let elst = Elst {
+        entries: vec![ElstEntry {
+            segment_duration: 0,
+            media_time: Some(i64::MAX.cast_unsigned()),
+            media_rate: FixedPoint::from(1_i16),
+        }],
+    };
+    let cut = Cut::of(&elst, 1, 1);
+    let (samples, _) = timeline([1].into_iter(), [-2].into_iter(), None, 1, cut);
+    assert_eq!(samples.len(), 1);
+    assert!(samples[0].shows < 0.0);
 }

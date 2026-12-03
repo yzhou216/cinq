@@ -61,7 +61,7 @@ pub(super) fn timeline(
     let end = cut.map_or(shown_end, |cut| {
         shown_end.min(first.saturating_add(i64::try_from(cut.length).unwrap_or(i64::MAX)))
     });
-    let seconds = |time: i64| (time - first) as f64 / f64::from(timescale.max(1));
+    let seconds = |time: i64| time.saturating_sub(first) as f64 / f64::from(timescale.max(1));
     // A crafted file can list the sync samples out of order, which a binary
     // search would lose
     let syncs: Option<BTreeSet<u32>> = syncs.map(|syncs| syncs.iter().copied().collect());

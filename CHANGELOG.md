@@ -462,6 +462,9 @@ Major changes and improvements in each release of cinq, newest first.
   paused, and the cue fires once the group's time left runs out after the cue
   resumes.  Before, the group showed its time left standing still, yet the cue
   after it fired on schedule.
+- A video file whose edit list starts at the far end of time no longer ends
+  cinq in a debug build, or gives wrong times in a release build.  It now
+  plays or fails as any damaged file does.
 
 ## v0.1.8
 
