@@ -14,19 +14,39 @@ use iced::{
 use super::{
     ROW_PADDING,
     columns::{Column, Line, Look, counted, shown_lines},
+    fitting::Fitted,
     layout::Layout,
     name,
 };
 use crate::{
     back::{Cue, OutputId},
-    front::{App, Message, faults},
+    front::{App, Message},
 };
 
-/// Returns the text of the name of `cue`, which ends with the count of the
-/// cues that a collapsed group holds where the list has no room for the Target
-/// column
-pub(super) fn name_text(app: &App, layout: &Layout, cue: &Cue, counting: bool) -> String {
-    let count = counted(&app.workspace, &layout.groups, cue).filter(|_| counting);
+/// How the name of a collapsed group ends
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Names {
+    /// With the name alone, since the Target column tells what the group holds
+    Plain,
+    /// With the count of the cues that the group holds, where the list has no
+    /// room for the Target column
+    Counted,
+}
+
+impl Names {
+    /// Returns how the names end in the list of `fitting`
+    pub(super) fn of(fitting: &[Fitted]) -> Self {
+        if fitting.iter().any(|&(column, _)| column == Column::Target) {
+            Self::Plain
+        } else {
+            Self::Counted
+        }
+    }
+}
+
+/// Returns the text of the name of `cue`, which ends as `names` say
+pub(super) fn name_text(app: &App, layout: &Layout, cue: &Cue, names: Names) -> String {
+    let count = counted(&app.workspace, &layout.groups, cue).filter(|_| names == Names::Counted);
     Column::Name.text(&app.workspace, &layout.groups, layout.known(), cue)
         + &count.unwrap_or_default()
 }
@@ -71,7 +91,8 @@ pub(super) fn table_column<'a>(
     column: Column,
     width: Option<f32>,
     header: Header,
-    counting: bool,
+    names: Names,
+    failing: Rc<[OutputId]>,
     layout: Rc<Layout<'a>>,
 ) -> table::Column<'a, 'a, &'a Cue, Message> {
     let header: Element<'a, Message> = match header {
@@ -79,8 +100,10 @@ pub(super) fn table_column<'a>(
         Header::Blank => space().into(),
         Header::Spacer(height) => space().height(height).into(),
     };
-    table::column(header, move |cue| cell(app, column, cue, counting, &layout))
-        .width(width.map_or(Fill, Length::Fixed))
+    table::column(header, move |cue| {
+        cell(app, column, cue, names, &failing, &layout)
+    })
+    .width(width.map_or(Fill, Length::Fixed))
 }
 
 /// Returns the cell of `cue` in `column`, padded inside rather than by the
@@ -91,17 +114,19 @@ fn cell<'a>(
     app: &'a App,
     column: Column,
     cue: &'a Cue,
-    counting: bool,
+    names: Names,
+    failing: &[OutputId],
     layout: &Layout,
 ) -> Element<'a, Message> {
     let cell = match column {
         Column::Name => container(name::cell(
             cue,
-            name_text(app, layout, cue, counting),
+            name_text(app, layout, cue, names),
             layout.depth(cue),
             layout.gutter(),
         )),
-        _ => container(padded(app, column, cue, layout)).padding(padding::vertical(ROW_PADDING)),
+        _ => container(padded(app, column, cue, failing, layout))
+            .padding(padding::vertical(ROW_PADDING)),
     };
     mouse_area(cell.width(Fill))
         .on_press(Message::Select(cue.id))
@@ -109,7 +134,13 @@ fn cell<'a>(
 }
 
 /// Returns what a cell of `column` other than a name holds
-fn padded<'a>(app: &'a App, column: Column, cue: &'a Cue, layout: &Layout) -> Element<'a, Message> {
+fn padded<'a>(
+    app: &'a App,
+    column: Column,
+    cue: &'a Cue,
+    failing: &[OutputId],
+    layout: &Layout,
+) -> Element<'a, Message> {
     match column {
         Column::Number => radio(
             cue.number.clone(),
@@ -119,7 +150,7 @@ fn padded<'a>(app: &'a App, column: Column, cue: &'a Cue, layout: &Layout) -> El
         )
         .into(),
         Column::State => {
-            let lines = state_lines(app, layout, cue, &faults::failing(app))
+            let lines = state_lines(app, layout, cue, failing)
                 .into_iter()
                 .map(|(line, style)| broken(line).style(style).into());
             iced::widget::column(lines).into()

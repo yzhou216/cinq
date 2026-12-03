@@ -14,17 +14,16 @@ use iced::{
 
 use super::{
     CELL_PADDING, ROW_PADDING, ROW_SEPARATOR, SCROLL_BAR, SEPARATOR,
-    cells::{Header, table_column},
-    columns::Column,
+    cells::{Header, Names, table_column},
     fitting::{Fitted, fitting},
     heights::heights,
     layout::Layout,
     rows::Rows,
 };
 use crate::{
-    back::Cue,
+    back::{Cue, OutputId},
     front::{
-        App, Message,
+        App, Message, faults,
         keymap::Action,
         view::{CUES, SELECTED, marked_row},
     },
@@ -33,14 +32,22 @@ use crate::{
 pub(super) fn list<'a>(app: &'a App, room: f32, virtual_from: usize) -> Element<'a, Message> {
     let layout = Rc::new(Layout::of(&app.workspace, app.current()));
     let fitting = fitting(app, &layout, room);
-    // Where the Target column is gone, a collapsed group tells its count after its name
-    let counting = fitting.iter().all(|&(column, _)| column != Column::Target);
-    let header = table_of(app, &layout, &fitting, counting, Header::Titled, Vec::new())
-        .padding_y(ROW_PADDING);
+    let names = Names::of(&fitting);
+    // The header holds no cue, so that no cell reads which outputs fail
+    let header = table_of(
+        app,
+        &layout,
+        &fitting,
+        names,
+        &Rc::default(),
+        Header::Titled,
+        Vec::new(),
+    )
+    .padding_y(ROW_PADDING);
     let rows = if app.current().cues.is_empty() {
         empty(app)
     } else {
-        rows(app, &layout, &fitting, counting, room, virtual_from)
+        rows(app, &layout, &fitting, names, room, virtual_from)
     };
     scrolling(header, rows, CUES)
 }
@@ -51,14 +58,15 @@ fn rows<'a>(
     app: &'a App,
     layout: &Rc<Layout<'a>>,
     fitting: &[Fitted],
-    counting: bool,
+    names: Names,
     room: f32,
     virtual_from: usize,
 ) -> Element<'a, Message> {
     let selected = app.navigation.selected().and_then(|id| layout.row_of(id));
+    let failing: Rc<[OutputId]> = faults::failing(app).into();
     // The prediction gives way in a list too narrow for its columns, which builds whole
     let heights = (layout.count() >= virtual_from)
-        .then(|| heights(app, layout, fitting, room, counting))
+        .then(|| heights(app, layout, fitting, room, names))
         .flatten();
     match heights {
         Some(heights) => {
@@ -68,7 +76,8 @@ fn rows<'a>(
                     app,
                     &layout,
                     &fitting,
-                    counting,
+                    names,
+                    &failing,
                     Header::Spacer(above),
                     layout.rows_in(range),
                 )
@@ -78,7 +87,15 @@ fn rows<'a>(
             .into()
         }
         None => {
-            let rows = table_of(app, layout, fitting, counting, Header::Blank, layout.rows());
+            let rows = table_of(
+                app,
+                layout,
+                fitting,
+                names,
+                &failing,
+                Header::Blank,
+                layout.rows(),
+            );
             marked_row(rows.padding_y(0), fitting.len(), selected, SELECTED)
         }
     }
@@ -90,12 +107,21 @@ pub(super) fn table_of<'a>(
     app: &'a App,
     layout: &Rc<Layout<'a>>,
     fitting: &[Fitted],
-    counting: bool,
+    names: Names,
+    failing: &Rc<[OutputId]>,
     header: Header,
     cues: Vec<&'a Cue>,
 ) -> table::Table<'a, Message> {
     let columns = fitting.iter().map(|&(column, width)| {
-        table_column(app, column, width, header, counting, Rc::clone(layout))
+        table_column(
+            app,
+            column,
+            width,
+            header,
+            names,
+            Rc::clone(failing),
+            Rc::clone(layout),
+        )
     });
     table::table(columns, cues)
         .padding_x(CELL_PADDING)

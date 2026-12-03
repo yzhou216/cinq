@@ -11,11 +11,17 @@ use iced::Size;
 pub(in crate::front::view::cue_table) use self::generated::cues;
 use super::heights;
 use crate::{
-    back::Cue,
+    back::{Cue, OutputId},
     front::{
+        faults,
         fixtures::app_of,
         view::{
-            cue_table::{Column, build::table_of, cells::Header, fitting::fitting, layout::Layout},
+            cue_table::{
+                build::table_of,
+                cells::{Header, Names},
+                fitting::fitting,
+                layout::Layout,
+            },
             widget::probe::Rig,
         },
     },
@@ -40,13 +46,15 @@ fn compared(cues: Vec<Cue>, room: f32) -> Option<Compared> {
     let app = app_of(fresh(cues));
     let layout = Rc::new(Layout::of(&app.workspace, app.current()));
     let columns = fitting(&app, &layout, room);
-    let counting = columns.iter().all(|&(column, _)| column != Column::Target);
-    let worked = heights(&app, &layout, &columns, room, counting)?;
+    let names = Names::of(&columns);
+    let failing: Rc<[OutputId]> = faults::failing(&app).into();
+    let worked = heights(&app, &layout, &columns, room, names)?;
     let table = table_of(
         &app,
         &layout,
         &columns,
-        counting,
+        names,
+        &failing,
         Header::Blank,
         layout.rows(),
     )

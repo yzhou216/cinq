@@ -19,7 +19,7 @@ use crate::{
             char_width,
             cue_table::{
                 CELL_PADDING, CELL_SPACE, RADIO, ROW_PADDING,
-                cells::{name_text, state_lines},
+                cells::{Names, name_text, state_lines},
                 columns::Column,
                 fitting::Fitted,
                 layout::Layout,
@@ -37,8 +37,8 @@ type Texted = (Column, f32, Wrapping);
 struct Plan<'a> {
     app: &'a App,
     layout: &'a Layout<'a>,
-    /// Whether the names of collapsed groups end with their count
-    counting: bool,
+    /// How the names of collapsed groups end
+    names: Names,
     /// Room that the table leaves the name, as it divides what the others leave
     name: f32,
     texted: Vec<Texted>,
@@ -49,18 +49,18 @@ struct Plan<'a> {
 /// Returns the heights of the rows that `layout` shows in the columns that
 /// `columns` fits in `room`, or none where the columns leave a name too
 /// little room for the prediction to hold.  The names of collapsed groups
-/// end with their count where `counting`.
+/// end as `names` say.
 pub(in super::super) fn heights(
     app: &App,
     layout: &Layout,
     columns: &[Fitted],
     room: f32,
-    counting: bool,
+    names: Names,
 ) -> Option<Heights> {
     let plan = Plan {
         app,
         layout,
-        counting,
+        names,
         name: name_room(columns, room),
         texted: texted(columns),
         state: state_width(columns),
@@ -135,7 +135,7 @@ impl Plan<'_> {
             Kind::Group => Weight::Bold,
             _ => Weight::Normal,
         };
-        let text = name_text(self.app, self.layout, cue, self.counting);
+        let text = name_text(self.app, self.layout, cue, self.names);
         cell(lines(&text, room, weight, BROKEN))
     }
 
