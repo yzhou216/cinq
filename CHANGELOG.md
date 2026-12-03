@@ -426,6 +426,23 @@ Major changes and improvements in each release of cinq, newest first.
   1 cue, dropped 1 level*.  Before, it set the instruments of the same
   identity, which count from one in each show, so that it lit a different
   light, and a missing one showed as unpatched.
+- The box of the keys that can come next teaches no key of the cue inspector
+  tabs, of folds, or of indenting and outdenting while the outputs show, where
+  they do nothing.  Before, pressing `>` on the outputs listed the motions that
+  indent, and `g` and `z` listed the keys of tabs and folds.
+- The help page, its first steps, and the status bar name only the keys that
+  act, so that a key that an earlier action holds, which the file reports as a
+  problem, is left out, and the next key of the action is named in its place.
+  Before, a keymap that bound undo to `j` and `u` told the operator that `j`
+  undoes a change, though `j` moves to the next cue.
+- An open menu and a field hint only a key that they read, which is one press:
+  Enter picks where no key of a single press is bound to pick, and the key to
+  move to the next field is the first of a single press.  A text field hints
+  no letter for GO, Panic, leaving, or any other key, since a letter types
+  there, but the first key that types nothing.  Before, a keymap that bound
+  pick to `g p` made the bar say `gp: pick` over a menu that reads no sequence,
+  and one that bound Panic to `W` made it say `W: Panic` over a field that types
+  the letter.
 
 ## v0.1.8
 

@@ -11,11 +11,12 @@ use itertools::Itertools;
 
 use super::{
     super::{LINE, format},
-    acts_here, menu_open,
+    keys::Keys,
+    menu_open,
 };
 use crate::{
     back::{Change, CueId, Turn},
-    front::{App, keymap::Action, texts::answered},
+    front::{App, keymap::Action},
 };
 
 /// Tells what a key remarked, why a field was left unapplied, or the latest
@@ -41,18 +42,17 @@ pub(super) fn asked(app: &App) -> Option<String> {
 /// Tells what the latest copy or cut took, with the key that pastes it and,
 /// for a cut, the key that takes it back
 pub(in crate::front::view::status_bar) fn clipped(app: &App) -> Option<String> {
-    let keymap = &app.config.keymap;
     let clipped = app.notices.clipped.as_ref()?;
-    let paste = keymap
-        .hint(Action::PasteBelow, "paste")
-        .filter(|_| app.editable() && acts_here(app, Action::PasteBelow));
-    let undo = keymap.hint(Action::Undo, Action::Undo.name()).filter(|_| {
-        clipped.cut && app.workspace.undoable().is_some() && acts_here(app, Action::Undo)
-    });
+    let paste = Keys(app)
+        .here(Action::PasteBelow, "paste")
+        .filter(|_| app.editable());
+    let undo = Keys(app)
+        .here(Action::Undo, Action::Undo.name())
+        .filter(|_| clipped.cut && app.workspace.undoable().is_some());
     Some(
         iter::once(clipped.told.clone())
-            .chain(paste)
-            .chain(undo)
+            .chain(paste.map(|(_, hint)| hint))
+            .chain(undo.map(|(_, hint)| hint))
             .join(LINE),
     )
 }
@@ -92,12 +92,9 @@ pub(in crate::front::view::status_bar) fn notice(app: &App) -> Option<String> {
     let told = format::leading(facts, &told);
     // A text field keeps every key, so that no key takes the change back
     // there, while a closed list lets the keys of undo and redo act
-    next.map(|_| {
-        if acts_here(app, action) {
-            answered(told, &app.config.keymap, action)
-        } else {
-            told
-        }
+    next.map(|_| match Keys(app).here(action, action.name()) {
+        Some((_, hint)) => format!("{told}{LINE}{hint}"),
+        None => told,
     })
 }
 

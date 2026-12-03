@@ -7,6 +7,7 @@ mod clashes;
 mod consistent;
 mod dropping;
 mod file;
+mod listed;
 mod manual;
 mod messages;
 mod naming;

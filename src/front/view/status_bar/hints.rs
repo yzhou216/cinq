@@ -14,7 +14,7 @@ mod menu;
 pub(super) mod notices;
 
 use keyboard::going;
-pub(super) use keyboard::{acts_here, choosing, in_field, list_ended};
+pub(super) use keyboard::{choosing, in_field, list_ended, reading};
 use keys::Keys;
 
 use crate::front::{

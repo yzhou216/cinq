@@ -16,7 +16,7 @@ use crate::{
     back::{Change, Turn, one_line},
     front::{
         App,
-        keymap::{Action, Press},
+        keymap::{Action, Press, Reading},
         message::Spot,
         view::widget::shortened,
     },
@@ -31,6 +31,21 @@ pub(in crate::front::view::status_bar) fn in_field(app: &App) -> bool {
         && !menu_open(app)
         && app.typing.search().is_none()
         && !app.stage.has_keyboard()
+}
+
+/// Returns how the keyboard reads a binding where it is: one press at a time
+/// in an open menu and in a field, which also types every character key in a
+/// text field, and the keys of a sequence in the cue list
+pub(in crate::front::view::status_bar) fn reading(app: &App) -> Reading {
+    match (
+        menu_open(app),
+        in_field(app),
+        app.typing.keyboard().held.text,
+    ) {
+        (false, false, _) => Reading::Sequences,
+        (false, true, true) => Reading::Typing,
+        _ => Reading::Presses,
+    }
 }
 
 /// Returns whether standby lies past the end of the cue list on show while a

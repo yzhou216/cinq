@@ -56,4 +56,25 @@ impl Message {
                     | Message::Redo(_)
             )
     }
+
+    /// Returns whether the message does anything while the outputs show: those
+    /// that move through rows, those that the outputs act on by code of their
+    /// own, and those that no row concerns.  Standby, the tabs of the cue
+    /// inspector, groups, and folds name cues, which outputs are not.
+    pub fn acts_in_outputs(&self) -> bool {
+        !self.acts_on_rows()
+            || self.moves_through_rows()
+            || matches!(
+                self,
+                Message::Add(..)
+                    | Message::Move(_)
+                    | Message::Copy(_)
+                    | Message::Cut(_)
+                    | Message::Paste(..)
+                    | Message::Delete(_)
+                    | Message::Across(..)
+                    | Message::Undo(_)
+                    | Message::Redo(_)
+            )
+    }
 }

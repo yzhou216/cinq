@@ -111,10 +111,10 @@ impl Press {
         self == self.bare()
     }
 
-    /// Returns whether the key is a character or the space bar, which a
-    /// text field takes for typing
-    pub(super) fn is_character(self) -> bool {
-        matches!(self.key, Name::Char(_))
+    /// Returns whether a text field takes the key for typing: a character or
+    /// the space bar, unless Control or Alt is held
+    pub(super) fn types_in_text(self) -> bool {
+        matches!(self.key, Name::Char(_)) && !self.holds_control_or_alt()
     }
 
     /// Returns whether the key types a character other than the space

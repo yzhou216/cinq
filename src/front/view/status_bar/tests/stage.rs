@@ -5,7 +5,7 @@
 use strum::VariantArray;
 
 use super::{
-    super::hints::{acts_here, notices},
+    super::hints::{keyboard::acts_here, notices},
     added, has_hint, hinted, opened, opened_with,
 };
 use crate::{

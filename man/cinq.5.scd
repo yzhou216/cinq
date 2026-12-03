@@ -505,8 +505,12 @@ next and what each of them does, naming outputs instead of cues while the
 outputs show.  A count typed before or after an operator shows in what a
 motion does, as *the selected cue and the next 6* for *2 d 3 j*.
 The box leaves out the keys that show mode or the stage window would refuse, as
-the status bar does.
+the status bar does, and those that do nothing while the outputs show, such as
+the keys of tabs, folds, and indenting.
 The help page, which lists each action once, names cues and outputs together.
+It and the status bar name only the keys that act, leaving out a key that an
+earlier action holds, which the file reports as a problem, so that an action
+none of whose keys acts has no row.
 A key that completes or continues no sequence is dropped together with the
 keys typed so far, as Vim beeps and drops them, so that a key mistyped halfway,
 such as the *x* of *d x*, never starts a sequence of its own.
@@ -1056,6 +1060,12 @@ page.
 	*paste_below*, *edit*, or *change_name*, and while a text field has it,
 	none of *undo*, *redo*, *hint*, or *add_below* either, which act in a closed
 	drop-down list.
+	A menu, a field, a list, a check box, and a button read one press at a time,
+	so that there the bar hints the first key of a single press that is bound to
+	the action, never a sequence.
+	A text field types every key that is a character, so that it hints the
+	first key that types nothing, such as Escape or Control with a letter, and
+	none where only letters are bound.
 	While the stage window has the keyboard, it hints none of the keys that it
 	leaves to the main window, as listed under the stage window above, and
 	neither does the notice of a change name *undo*.

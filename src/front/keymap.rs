@@ -4,6 +4,7 @@
 
 //! Key bindings, which turn key presses into the messages that buttons send
 
+mod acting;
 mod action;
 mod clashes;
 #[cfg(test)]
@@ -19,9 +20,9 @@ use std::{
     sync::{Arc, LazyLock},
 };
 
-use itertools::Itertools;
 use strum::VariantArray;
 
+pub use acting::Reading;
 pub use action::{Action, Rows};
 #[cfg(test)]
 pub(super) use desk::{declared, desk};
@@ -88,34 +89,6 @@ impl Keymap {
 
     fn keys(&self, action: Action) -> &[Vec<Press>] {
         self.bindings.get(&action).map_or(&[], Vec::as_slice)
-    }
-
-    /// Writes the first key sequence bound to an action, which stands for
-    /// the rest where there is room for one
-    pub fn key(&self, action: Action) -> Option<String> {
-        self.keys(action).first().map(|keys| shown(keys))
-    }
-
-    pub fn hint(&self, action: Action, label: &str) -> Option<String> {
-        self.key(action).map(|keys| format!("{keys}: {label}"))
-    }
-
-    /// Writes the hint of the first binding of an action that is one key
-    /// press and no bare character, for the modes that read one press at a
-    /// time and a bare character as a letter of their own, so that they
-    /// never act on a chord or on a key like that
-    pub fn hint_not_letter(&self, action: Action, label: &str) -> Option<String> {
-        self.keys(action)
-            .iter()
-            .find(|keys| matches!(keys.as_slice(), [only] if only.letter().is_none()))
-            .map(|keys| format!("{}: {label}", shown(keys)))
-    }
-
-    pub fn listed(&self, action: Action) -> String {
-        match self.keys(action) {
-            [] => "none".to_owned(),
-            keys => keys.iter().map(|keys| shown(keys)).join(", "),
-        }
     }
 
     /// Returns the bindings that a key typed in the cue list reads, which

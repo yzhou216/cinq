@@ -41,17 +41,7 @@ pub(super) fn rename(keys: Keys) -> Option<Hint> {
 }
 
 pub(super) fn go(keys: Keys) -> Option<Hint> {
-    // Space types a space while a text field has the keyboard, so that GO
-    // is hinted by a key that is no character, or by none
-    if keys.0.typing.keyboard().held.text {
-        keys.0
-            .config
-            .keymap
-            .hint_over_text(Action::Go, "GO")
-            .map(|hint| (Some(Action::Go), hint))
-    } else {
-        keys.key(Action::Go, "GO")
-    }
+    keys.key(Action::Go, "GO")
 }
 
 pub(super) fn help(keys: Keys) -> Option<Hint> {

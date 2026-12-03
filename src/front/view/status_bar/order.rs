@@ -138,7 +138,11 @@ pub(super) fn outlasting(app: &App) -> Vec<Action> {
         return Vec::new();
     }
     let tab_leaves = (!app.typing.keyboard().held.text || hints::choosing(app))
-        && app.config.keymap.hint(Action::Cancel, "cancel").is_none();
+        && app
+            .config
+            .keymap
+            .hint_in(Action::Cancel, "cancel", hints::reading(app))
+            .is_none();
     [
         Some(Action::Cancel),
         Some(Action::CloseMenu),

@@ -6,7 +6,7 @@
 //! keys typed so far, what the latest opening, saving, or change told, and
 //! the keys that can act now
 //!
-//! Which keys can act depends on where the keyboard is, as [`hints::acts_here`]
+//! Which keys can act depends on where the keyboard is, as [`hints::keyboard::acts_here`]
 //! tells.  While hint mode is on, the hints are the letters of a label typed
 //! so far, the key that leaves the mode, and the keys of GO and Panic.
 //!

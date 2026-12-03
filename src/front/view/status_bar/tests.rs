@@ -9,6 +9,7 @@ mod dead_keys;
 mod fields;
 mod fixtures;
 mod hint_mode;
+mod key_forms;
 mod lists;
 mod menu;
 mod name;

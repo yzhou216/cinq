@@ -134,3 +134,23 @@ fn the_help_page_hides_the_box() {
     let app = after(&["g"]).typing_changed(|typing| typing.with_help(true));
     assert!(view(&app).is_none());
 }
+
+#[test]
+fn the_box_teaches_no_key_that_does_nothing_while_the_outputs_show() {
+    let dead: Vec<_> = ["g", "z", ">", "<"]
+        .into_iter()
+        .flat_map(|prefix| {
+            let outputs =
+                after(&[prefix]).navigating(|navigation| navigation.with_outputs_shown(true));
+            listed(&outputs)
+                .into_iter()
+                .filter(|(_, description)| {
+                    ["inspector tab", "group", "Indent", "Outdent"]
+                        .iter()
+                        .any(|word| description.contains(word))
+                })
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(dead.is_empty(), "{dead:?}");
+}

@@ -64,8 +64,13 @@ fn listed(app: &App) -> Vec<(String, String)> {
     app.config
         .keymap
         .continuations(app.typing.keys())
-        // Keys that show mode or the stage window refuse are not taught, as in the status bar
-        .filter(|&(_, action, operator)| app.refusal(operator.unwrap_or(action)).is_none())
+        // Keys that show mode or the stage window refuse, and those that do
+        // nothing while the outputs show, are not taught, as in the status bar
+        .filter(|&(_, action, operator)| {
+            let action = operator.unwrap_or(action);
+            app.refusal(action).is_none()
+                && (!app.navigation.outputs_shown() || action.acts_in_outputs())
+        })
         .chunk_by(|&(_, action, operator)| (action, operator))
         .into_iter()
         .map(|((action, operator), group)| {

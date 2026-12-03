@@ -71,6 +71,12 @@ impl Action {
             )
     }
 
+    /// Returns whether a key of the action does anything while the outputs
+    /// show in place of the cue list, as the message that it sends does
+    pub fn acts_in_outputs(self) -> bool {
+        self.message(None).acts_in_outputs()
+    }
+
     /// Returns whether a key of the action acts while the help page is
     /// open.  The keys that scroll the page are the page's own, which
     /// `typed` handles before it asks.  The links of the page take labels.
