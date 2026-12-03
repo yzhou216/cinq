@@ -5,21 +5,27 @@
 use unicode_width::UnicodeWidthStr;
 
 use super::{
-    super::{fit::shown, name, notice::Notice},
+    super::{fit::shown, name},
     GO, YIELDING, add, before, opened,
 };
 use crate::{
     back::Workspace,
-    front::{App, update::Show},
+    front::{
+        App,
+        notice::{Notice, Words},
+        update::Show,
+    },
 };
 
 #[test]
 fn a_notice_of_wide_and_accented_characters_never_runs_past_any_room() {
     let told = "Changed the name of cue Überraschung, 日本語のキュー | u: undo";
+    let words = Words::naming("Changed the name of", "Überraschung, 日本語のキュー");
+    let notice = Notice::new(words).answered(["u: undo".to_owned()]);
     (0..=told.width() + 12).for_each(|room| {
         let bar = shown(
             before([GO]),
-            Some(Notice::stored(told)),
+            Some(notice.clone()),
             false,
             room,
             &YIELDING,

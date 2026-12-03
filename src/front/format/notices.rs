@@ -5,20 +5,23 @@
 //! Notices of the status bar about clips, pastes, silences, stops, and undos
 
 use super::{count, leading, number, short};
-use crate::back::{Cue, Output};
+use crate::{
+    back::{Cue, Output},
+    front::notice::Words,
+};
 
 /// Tells what a copy or cut took with `verb`, by the number of the cue, or
 /// else by how many cues
 pub fn clipped(verb: &str, cues: &[Cue]) -> String {
-    of_cues(verb, cues.iter())
+    of_cues(verb, cues.iter()).to_string()
 }
 
 /// Tells what `verb` did to `cues`, by the number of the cue, or else by how
 /// many cues
-pub(super) fn of_cues<'a>(verb: &str, mut cues: impl ExactSizeIterator<Item = &'a Cue>) -> String {
+pub(super) fn of_cues<'a>(verb: &str, mut cues: impl ExactSizeIterator<Item = &'a Cue>) -> Words {
     match (cues.len(), cues.next()) {
-        (1, Some(cue)) => format!("{verb} cue {}", number(cue)),
-        (count, _) => format!("{verb} {count} cues"),
+        (1, Some(cue)) => Words::naming(verb, &number(cue)),
+        (count, _) => Words::plain(format!("{verb} {count} cues")),
     }
 }
 
@@ -40,14 +43,14 @@ pub fn pasted_losses(cues: usize, sends: usize, targets: usize, levels: usize) -
     Some(format!("Pasted {}, dropped {told}", count(cues, "cue")))
 }
 
-/// Tells after `told`, which names what an edit did to `cut` cues, that
+/// Tells what goes after the notice of what an edit did to `cut` cues: that
 /// `stopped` of them were running and stopped by it, since the silence has no
-/// other cause to read from the bar
-pub fn stopping(told: String, cut: usize, stopped: usize) -> String {
+/// other cause to read from the bar, or nothing where none did
+pub fn stopping(cut: usize, stopped: usize) -> String {
     match (cut, stopped) {
-        (_, 0) => told,
-        (1, _) => format!("{told}, which stopped"),
-        (_, stopped) => format!("{told}, {stopped} of which stopped"),
+        (_, 0) => String::new(),
+        (1, _) => ", which stopped".to_owned(),
+        (_, stopped) => format!(", {stopped} of which stopped"),
     }
 }
 

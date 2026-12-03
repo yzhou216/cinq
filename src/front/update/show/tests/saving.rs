@@ -68,12 +68,12 @@ fn change_made_while_saving_stays_unsaved_until_the_next_save() {
 #[test]
 fn edit_that_changes_nothing_leaves_the_version_and_the_notice_alone() {
     let app = App {
-        notices: storm().notices.with_told(Some("Saved".to_owned())),
+        notices: storm().notices.with_told(Some(Notice::plain("Saved"))),
         ..storm()
     };
     let same = app.send(Command::Edit(CueId(1), Edit::Name("Note".to_owned())));
     assert!(!same.show.unsaved());
-    assert_eq!(same.notices.told.as_deref(), Some("Saved"));
+    assert_eq!(noted(&same).as_deref(), Some("Saved"));
     let changed = renamed(same, "Cue");
     assert!(changed.show.unsaved());
     assert_eq!(changed.notices.told, None);

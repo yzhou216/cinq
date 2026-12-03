@@ -34,12 +34,12 @@ fn tab_outlasts_the_words_of_a_notice_in_the_empty_file_field_where_enter_choose
 
 #[test]
 fn the_key_that_leaves_a_field_outlasts_the_words_of_a_notice_that_is_cut() {
-    let told = "Changed the file of cue 13";
+    let told = Words::naming("Changed the file of", "13");
     let hints = before([GO, (Action::Cancel, "Control+c: leave")]);
     let shown = |outlasting: &[Action], room| {
         shown(
             &hints,
-            Some(Notice::stored(told)),
+            Some(Notice::new(told.clone())),
             false,
             room,
             &YIELDING_IN_FIELD,
@@ -57,12 +57,12 @@ fn the_key_that_leaves_a_field_outlasts_the_words_of_a_notice_that_is_cut() {
 
 #[test]
 fn a_notice_that_would_keep_under_three_words_gives_its_room_to_the_keys() {
-    let told = "Added cue 12";
+    let told = Words::naming("Added", "12");
     let hints = before([(Action::Cancel, "Control+c: leave")]);
     let shown = |room| {
         shown(
             &hints,
-            Some(Notice::stored(told)),
+            Some(Notice::new(told.clone())),
             false,
             room,
             &YIELDING_IN_FIELD,
@@ -80,42 +80,49 @@ fn a_notice_that_would_keep_under_three_words_gives_its_room_to_the_keys() {
 #[test]
 fn a_notice_that_is_cut_keeps_the_words_that_tell_which_cue_before_those_that_do_not() {
     let hints = before([(Action::Redo, "Control+r: redo")]);
-    let shown = |told: &str, room| {
+    let shown = |told: Words, room| {
         shown(
             &hints,
-            Some(Notice::stored(told)),
+            Some(Notice::new(told)),
             false,
             room,
             &YIELDING_IN_FIELD,
             &[],
         )
     };
-    let told = "Undid: changed the number of cue 6.5";
+    let named = Words::naming("Undid: changed the number of", "6.5");
+    let told = named.to_string();
     let key = " | Control+r: redo";
     let room = |text: &str| text.width() + key.width();
-    assert_eq!(shown(told, room(told)), format!("{told}{key}"));
+    assert_eq!(shown(named.clone(), room(&told)), format!("{told}{key}"));
     // Dropping the words before the last two, as many as the room asks
     assert_eq!(
-        shown(told, room("Undid: changed the number… cue 6.5")),
+        shown(named.clone(), room("Undid: changed the number… cue 6.5")),
         "Undid: changed the number… cue 6.5 | Control+r: redo"
     );
     assert_eq!(
-        shown(told, room("Undid: changed… cue 6.5") + 1),
+        shown(named.clone(), room("Undid: changed… cue 6.5") + 1),
         "Undid: changed… cue 6.5 | Control+r: redo"
     );
     // Room for a verb alone before the ellipsis still keeps the cue
     assert_eq!(
-        shown(told, room("Undid: changed… cue 6.5") - 1),
+        shown(named.clone(), room("Undid: changed… cue 6.5") - 1),
         "Undid… cue 6.5 | Control+r: redo"
     );
     // Notices that name no cue are cut as before, and so are those of a cue
     // whose words fit whole
     assert_eq!(
-        shown("Moved standby past the end", room("Moved standby past…")),
+        shown(
+            Words::plain("Moved standby past the end"),
+            room("Moved standby past…")
+        ),
         "Moved standby past… | Control+r: redo"
     );
     assert_eq!(
-        shown("Moved cue 13 into a group", room("Moved cue 13 into a…")),
+        shown(
+            Words::naming("Moved", "13").then(" into a group"),
+            room("Moved cue 13 into a…")
+        ),
         "Moved cue 13 into a… | Control+r: redo"
     );
 }

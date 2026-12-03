@@ -88,7 +88,10 @@ fn a_move_is_told_to_enter_or_leave_a_group_only_where_the_depth_changes() {
     assert_eq!(told(&moved(&shown, 3, 1)), "moved cue 3");
     let undone = into.apply(Command::Undo);
     let latest = undone.redoable().expect("the move can be redone");
-    assert_eq!(change(&undone, latest), "moved cue 1 into a group");
+    assert_eq!(
+        change(&undone, latest).to_string(),
+        "moved cue 1 into a group"
+    );
 }
 
 #[test]

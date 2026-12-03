@@ -12,7 +12,7 @@ use iced::Task;
 use super::{Keeping, Read, Show, chooser, named, open};
 use crate::{
     back::{Command, Workspace},
-    front::{App, History, Message, Notices, Problems, keymap::Action, texts::answered},
+    front::{App, History, Message, Notices, Problems, keymap::Action, notice::Notice},
 };
 
 impl App {
@@ -112,14 +112,19 @@ impl App {
     /// Returns the note for the show that goes with unsaved changes: that
     /// they were kept, or the failure to keep them, which the sidebar drops
     /// with the opening and a note of keeping would deny
-    fn kept_note(&self) -> String {
-        self.problems.keep.clone().unwrap_or_else(|| {
-            let kept = format!("Kept the unsaved changes to {}", self.show.name());
-            match self.show.file {
-                Some(_) => answered(kept, &self.config.keymap, Action::Open),
-                None => kept,
-            }
-        })
+    fn kept_note(&self) -> Notice {
+        self.problems.keep.as_deref().map_or_else(
+            || {
+                let kept = format!("Kept the unsaved changes to {}", self.show.name());
+                let open = self
+                    .config
+                    .keymap
+                    .hint(Action::Open, Action::Open.name())
+                    .filter(|_| self.show.file.is_some());
+                Notice::on_one_line(&kept).answered(open)
+            },
+            Notice::on_one_line,
+        )
     }
 
     /// Brings back the kept changes only when they differ from the `saved`
@@ -148,7 +153,7 @@ impl App {
 
     /// Shows the first cue of the show just opened, with `told` as the
     /// message
-    fn starting(self, told: Option<String>) -> Self {
+    fn starting(self, told: Option<Notice>) -> Self {
         let opened = Self {
             notices: self.notices.with_told(told),
             // Cue and output identities restart from one in each show

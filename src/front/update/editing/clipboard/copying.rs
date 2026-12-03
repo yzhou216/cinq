@@ -75,10 +75,10 @@ impl App {
         Self {
             notices: Notices {
                 clipped: app.notices.clipped.map(|clipped| Clipped {
-                    told: format::stopping(
+                    told: format!(
+                        "{}{}",
                         clipped.told,
-                        app.clipboard.cues.len(),
-                        app.notices.stopped.len(),
+                        format::stopping(app.clipboard.cues.len(), app.notices.stopped.len())
                     ),
                     ..clipped
                 }),

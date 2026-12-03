@@ -26,13 +26,12 @@ use super::{
     fit::{fitted, shown},
     hints::hints as hinted,
     mark,
-    notice::Notice,
     order::YIELDING,
     search_columns,
 };
 use crate::{
     back::{Command, Workspace},
-    front::{App, app::Notices, keymap::Action, texts::NO_MATCH},
+    front::{App, app::Notices, keymap::Action, notice::Notice, texts::NO_MATCH},
     testing::memo,
 };
 use fixtures::{
@@ -147,10 +146,12 @@ fn the_search_line_starts_with_a_slash_or_a_question_mark_for_a_search_up() {
 #[test]
 fn a_notice_that_does_not_fit_drops_the_key_that_teaches_then_gives_way_at_a_word() {
     let told = "Cut the output House L, so that cues play on House R | p: paste | u: undo";
+    let notice = Notice::plain("Cut the output House L, so that cues play on House R")
+        .answered(["p: paste".to_owned(), "u: undo".to_owned()]);
     let shown = |room| {
         shown(
             before([GO]),
-            Some(Notice::stored(told)),
+            Some(notice.clone()),
             false,
             room,
             &YIELDING,
@@ -183,16 +184,10 @@ fn a_notice_that_does_not_fit_drops_the_key_that_teaches_then_gives_way_at_a_wor
 
 #[test]
 fn a_notice_cut_where_a_name_ended_in_an_ellipsis_gets_no_second_one() {
-    let told = "Cues play on Dante Virtual S…, deleted the output Sub | u: undo";
+    let notice = Notice::plain("Cues play on Dante Virtual S…, deleted the output Sub")
+        .answered(["u: undo".to_owned()]);
     assert_eq!(
-        shown(
-            before([]),
-            Some(Notice::stored(told)),
-            false,
-            45,
-            &YIELDING,
-            &[]
-        ),
+        shown(before([]), Some(notice), false, 45, &YIELDING, &[]),
         "Cues play on Dante Virtual S… | u: undo"
     );
 }

@@ -7,14 +7,14 @@
 
 use itertools::Itertools;
 
-use super::{
-    super::{format, notice::Notice},
-    keys::Keys,
-    menu_open,
-};
+use super::{super::format, keys::Keys, menu_open};
 use crate::{
     back::{Change, CueId, Turn},
-    front::{App, keymap::Action},
+    front::{
+        App,
+        keymap::Action,
+        notice::{Notice, Words},
+    },
 };
 
 /// Tells what a key remarked, why a field was left unapplied, or the latest
@@ -32,9 +32,9 @@ pub(in crate::front::view::status_bar) fn told(app: &App) -> Option<Notice> {
 /// the latest change to the show
 pub(super) fn asked(app: &App) -> Option<Notice> {
     clipped(app)
-        .or_else(|| app.notices.remark.map(Notice::stored))
-        .or_else(|| app.notices.unapplied.as_deref().map(Notice::stored))
-        .or_else(|| app.notices.told.as_deref().map(Notice::stored))
+        .or_else(|| app.notices.remark.map(Notice::plain))
+        .or_else(|| app.notices.unapplied.as_deref().map(Notice::plain))
+        .or_else(|| app.notices.told.clone())
 }
 
 /// Tells what the latest copy or cut took, with the key that pastes it and,
@@ -48,7 +48,7 @@ pub(in crate::front::view::status_bar) fn clipped(app: &App) -> Option<Notice> {
         .here(Action::Undo, Action::Undo.name())
         .filter(|_| clipped.cut && app.workspace.undoable().is_some());
     Some(
-        Notice::new(clipped.told.as_str())
+        Notice::plain(clipped.told.as_str())
             .answered(paste.into_iter().chain(undo).map(|(_, hint)| hint)),
     )
 }
@@ -72,20 +72,21 @@ pub(in crate::front::view::status_bar) fn notice(app: &App) -> Option<Notice> {
         _ => told,
     };
     let facts = format::consequences_of(workspace, change);
+    let turns = app.notices.turns;
     let (told, action, next) = match turn {
         Turn::Done => (told, Action::Undo, workspace.undoable()),
         Turn::Undone => (
-            format::turned("undid", app.notices.turns, &told),
+            told.map_lead(|lead| format::turned("undid", turns, lead)),
             Action::Redo,
             workspace.redoable(),
         ),
         Turn::Redone => (
-            format::turned("redid", app.notices.turns, &told),
+            told.map_lead(|lead| format::turned("redid", turns, lead)),
             Action::Undo,
             workspace.undoable(),
         ),
     };
-    let told = format::leading(facts, &told);
+    let told = told.map_lead(|lead| format::leading(facts, lead));
     // A text field keeps every key, so that no key takes the change back
     // there, while a closed list lets the keys of undo and redo act
     next.map(|_| match Keys(app).here(action, action.name()) {
@@ -96,14 +97,14 @@ pub(in crate::front::view::status_bar) fn notice(app: &App) -> Option<Notice> {
 
 /// Tells after `told`, the notice of a change to `cues`, which of them the
 /// change stopped
-fn stopping(app: &App, told: String, cues: &[CueId]) -> String {
+fn stopping(app: &App, told: Words, cues: &[CueId]) -> Words {
     let stopped = app
         .notices
         .stopped
         .iter()
         .filter(|cue| cues.contains(cue))
         .count();
-    format::stopping(told, cues.len(), stopped)
+    told.then(format::stopping(cues.len(), stopped))
 }
 
 /// Returns the latest change to the show that the bar tells, which is only a

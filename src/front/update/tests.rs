@@ -111,13 +111,13 @@ pub(super) fn press(key: Key) -> Press {
 
 fn told(app: &App) -> String {
     let (_, change) = app.workspace.latest_change().expect("a change");
-    format::change(&app.workspace, change)
+    format::change(&app.workspace, change).to_string()
 }
 
 fn noticed(app: &App) -> String {
     let (_, change) = app.workspace.latest_change().expect("a change");
     let facts = format::consequences_of(&app.workspace, change);
-    format::leading(facts, &format::change(&app.workspace, change))
+    format::leading(facts, &format::change(&app.workspace, change).to_string())
 }
 
 /// Returns what the status bar tells of the last copy or cut, and whether it

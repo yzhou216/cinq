@@ -18,6 +18,7 @@ fn edited(redo: Edit) -> String {
             unfollowed: None,
         },
     )
+    .to_string()
 }
 
 #[test]

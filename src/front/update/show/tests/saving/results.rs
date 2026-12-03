@@ -18,7 +18,7 @@ fn failed_saving_leaves_the_changes_unsaved() {
         Some("Cannot save storm.cinq.toml: disk full")
     );
     assert_eq!(
-        app.notices.told.as_deref(),
+        noted(&app).as_deref(),
         Some("Cannot save: disk full"),
         "the bar answers the key too, without the name that stands at its left"
     );
@@ -56,7 +56,7 @@ fn saving_ends_the_failure_to_open_whether_it_succeeds_or_fails() {
 fn saving_tells_only_that_it_saved_since_the_bar_names_the_show() {
     let app = renamed(storm(), "Cue");
     let save = saving(&app, "/shows/storm.cinq.toml");
-    let told = app.saved(save).notices.told;
+    let told = noted(&app.saved(save));
     assert_eq!(told.as_deref(), Some("Saved"));
 }
 
@@ -119,7 +119,7 @@ fn failed_save_of_a_show_that_went_does_not_blame_the_show_on_screen() {
     };
     let calm = changed.opened(found(Some(CALM), Some(SHOW), None));
     let after = calm.saved(failed);
-    let told = after.notices.told.as_deref().unwrap_or_default();
+    let told = noted(&after).unwrap_or_default();
     assert!(!told.starts_with("Cannot save"), "{told}");
     assert_eq!(after.problems.file, None);
 }

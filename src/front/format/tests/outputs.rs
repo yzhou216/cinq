@@ -19,6 +19,7 @@ fn outputs(before: Vec<Output>, after: Vec<Output>) -> String {
             anchor: None,
         },
     )
+    .to_string()
 }
 
 #[test]

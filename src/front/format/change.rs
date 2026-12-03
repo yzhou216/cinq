@@ -10,18 +10,21 @@ mod edit;
 mod patch;
 
 use super::{consequences, number, of_cues, short, the_output};
-use crate::back::{Change, CueId, Output, OutputId, Workspace, output_moved_between};
+use crate::{
+    back::{Change, CueId, Output, OutputId, Workspace, output_moved_between},
+    front::notice::Words,
+};
 
 /// Describes a change to the show in few words, starting in lower case, as
 /// the status bar tells what undo or redo acts on
-pub fn change(workspace: &Workspace, change: &Change) -> String {
+pub fn change(workspace: &Workspace, change: &Change) -> Words {
     let named = |id| workspace.cue(id).map_or_else(String::new, number);
     match change {
         Change::Added { cues, .. } => {
             let told = of_cues("added", cues.iter().map(|placed| &placed.cue));
             // Every cue of one add takes the same depth
             match cues.first() {
-                Some(placed) if placed.cue.depth > 0 => format!("{told} in a group"),
+                Some(placed) if placed.cue.depth > 0 => told.then(" in a group"),
                 _ => told,
             }
         }
@@ -30,14 +33,14 @@ pub fn change(workspace: &Workspace, change: &Change) -> String {
             if *cut { "cut" } else { "deleted" },
             cues.iter().map(|placed| &placed.cue),
         ),
-        Change::Moved { cue, .. } => format!("moved cue {}", named(*cue)),
+        Change::Moved { cue, .. } => Words::naming("moved", &named(*cue)),
         Change::Regrouped {
             cues,
             moved: true,
             before,
             after,
             ..
-        } => cues.first().map_or_else(String::new, |&cue| {
+        } => cues.first().map_or_else(Words::default, |&cue| {
             moved_across(
                 &named(cue),
                 Change::depth_in(after, cue).cmp(&Change::depth_in(before, cue)),
@@ -46,15 +49,15 @@ pub fn change(workspace: &Workspace, change: &Change) -> String {
         Change::Regrouped { cues, deeper, .. } => regrouped(&named, cues, *deeper),
         Change::Edited { cue, redo, .. } => edit::edited(&named(*cue), redo),
         Change::Standby(standby) => match standby.after.and_then(|id| workspace.cue(id)) {
-            Some(cue) => format!("moved standby to cue {}", number(cue)),
-            None => "moved standby past the end".to_owned(),
+            Some(cue) => Words::naming("moved standby to", &number(cue)),
+            None => Words::plain("moved standby past the end"),
         },
         Change::Patched {
             edit,
             before,
             after,
-        } => patch::patched(edit, before, after),
-        Change::Restored { .. } => "brought back the unsaved changes".to_owned(),
+        } => Words::plain(patch::patched(edit, before, after)),
+        Change::Restored { .. } => Words::plain("brought back the unsaved changes"),
         Change::Outputs {
             before,
             after,
@@ -62,7 +65,7 @@ pub fn change(workspace: &Workspace, change: &Change) -> String {
             pasted,
             anchor,
             ..
-        } => outputs(workspace, before, after, (*cut, *pasted), *anchor),
+        } => Words::plain(outputs(workspace, before, after, (*cut, *pasted), *anchor)),
     }
 }
 
@@ -127,20 +130,21 @@ fn missing<'a>(from: &'a [Output], of: &[Output]) -> Vec<&'a Output> {
 
 /// Tells that the cue numbered `number` moved, and whether it went into a
 /// group or out of one by how its depth `compared` after the move
-fn moved_across(number: &str, compared: Ordering) -> String {
+fn moved_across(number: &str, compared: Ordering) -> Words {
+    let moved = Words::naming("moved", number);
     match compared {
-        Ordering::Greater => format!("moved cue {number} into a group"),
-        Ordering::Less => format!("moved cue {number} out of a group"),
-        Ordering::Equal => format!("moved cue {number}"),
+        Ordering::Greater => moved.then(" into a group"),
+        Ordering::Less => moved.then(" out of a group"),
+        Ordering::Equal => moved,
     }
 }
 
 /// Tells that `cues` went `deeper` into groups or out of them, by the number
 /// of the cue, or else by how many cues
-fn regrouped(named: &dyn Fn(CueId) -> String, cues: &[CueId], deeper: bool) -> String {
+fn regrouped(named: &dyn Fn(CueId) -> String, cues: &[CueId], deeper: bool) -> Words {
     let way = if deeper { "into" } else { "out of" };
     match cues {
-        [cue] => format!("moved cue {} {way} a group", named(*cue)),
-        cues => format!("moved {} cues {way} groups", cues.len()),
+        [cue] => Words::naming("moved", &named(*cue)).then(format!(" {way} a group")),
+        cues => Words::plain(format!("moved {} cues {way} groups", cues.len())),
     }
 }

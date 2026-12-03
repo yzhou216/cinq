@@ -23,6 +23,7 @@ mod format;
 mod keymap;
 mod layout;
 mod message;
+mod notice;
 #[cfg(test)]
 mod setup;
 mod shorten;

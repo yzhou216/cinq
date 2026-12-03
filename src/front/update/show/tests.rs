@@ -23,12 +23,17 @@ use crate::{
         write,
     },
     back::{Command, Cue, CueId, Edit, Kind, Place},
-    front::Report,
+    front::{Report, notice::Notice},
     testing::fresh,
 };
 
 /// Show file of one list of one memo cue
 const SHOW: &str = "[[list]]\nname = \"Main\"\n\n[[list.cue]]\nid = 1\nnumber = \"1\"\nkind = \"memo\"\nname = \"Note\"\n";
+
+/// Returns what the latest opening or saving told, with the hint of its key
+fn noted(app: &App) -> Option<String> {
+    app.notices.told.as_ref().map(Notice::joined)
+}
 
 const STORM: &str = "/shows/storm.cinq.toml";
 

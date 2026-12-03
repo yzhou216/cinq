@@ -50,17 +50,17 @@ fn opening_a_file_that_is_not_there_starts_a_new_show_that_saving_puts_there() {
 fn opening_another_show_tells_where_the_unsaved_changes_went() {
     let told = "Kept the unsaved changes to storm.cinq.toml | Control+l: open";
     let app = renamed(storm(), "Cue").opened(found(Some(CALM), Some(SHOW), None));
-    assert_eq!(app.notices.told.as_deref(), Some(told));
+    assert_eq!(noted(&app).as_deref(), Some(told));
     // Also when the show opened brings back unsaved changes of its own
     let kept = SHOW.replace("Note", "Calm");
     let app = renamed(storm(), "Cue").opened(found(Some(CALM), Some(SHOW), Some(&kept)));
-    assert_eq!(app.notices.told.as_deref(), Some(told));
+    assert_eq!(noted(&app).as_deref(), Some(told));
     // Without the key for a new show, whose changes only starting cinq
     // without a show brings back
     let untitled = App::default().opened(found(None, None, Some(SHOW)));
     let app = untitled.opened(found(Some(CALM), Some(SHOW), None));
     assert_eq!(
-        app.notices.told.as_deref(),
+        noted(&app).as_deref(),
         Some("Kept the unsaved changes to untitled")
     );
 }

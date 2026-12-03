@@ -11,7 +11,6 @@ use super::{
     super::{
         fit::shown,
         hints_in,
-        notice::Notice,
         order::{self, YIELDING_IN_FIELD},
     },
     GO, added, before, has_hint, held, hinted, holding, opened, opened_with, texts,
@@ -22,6 +21,7 @@ use crate::{
         App,
         app::{Held, Keyboard},
         keymap::{Action, Keymap, desk, sequence},
+        notice::{Notice, Words},
     },
     testing::fresh,
 };

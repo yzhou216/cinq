@@ -14,7 +14,7 @@ use iced::Task;
 use super::{EXTENSION, Saved, Show, chooser, named, with_extension};
 use crate::{
     atomic::{Durability::Synced, next_serial, write_ordered},
-    front::{App, Message, Problems, Report, update::on_own_thread},
+    front::{App, Message, Problems, Report, notice::Notice, update::on_own_thread},
     survive::survived,
     warn,
 };
@@ -101,7 +101,7 @@ impl App {
                     ..self.show
                 };
                 Self {
-                    notices: self.notices.with_told(Some("Saved".to_owned())),
+                    notices: self.notices.with_told(Some(Notice::plain("Saved"))),
                     problems: self.problems.without_files(),
                     workspace,
                     show,
@@ -115,7 +115,7 @@ impl App {
                 },
                 notices: self
                     .notices
-                    .with_told(Some(format!("Cannot save: {reason}"))),
+                    .with_told(Some(Notice::on_one_line(&format!("Cannot save: {reason}")))),
                 problems: Problems {
                     file: Some(format!("Cannot save {}: {reason}", named(&saved.file))),
                     open_failed: false,

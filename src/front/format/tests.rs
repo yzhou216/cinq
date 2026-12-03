@@ -23,7 +23,7 @@ use crate::{
 
 fn told(workspace: &Workspace) -> String {
     let (_, latest) = workspace.latest_change().expect("a command is a change");
-    change(workspace, latest)
+    change(workspace, latest).to_string()
 }
 
 /// Returns the chain that GO fires from the cue `standby` of the first list,

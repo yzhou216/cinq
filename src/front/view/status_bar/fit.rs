@@ -15,9 +15,10 @@ use std::iter;
 use itertools::Itertools;
 use unicode_width::UnicodeWidthStr;
 
-use super::{LINE, giving_way, notice::Notice};
+use super::{LINE, giving_way};
 use crate::front::{
     keymap::Action,
+    notice::Notice,
     view::widget::{ELLIPSIS, shortened as cut_short},
 };
 
@@ -25,12 +26,9 @@ use crate::front::{
 /// `Added cue…` has lost the number that told which cue
 const LEAST_WORDS: usize = 3;
 
-/// Fewest words that stay before the ellipsis of a cut that keeps the words
-/// from the last `cue` on, as in `Undid… cue 6.5`
+/// Fewest words that stay before the ellipsis of a cut that keeps the cue
+/// that the notice names and what follows it, as in `Undid… cue 6.5`
 const LEAST_BEFORE: usize = 1;
-
-/// Marks where the words that tell which cue a notice names begin
-const WHICH: &str = " cue ";
 
 /// Returns the hints joined, each one whole, without as many of those
 /// that give way as it takes for the rest to fit in `room` columns
@@ -107,42 +105,45 @@ pub(super) fn shown(
 /// Returns `told` with the keys after its words that only teach given up,
 /// all but the last, which takes the change back, then with that key given up
 /// too where the notice is of a cue gone silent, then with the words before
-/// the last `cue` of its words given up for an ellipsis, a word fewer
+/// the cue that its words name given up for an ellipsis, a word fewer
 /// each time, then cut after each word of the part in turn, the longest
 /// first, with an ellipsis in place of the rest of the part, which a comma
 /// needs not, since the clause before it is whole
 fn shortened(told: &Notice, silent: bool) -> impl Iterator<Item = String> + '_ {
-    let head = told.words.as_str();
+    let head = told.words.to_string();
     // Of several keys, only the last, which takes the change back, stays
     let last = told.keys.last().filter(|_| told.keys.len() > 1);
     let rest = last.map_or_else(|| told.keys_after(), |last| format!("{LINE}{last}"));
     let lighter = last.map(|_| format!("{head}{rest}"));
     // A cue gone silent is what the operator cannot hear, so that its words
     // outlast the key that takes the change back, which the keys teach
-    let bare = silent.then(|| head.to_owned());
-    let spaces = head.match_indices(' ').map(|(end, _)| end).collect_vec();
-    let words = |end: usize| head[..end].split_whitespace().count();
-    // Words from the last `cue` on tell which cue the change was to, so that
-    // the cuts that drop the words before them come before any that drops them
-    let middles = head
-        .rfind(WHICH)
-        .map(|which| {
-            spaces
-                .iter()
+    let bare = silent.then(|| head.clone());
+    let words = |text: &str| text.split_whitespace().count();
+    let spaces_of = |text: &str| text.match_indices(' ').map(|(end, _)| end).collect_vec();
+    // The cue that the notice names and what follows it tell which cue the
+    // change was to, so that the cuts that drop the words before them come
+    // before any that drops them
+    let lead = told.words.lead();
+    let middles = told
+        .words
+        .named()
+        .map(|named| {
+            spaces_of(lead)
+                .into_iter()
                 .rev()
-                .filter(|&&end| end < which && words(end) >= LEAST_BEFORE)
-                .map(|&end| {
-                    let kept = head[..end].trim_end_matches([',', ':', ';']);
-                    format!("{kept}{ELLIPSIS}{}{rest}", &head[which..])
+                .filter(|&end| words(&lead[..end]) >= LEAST_BEFORE)
+                .map(|end| {
+                    let kept = lead[..end].trim_end_matches([',', ':', ';']);
+                    format!("{kept}{ELLIPSIS}{named}{rest}")
                 })
                 .collect_vec()
         })
         .unwrap_or_default();
-    let cuts = spaces
-        .iter()
+    let cuts = spaces_of(&head)
+        .into_iter()
         .rev()
-        .filter(|&&end| words(end) >= LEAST_WORDS)
-        .map(|&end| {
+        .filter(|&end| words(&head[..end]) >= LEAST_WORDS)
+        .map(|end| {
             let clause = head[..end].ends_with(',');
             let kept = head[..end].trim_end_matches([',', ':', ';']);
             let stop = if clause || kept.ends_with(ELLIPSIS) {

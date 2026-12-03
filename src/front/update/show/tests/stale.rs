@@ -65,7 +65,7 @@ fn show_that_goes_after_a_failure_to_keep_is_not_said_to_be_kept() {
     let failure = "Cannot keep the unsaved changes to storm.cinq.toml: disk full";
     let app = renamed(storm(), "Cue").with_keep_problem(Some(Keeping::Failed(failure.to_owned())));
     let opened = app.opened(found(Some(CALM), Some(SHOW), None));
-    assert_eq!(opened.notices.told.as_deref(), Some(failure));
+    assert_eq!(noted(&opened).as_deref(), Some(failure));
 }
 
 #[test]

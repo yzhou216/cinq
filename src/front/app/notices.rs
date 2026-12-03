@@ -6,15 +6,15 @@
 //! operator does something else
 
 use crate::{
-    back::{CueId, one_line},
-    front::{keymap::Action, update::Clipped},
+    back::CueId,
+    front::{keymap::Action, notice::Notice, update::Clipped},
 };
 
 #[derive(Default)]
 pub(in crate::front) struct Notices {
-    /// What the latest opening or saving told, which the status bar shows
-    /// until the show changes
-    pub(in crate::front) told: Option<String>,
+    /// What the latest opening or saving told, with the hint of the key that
+    /// answers it, which the status bar shows until the show changes
+    pub(in crate::front) told: Option<Notice>,
     /// What the latest copy or cut told, until the operator does anything
     /// but move the selection or switch lists
     pub(in crate::front) clipped: Option<Clipped>,
@@ -35,12 +35,9 @@ pub(in crate::front) struct Notices {
 
 impl Notices {
     /// Returns the notices with `told` as what the latest opening or saving
-    /// told, on one line, since the name of a file in it can hold a line break
-    pub(in crate::front) fn with_told(self, told: Option<String>) -> Self {
-        Self {
-            told: told.as_deref().map(one_line),
-            ..self
-        }
+    /// told
+    pub(in crate::front) fn with_told(self, told: Option<Notice>) -> Self {
+        Self { told, ..self }
     }
 
     pub(in crate::front) fn with_clipped(self, clipped: Option<Clipped>) -> Self {
