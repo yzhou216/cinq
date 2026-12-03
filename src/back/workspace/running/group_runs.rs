@@ -36,14 +36,7 @@ impl Workspace {
         let Some(group) = self.active.iter().find(|group| group.run == run) else {
             return self;
         };
-        let members: Vec<&Active> = self
-            .with_members(group.id)
-            .into_iter()
-            .skip(1)
-            .filter_map(|member| self.active_of(member))
-            .filter(|member| !member.holds())
-            .collect();
-        let spanned = group.spanned_by(members);
+        let spanned = group.spanned_by(self.runs_held_by(group.id));
         let left = spanned.left();
         self.with_each_active(|active| {
             if active.run == run {
@@ -54,23 +47,51 @@ impl Workspace {
         })
     }
 
+    /// Returns the runs of the cues that a group holds, at any depth, apart
+    /// from those of groups, which have the span of their own
+    fn runs_held_by(&self, group: CueId) -> Vec<&Active> {
+        self.with_members(group)
+            .into_iter()
+            .skip(1)
+            .filter_map(|member| self.active_of(member))
+            .filter(|member| !member.holds())
+            .collect()
+    }
+
     /// Drops the runs of groups whose actions have begun and whose cues
     /// have no run left.  Ending a group stops nothing.  A group that holds
     /// groups ends once theirs have, so the search goes on until it finds no
     /// more.
     pub(super) fn without_ended_groups(self) -> Self {
-        self.without_ended_groups_by(false)
+        let ended = self.ended_groups();
+        if ended.is_empty() {
+            self
+        } else {
+            self.without_active_where(|active| ended.contains(&active.id))
+                .without_ended_groups()
+        }
     }
 
     /// Drops the runs of groups as [`Workspace::without_ended_groups`] does
     /// after a stop.  As the stop of any cue does, it also cancels the cues
     /// that the run of each group would start.
     pub(super) fn without_stopped_groups(self) -> Self {
-        self.without_ended_groups_by(true)
+        let ended = self.ended_groups();
+        if ended.is_empty() {
+            self
+        } else {
+            ended
+                .iter()
+                .fold(self, |workspace, &id| workspace.without_followers_of(id))
+                .without_active_where(|active| ended.contains(&active.id))
+                .without_stopped_groups()
+        }
     }
 
-    fn without_ended_groups_by(self, stopped: bool) -> Self {
-        let ended = self.active_where(|active| {
+    /// Returns the groups whose actions have begun and whose cues have no
+    /// run left
+    fn ended_groups(&self) -> Vec<CueId> {
+        self.active_where(|active| {
             active.holds()
                 && active.started
                 && self
@@ -78,22 +99,7 @@ impl Workspace {
                     .iter()
                     .skip(1)
                     .all(|&member| self.active_of(member).is_none())
-        });
-        if ended.is_empty() {
-            self
-        } else {
-            ended
-                .iter()
-                .fold(self, |workspace, &id| {
-                    if stopped {
-                        workspace.without_followers_of(id)
-                    } else {
-                        workspace
-                    }
-                })
-                .without_active_where(|active| ended.contains(&active.id))
-                .without_ended_groups_by(stopped)
-        }
+        })
     }
 }
 

@@ -6,7 +6,7 @@ use super::{
     outputs::{delete_outputs, edit_output, names, rename_output, send_on, sends, sends_of_cue},
     *,
 };
-use crate::back::{Channels, Output, OutputEdit, OutputId};
+use crate::back::{Channels, Identity, Output, OutputEdit, OutputId};
 
 fn ids(workspace: &Workspace) -> Vec<u32> {
     workspace
@@ -38,11 +38,16 @@ fn cut(show: &Workspace, ids: &[u32]) -> Vec<Output> {
         .collect()
 }
 
-fn paste_outputs(show: Workspace, at: usize, outputs: Vec<Output>, restore: bool) -> Workspace {
+fn paste_outputs(
+    show: Workspace,
+    at: usize,
+    outputs: Vec<Output>,
+    identity: Identity,
+) -> Workspace {
     show.apply(Command::PasteOutputs {
         at,
         outputs,
-        restore,
+        identity,
         anchor: None,
     })
 }
@@ -51,7 +56,12 @@ fn paste_outputs(show: Workspace, at: usize, outputs: Vec<Output>, restore: bool
 /// at `at`, as the register of outputs does
 fn cut_and_pasted_back(show: Workspace, ids: &[u32], at: usize) -> Workspace {
     let taken = cut(&show, ids);
-    paste_outputs(show.apply(delete_outputs(ids)), at, taken, true)
+    paste_outputs(
+        show.apply(delete_outputs(ids)),
+        at,
+        taken,
+        Identity::Restored,
+    )
 }
 
 #[test]
@@ -105,7 +115,7 @@ fn a_cut_output_pasted_at_the_top_is_the_first_output_again() {
 fn a_copy_gets_an_identity_a_free_name_and_no_new_cues_or_sends() {
     let show = house_sub_and_lobby();
     let copies = cut(&show, &[2]);
-    let pasted = paste_outputs(show, 2, copies, false);
+    let pasted = paste_outputs(show, 2, copies, Identity::Fresh);
     assert_eq!(names(&pasted), ["House", "Sub", "Sub 2", "Lobby"]);
     assert_eq!(ids(&pasted), [1, 2, 4, 3]);
     let copy = pasted.output(OutputId(4)).expect("the copy is there");
@@ -121,7 +131,7 @@ fn pasting_a_cut_output_twice_restores_it_once_and_copies_it_after() {
         show.apply(delete_outputs(&[2])),
         1,
         [taken.clone(), taken].concat(),
-        true,
+        Identity::Restored,
     );
     assert_eq!(names(&pasted), ["House", "Sub", "Sub 2", "Lobby"]);
     assert_eq!(ids(&pasted), [1, 2, 4, 3]);
@@ -134,7 +144,7 @@ fn a_restored_output_whose_name_is_taken_is_numbered_and_one_that_is_free_is_not
     let gone = show
         .apply(delete_outputs(&[2]))
         .apply(rename_output(3, "Sub"));
-    let back = paste_outputs(gone, 1, taken, true);
+    let back = paste_outputs(gone, 1, taken, Identity::Restored);
     assert_eq!(names(&back), ["House", "Sub 2", "Sub"]);
     assert_eq!(ids(&back), [1, 2, 3]);
 }
@@ -145,7 +155,7 @@ fn an_output_pasted_from_another_show_with_an_identity_here_is_a_copy() {
     let alien = cut(&show, &[1]);
     // The register of the front end would not ask to restore, since the show
     // is another one, but even so no identity is taken that is in use
-    let pasted = paste_outputs(show, 3, alien, true);
+    let pasted = paste_outputs(show, 3, alien, Identity::Restored);
     assert_eq!(names(&pasted), ["House", "Sub", "Lobby", "House 2"]);
     assert_eq!(ids(&pasted), [1, 2, 3, 4]);
 }
@@ -158,14 +168,15 @@ fn show_mode_locks_adding_deleting_and_pasting_outputs() {
     let before = same(show.clone());
     assert_eq!(same(show.clone().apply(Command::add_output(0, 2))), before);
     assert_eq!(same(show.clone().apply(delete_outputs(&[1]))), before);
-    assert_eq!(same(paste_outputs(show, 0, taken, false)), before);
+    assert_eq!(same(paste_outputs(show, 0, taken, Identity::Fresh)), before);
 }
 
 #[test]
 fn a_copy_of_a_numbered_name_takes_the_next_number_and_not_a_second_one() {
     let show = house_sub_and_lobby().apply(rename_output(2, "House R 2"));
     let copies = cut(&show, &[2]);
-    let paste = |show: Workspace, outputs| paste_outputs(show, usize::MAX, outputs, false);
+    let paste =
+        |show: Workspace, outputs| paste_outputs(show, usize::MAX, outputs, Identity::Fresh);
     // Each paste, of the one output or of two of it, takes the lowest free
     let one = paste(show.clone(), copies.clone());
     assert_eq!(names(&one), ["House", "House R 2", "Lobby", "House R 3"]);

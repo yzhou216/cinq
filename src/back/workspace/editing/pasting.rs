@@ -21,7 +21,7 @@ use super::{
     },
     numbering::Numbers,
 };
-use crate::back::{Cue, CueId, Media, Place};
+use crate::back::{Cue, CueId, Identity, Media, Place};
 
 impl Workspace {
     /// Returns a copy of `cue` that another show can take in: its file by
@@ -41,13 +41,13 @@ impl Workspace {
     }
 
     /// Pastes copies of cues into a list at a place as one change, each with
-    /// an identity of its own.  With `restore`, a cue takes back the
-    /// identity it had where the show issued it and no cue holds it, as a cue
-    /// that was cut does, so that the cues that act on it follow it.  A
-    /// second paste of the same cut and a paste of a copy take new
-    /// identities.  A cue keeps its number unless another cue
-    /// holds it, when it takes the next free number, so that a cue that was
-    /// cut keeps its number where it is pasted.  A file inside the
+    /// an identity of its own.  With [`Identity::Restored`], a cue takes
+    /// back the identity it had where the show issued it and no cue holds
+    /// it, as a cue that was cut does, so that the cues that act on it follow
+    /// it.  A second paste of the same cut and a paste of a copy take new
+    /// identities.  A cue keeps its number unless another cue holds it, when
+    /// it takes the next free number, so that a cue that was cut keeps its
+    /// number where it is pasted.  A file inside the
     /// directory of the show goes by its path from there.  A cue whose
     /// target is among the cues pasted together, in the same round of a
     /// clipboard pasted several times, targets the copy of that cue, as in
@@ -62,25 +62,25 @@ impl Workspace {
         list: usize,
         cues: Vec<Cue>,
         at: Place,
-        restore: bool,
+        identity: Identity,
     ) -> Self {
         let Some(target) = self.lists.get(list) else {
             return self;
         };
         let Some(ids) = self
-            .pasted_ids(&cues, restore)
+            .pasted_ids(&cues, identity)
             .filter(|ids| !ids.is_empty())
         else {
             return self;
         };
         let (before, index) = (target.standby, target.index_at(at));
         let pasted = self.copies(cues, &ids, target.depth_at(at));
-        let issued = ids
+        let next_id = ids
             .iter()
-            .filter(|id| u64::from(id.0) >= self.next_id)
-            .count();
+            .map(|id| u64::from(id.0) + 1)
+            .fold(self.next_id, u64::max);
         let workspace = Self {
-            next_id: self.next_id + issued as u64,
+            next_id,
             ..self.with_list(list, |cues| cues.with_pasted(index, pasted))
         };
         workspace.recorded_paste(list, index..index + ids.len(), before, at)
@@ -88,15 +88,15 @@ impl Workspace {
 
     /// Returns the identity that each of `cues` takes, or none once the
     /// identities have run out.  The first cue of an identity takes it back
-    /// when `restore` allows and no cue holds it, and the rest take the next
+    /// when `identity` allows and no cue holds it, and the rest take the next
     /// identities that the show has not issued.
-    pub fn pasted_ids(&self, cues: &[Cue], restore: bool) -> Option<Vec<CueId>> {
+    pub fn pasted_ids(&self, cues: &[Cue], identity: Identity) -> Option<Vec<CueId>> {
         let held: HashSet<CueId> = self.cues().map(|cue| cue.id).collect();
         let back: Vec<bool> = cues
             .iter()
             .scan(HashSet::new(), |taken, cue| {
                 Some(
-                    restore
+                    identity == Identity::Restored
                         && u64::from(cue.id.0) < self.next_id
                         && !held.contains(&cue.id)
                         && taken.insert(cue.id),

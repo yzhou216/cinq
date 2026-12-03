@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use super::{Clipped, EMPTY, PASTE_LIMIT, instruments::by_name};
 use crate::{
-    back::{Command, Cue, CueId, InstrumentId, Output, Place, Sends},
+    back::{Command, Cue, CueId, Identity, InstrumentId, Output, Place, Sends},
     front::{App, format},
 };
 
@@ -33,6 +33,11 @@ impl App {
     ) -> Self {
         let copies = &self.clipboard.cues;
         let elsewhere = self.clipboard.show != self.show.id();
+        let identity = if elsewhere {
+            Identity::Fresh
+        } else {
+            Identity::Restored
+        };
         let kept: HashSet<CueId> = copies
             .iter()
             .map(|cue| cue.id)
@@ -58,13 +63,13 @@ impl App {
         let told = format::pasted_losses(cues.len(), dropped(0), dropped(1), dropped(2));
         let first = self
             .workspace
-            .pasted_ids(&cues, !elsewhere)
+            .pasted_ids(&cues, identity)
             .and_then(|ids| ids.first().copied());
         let paste = Command::Paste {
             list: self.navigation.list(),
             cues,
             at: self.selected_here().map_or(Place::End, place),
-            restore: !elsewhere,
+            identity,
         };
         let app = self.send(paste).showing(first, None);
         Self {

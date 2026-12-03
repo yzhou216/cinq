@@ -5,7 +5,10 @@
 //! What a fired cue does once its pre-wait is over, and the fades that fade
 //! cues and panics make on the level of another cue
 
-use crate::back::{Clip, CueId, Shown};
+use crate::back::{Clip, CueId, SILENCE, Shown};
+
+/// Length in seconds of the fade-out that a panic starts
+pub(in crate::back::workspace) const PANIC_FADE: f64 = 1.0;
 
 /// Change to the level of an audio or video cue that a fade cue or a panic
 /// makes, which also fades out the picture of a video or picture cue that
@@ -28,12 +31,30 @@ pub struct Fade {
 }
 
 impl Fade {
+    /// Returns the fade that a panic makes on every cue it hits, which no
+    /// fade cue makes, and which stops the cue once it ends
+    pub(in crate::back::workspace::running) fn panic() -> Self {
+        Self {
+            by: None,
+            to: SILENCE,
+            remaining: PANIC_FADE,
+            length: PANIC_FADE,
+            then_stop: true,
+            opacity: 1.0,
+        }
+    }
+
+    /// Returns whether a panic makes the fade, and not a fade cue
+    pub(in crate::back::workspace::running) fn panics(&self) -> bool {
+        self.by.is_none()
+    }
+
     /// Returns whether a newer fade may take over from this one.  Nothing
     /// takes over from a panic, and only a fade that stops the cue takes
     /// over from another that stops it, so that no fade brings back a cue
     /// on its way out.
     pub(in crate::back::workspace::running) fn yields_to(&self, newer: &Fade) -> bool {
-        self.by.is_some() && (newer.then_stop || !self.then_stop)
+        !self.panics() && (newer.then_stop || !self.then_stop)
     }
 
     /// Returns the share of the fade that has yet to run, from one as it

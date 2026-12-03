@@ -46,8 +46,8 @@ impl Workspace {
                 list,
                 cues,
                 at,
-                restore,
-            } => self.pasted(list, cues, at, restore),
+                identity,
+            } => self.pasted(list, cues, at, identity),
             Command::Delete(ids) => self.deleted(&ids, false),
             Command::Cut(ids) => self.deleted(&ids, true),
             Command::Move { cue, by } => self.moved(cue, by),
@@ -67,9 +67,9 @@ impl Workspace {
             Command::PasteOutputs {
                 at,
                 outputs,
-                restore,
+                identity,
                 anchor,
-            } => self.pasted_outputs(at, outputs, restore, anchor),
+            } => self.pasted_outputs(at, outputs, identity, anchor),
             Command::MoveOutput { output, by } => self.moved_output(output, by),
             Command::EditOutput(id, edit) => self.edited_output(id, edit),
         }

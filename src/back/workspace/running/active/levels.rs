@@ -25,7 +25,7 @@ impl Active {
     /// Returns how many of `by` dB the run does not follow when its level is
     /// edited by `by`: all of them while it fades out, as the edit leaves it,
     /// and what [`LOUDEST`] holds back otherwise
-    pub(in crate::back::workspace) fn held(&self, by: f32) -> f32 {
+    pub(in crate::back::workspace) fn unfollowed(&self, by: f32) -> f32 {
         match self.fade {
             Some(fade) if fade.then_stop => by,
             _ => (self.level + by - LOUDEST).max(0.0),

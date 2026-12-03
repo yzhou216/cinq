@@ -12,7 +12,7 @@
 
 use super::editing::LIMIT;
 use crate::{
-    back::{Command, Output},
+    back::{Command, Identity, Output},
     front::{
         App, format,
         update::{
@@ -115,13 +115,17 @@ impl App {
                 ..self
             };
         }
-        let restore = register.cut && register.show == self.show.id();
+        let identity = if register.cut && register.show == self.show.id() {
+            Identity::Restored
+        } else {
+            Identity::Fresh
+        };
         let at = self.insertion(above);
         let anchor = self.navigation.output();
         let app = self.send(Command::PasteOutputs {
             at,
             outputs,
-            restore,
+            identity,
             anchor,
         });
         let row = at.min(app.workspace.outputs().len().saturating_sub(1));

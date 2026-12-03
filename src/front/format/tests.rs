@@ -14,8 +14,8 @@ mod targets;
 
 use super::{activity, chain, change, clipped, moving, paused, phase, target};
 use crate::back::{
-    Advance, Command, Cue, CueId, CueList, Edit, InstrumentId, Kind, OutputId, PatchEdit, Place,
-    Sends, Workspace, fresh, group, loaded, memo, sound,
+    Advance, Command, Cue, CueId, CueList, Edit, Identity, InstrumentId, Kind, OutputId, PatchEdit,
+    Place, Sends, Workspace, fresh, group, loaded, memo, sound,
 };
 
 fn told(workspace: &Workspace) -> String {

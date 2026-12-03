@@ -9,7 +9,7 @@ use super::super::{
     settle,
 };
 use crate::back::{
-    Audio, Channels, Command, Fault, Workspace,
+    Audio, Channels, Command, Fault, Identity, Workspace,
     audio::sound::{mixer::Mixer, opener::Opener},
 };
 
@@ -31,7 +31,7 @@ fn moving_copying_cutting_and_pasting_outputs_open_only_the_devices_that_changed
     let copied = moved.apply(Command::PasteOutputs {
         at: 0,
         outputs: vec![sub.clone()],
-        restore: false,
+        identity: Identity::Fresh,
         anchor: None,
     });
     change(&mut audio, &copied);
@@ -47,7 +47,7 @@ fn moving_copying_cutting_and_pasting_outputs_open_only_the_devices_that_changed
     let back = cut.apply(Command::PasteOutputs {
         at: 1,
         outputs: vec![sub],
-        restore: true,
+        identity: Identity::Restored,
         anchor: None,
     });
     change(&mut audio, &back);
@@ -73,7 +73,7 @@ fn pasting_an_output_on_a_device_that_cannot_play_does_not_try_it_again() {
     let copied = workspace.apply(Command::PasteOutputs {
         at: 2,
         outputs: vec![sub],
-        restore: false,
+        identity: Identity::Fresh,
         anchor: None,
     });
     audio.patched(patch(&copied));

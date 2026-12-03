@@ -15,7 +15,7 @@ fn edited(redo: Edit) -> String {
             cue: CueId(1),
             undo,
             redo,
-            held: None,
+            unfollowed: None,
         },
     )
 }

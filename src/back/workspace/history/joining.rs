@@ -7,7 +7,7 @@
 
 mod moves;
 
-use super::{Change, Held};
+use super::{Change, Unfollowed};
 use crate::back::CueId;
 
 impl Change {
@@ -61,16 +61,21 @@ impl Change {
         match (self, next) {
             (
                 Self::Edited {
-                    cue, undo, held, ..
+                    cue,
+                    undo,
+                    unfollowed,
+                    ..
                 },
                 Self::Edited {
-                    redo, held: more, ..
+                    redo,
+                    unfollowed: more,
+                    ..
                 },
             ) => Self::Edited {
                 cue,
                 undo,
                 redo,
-                held: Held::joined(held, more),
+                unfollowed: Unfollowed::joined(unfollowed, more),
             },
             (
                 Self::Outputs { before, .. },

@@ -30,7 +30,7 @@ pub(super) mod tests;
 
 use std::{collections::BTreeMap, iter, path::PathBuf};
 
-pub use command::{Command, Place};
+pub use command::{Command, Identity, Place};
 pub use history::{Change, Turn};
 pub use revision::Revision;
 pub use running::active::{Active, Phase};

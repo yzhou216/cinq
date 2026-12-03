@@ -4,7 +4,7 @@
 
 //! Builders of the commands that tests apply to a workspace
 
-use crate::back::{Command, Cue, CueId, Edit, Kind, Place, workspace::Workspace};
+use crate::back::{Command, Cue, CueId, Edit, Identity, Kind, Place, workspace::Workspace};
 
 pub(in crate::back::workspace::tests) fn add(list: usize, kind: Kind, at: Place) -> Command {
     Command::Add {
@@ -29,7 +29,7 @@ pub(in crate::back::workspace::tests) fn paste(cues: Vec<Cue>, at: Place) -> Com
         list: 0,
         cues,
         at,
-        restore: true,
+        identity: Identity::Restored,
     }
 }
 

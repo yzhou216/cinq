@@ -6,7 +6,7 @@
 
 use super::super::{
     Workspace,
-    history::{Change, Held},
+    history::{Change, Unfollowed},
 };
 use crate::back::{CueId, Edit, Kind, Media, Stamp};
 
@@ -22,12 +22,12 @@ impl Workspace {
             .filter(|undo| *undo != edit);
         match undo {
             Some(undo) => {
-                let held = self.unfollowed(id, &edit);
+                let unfollowed = self.unfollowed(id, &edit);
                 self.changed(id, edit.clone()).recorded(Change::Edited {
                     cue: id,
                     undo,
                     redo: edit,
-                    held,
+                    unfollowed,
                 })
             }
             None => self,
@@ -36,12 +36,12 @@ impl Workspace {
 
     /// Returns the dB of the change that `edit` makes to the level of cue
     /// `id` which its running cue does not follow, with the run that did not
-    fn unfollowed(&self, id: CueId, edit: &Edit) -> Option<Held> {
+    fn unfollowed(&self, id: CueId, edit: &Edit) -> Option<Unfollowed> {
         match (edit, self.cue(id)) {
             (Edit::Level(level), Some(cue)) if cue.kind.plays_file() => {
-                self.active_of(id).map(|active| Held {
+                self.active_of(id).map(|active| Unfollowed {
                     run: active.run,
-                    by: active.held(level - cue.level),
+                    by: active.unfollowed(level - cue.level),
                 })
             }
             _ => None,
@@ -63,15 +63,15 @@ impl Workspace {
         self.changed_by(id, edit, None)
     }
 
-    /// Edits a cue as [`changed`](Self::changed) does, except that a running
-    /// cue of the run that `held` names moves by the dB that it holds more
-    /// than its level changes, which undo and redo use to leave out the part
-    /// of a level change that the run did not follow
+    /// Edits a cue as [`changed`](Self::changed) does, except that the run
+    /// that `unfollowed` names moves by the change in the level of its cue
+    /// less the part that it did not follow, which is how undo and redo
+    /// take back or make again only what the run followed
     pub(in crate::back::workspace) fn changed_by(
         self,
         id: CueId,
         edit: Edit,
-        held: Option<Held>,
+        unfollowed: Option<Unfollowed>,
     ) -> Self {
         let Some(cue) = self.cue(id) else {
             return self;
@@ -82,7 +82,7 @@ impl Workspace {
                 let by = level - cue.level;
                 self.with_active(id, |active| match active.fade {
                     Some(fade) if fade.then_stop => active,
-                    _ => active.moved(by + Held::slack(held, active.run)),
+                    _ => active.moved(by + Unfollowed::slack(unfollowed, active.run)),
                 })
             }
             Edit::Level(level) if cue.kind == Kind::Fade => {

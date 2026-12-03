@@ -12,10 +12,7 @@ use super::{
     active::Fade,
     group_runs::{started_by, waiting_for_ends},
 };
-use crate::back::{Active, Cue, CueId, CueList, SILENCE, Workspace};
-
-/// Length in seconds of the fade-out that a panic starts
-pub(in crate::back::workspace) const PANIC_FADE: f64 = 1.0;
+use crate::back::{Active, Cue, CueId, CueList, Workspace};
 
 impl Workspace {
     /// Returns the cues that the next GO of `list` fires, each with its
@@ -72,31 +69,8 @@ impl Workspace {
             .lists
             .get(list)
             .into_iter()
-            .flat_map(|cues| {
-                let groups = cues.groups();
-                let chain: Vec<(&Cue, f32, u32)> = self
-                    .chain_from(cues, start)
-                    .zip(self.next_run..)
-                    .map(|((cue, delay), run)| (cue, delay, run))
-                    .collect();
-                let runs: Vec<(CueId, u32)> =
-                    chain.iter().map(|&(cue, _, run)| (cue.id, run)).collect();
-                let spanned: Vec<(&Cue, Active)> = chain
-                    .into_iter()
-                    .zip(started_by(&groups, &runs))
-                    .map(|((cue, delay, run), after)| {
-                        let span = Active::new(cue, run, after, delay.into()).spanning(
-                            groups.action_of(cue, &|id| self.cue(id)).into(),
-                            groups.endless(cue),
-                        );
-                        (cue, span)
-                    })
-                    .collect();
-                waiting_for_ends(&groups, &spanned)
-                    .into_iter()
-                    .map(|run| run.advanced(offset))
-                    .collect::<Vec<_>>()
-            })
+            .flat_map(|cues| self.chain_runs(cues, start))
+            .map(|run| run.advanced(offset))
             .collect();
         let next_run = fired.last().map_or(self.next_run, |active| active.run + 1);
         let workspace = fired
@@ -109,19 +83,38 @@ impl Workspace {
         }
     }
 
+    /// Returns the runs that firing the chain from `start` makes.  Each
+    /// takes the next run number in order, and has the run that starts it, the
+    /// span of a group that the cues it holds set, and the end of the group
+    /// that it waits for.
+    fn chain_runs(&self, cues: &CueList, start: CueId) -> Vec<Active> {
+        let groups = cues.groups();
+        let chain: Vec<(&Cue, f32, u32)> = self
+            .chain_from(cues, start)
+            .zip(self.next_run..)
+            .map(|((cue, delay), run)| (cue, delay, run))
+            .collect();
+        let runs: Vec<(CueId, u32)> = chain.iter().map(|&(cue, _, run)| (cue.id, run)).collect();
+        let spanned: Vec<(&Cue, Active)> = chain
+            .into_iter()
+            .zip(started_by(&groups, &runs))
+            .map(|((cue, delay, run), after)| {
+                let span = Active::new(cue, run, after, delay.into()).spanning(
+                    groups.action_of(cue, &|id| self.cue(id)).into(),
+                    groups.endless(cue),
+                );
+                (cue, span)
+            })
+            .collect();
+        waiting_for_ends(&groups, &spanned)
+    }
+
     pub(in crate::back::workspace) fn panic(self) -> Self {
         let fading = self
             .active
             .iter()
-            .any(|active| active.fade.is_some_and(|fade| fade.by.is_none()));
-        let fade = Fade {
-            by: None,
-            to: SILENCE,
-            remaining: PANIC_FADE,
-            length: PANIC_FADE,
-            then_stop: true,
-            opacity: 1.0,
-        };
+            .any(|active| active.fade.is_some_and(|fade| fade.panics()));
+        let fade = Fade::panic();
         // A group that has begun lasts while the cues it holds fade out, and
         // one that waits out its pre-wait goes as any waiting cue does
         self.without_active_where(|active| {

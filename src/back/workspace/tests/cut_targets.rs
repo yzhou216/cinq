@@ -68,7 +68,7 @@ fn cut_cue_does_not_take_back_its_identity_where_the_paste_does_not_restore() {
             list: 0,
             cues: copies,
             at: Place::End,
-            restore: false,
+            identity: Identity::Fresh,
         });
     assert_eq!(ids(&pasted), [2, 3]);
 }
@@ -113,7 +113,7 @@ fn cue_pasted_alone_keeps_a_target_that_the_show_has_in_another_list() {
         list: 1,
         cues: copies,
         at: Place::End,
-        restore: true,
+        identity: Identity::Restored,
     });
     assert_eq!(
         pasted.lists()[1].cues.last().and_then(|cue| cue.target),

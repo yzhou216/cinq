@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{super::command::Effect, *};
-use crate::back::{OutputEdit, OutputId, PatchEdit};
+use super::{super::command::effect::Effect, *};
+use crate::back::{Identity, OutputEdit, OutputId, PatchEdit};
 
 fn group_of(effect: Effect) -> Vec<Command> {
     let cue = CueId(1);
@@ -20,7 +20,7 @@ fn group_of(effect: Effect) -> Vec<Command> {
                 list: 0,
                 cues: Vec::new(),
                 at: Place::End,
-                restore: true,
+                identity: Identity::Restored,
             },
             Command::Delete(Vec::new()),
             Command::Cut(Vec::new()),
@@ -36,7 +36,7 @@ fn group_of(effect: Effect) -> Vec<Command> {
             Command::PasteOutputs {
                 at: 0,
                 outputs: Vec::new(),
-                restore: false,
+                identity: Identity::Fresh,
                 anchor: None,
             },
             Command::MoveOutput { output, by: 1 },

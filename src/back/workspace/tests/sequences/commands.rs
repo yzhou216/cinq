@@ -5,7 +5,7 @@
 use strum::VariantArray;
 
 use super::{super::*, dice::Dice};
-use crate::back::{Advance, Edit, LOUDEST, SILENCE};
+use crate::back::{Advance, Edit, Identity, LOUDEST, SILENCE};
 
 const WORDS: [&str; 5] = ["", "Storm", "Rain \"a\"", "x\ny", "  "];
 const TIMES: [f32; 6] = [0.0, 0.025, 0.5, 1.0, 3.0, 12.0];
@@ -106,7 +106,11 @@ pub(super) fn command(workspace: &Workspace, dice: &mut Dice, clipboard: &mut Ve
             list,
             cues: clipboard.clone(),
             at: place(workspace, dice, list),
-            restore: dice.chance(50),
+            identity: if dice.chance(50) {
+                Identity::Restored
+            } else {
+                Identity::Fresh
+            },
         },
         27..=35 => Command::Move {
             cue: id,

@@ -26,7 +26,7 @@ impl Active {
     /// stops it, so that no sound may start or join for it
     pub(in crate::back) fn panicked(&self) -> bool {
         self.fade
-            .is_some_and(|fade| fade.by.is_none() && fade.then_stop)
+            .is_some_and(|fade| fade.panics() && fade.then_stop)
     }
 
     /// Returns the clip of an audio or video cue while it has yet to sound,

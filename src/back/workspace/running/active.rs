@@ -9,7 +9,7 @@
 //! tick forty times a second for an hour would drift by seconds in `f32`.
 
 mod clock;
-mod effect;
+pub(in crate::back::workspace) mod effect;
 mod group;
 mod levels;
 mod playing;
