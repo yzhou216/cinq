@@ -100,7 +100,8 @@ A network cue sends one OSC message when it starts.  For TCP, the destination
 is \texttt{host:port}.  For UDP, it is \texttt{udp://host:port}.  The message
 is an address that starts with a slash, followed by arguments.  Each argument
 is a number or text.  Double quotes keep text with spaces whole.  An integer
-too large for 32 bits goes out as a string of its digits.
+too large for 32 bits but not for 64 goes out as a string of its digits, and a
+larger one as a decimal number.
 
 \begin{enumerate}
 \item Select cue~6 and click the \ui{Basics} tab.  The \ui{Destination} and

@@ -110,7 +110,10 @@ as \texttt{1}, \texttt{2.5}, or \texttt{E1}; its \ui{Name}; and its
 \key{Alt+ArrowUp} and \key{Alt+ArrowDown} move the selected cue up and down
 the list, and \ui{Delete cue} deletes it.  Cues can also be copied, cut, and
 pasted, with the keys that Chapter~\ref{ch:keys} lists.  cinq keeps its own
-clipboard, which the desktop does not see.
+clipboard, which the desktop does not see.  A cue that is cut and pasted back
+into the same show is the cue that it was, so that the stop, pause, start,
+GoTo, and fade cues that act on it keep acting on it, while a copy is a new
+cue.
 
 The status bar at the bottom of the window shows each change along with the
 key that undoes it, and after an undo, the key that redoes it.  cinq never
