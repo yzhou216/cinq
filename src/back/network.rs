@@ -25,17 +25,14 @@ mod address;
 mod connection;
 mod dispatch;
 mod patience;
+mod pending;
 #[cfg(test)]
 mod tests;
 mod worker;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
-        mpsc,
-    },
+    sync::{Arc, Mutex, mpsc},
     thread,
     time::{Duration, Instant},
 };
@@ -44,6 +41,7 @@ use super::osc::Outgoing;
 use crate::lock::lock;
 use dispatch::dispatch;
 use patience::Patience;
+use pending::Pending;
 
 const CHECK: Duration = Duration::from_millis(100);
 
@@ -52,7 +50,7 @@ struct Shared {
     /// Why the last message to each destination failed, in the words of
     /// [`crate::warn::words`], until one gets there
     problems: Mutex<BTreeMap<String, String>>,
-    pending: AtomicUsize,
+    pending: Pending,
 }
 
 pub struct Network {
@@ -86,9 +84,7 @@ impl Network {
     /// Hands over `messages` as though at `handed`, for tests of lateness
     fn send_since(&self, messages: Vec<Outgoing>, handed: Instant) {
         if !messages.is_empty() {
-            self.shared
-                .pending
-                .fetch_add(messages.len(), Ordering::Relaxed);
+            self.shared.pending.add(messages.len());
             let stamped = messages
                 .into_iter()
                 .map(|message| (handed, message))
@@ -97,9 +93,7 @@ impl Network {
             // the handling of a message causes, and then no worker will take
             // the count back
             if let Err(gone) = self.sender.send(stamped) {
-                self.shared
-                    .pending
-                    .fetch_sub(gone.0.len(), Ordering::Relaxed);
+                self.shared.pending.done(gone.0.len());
             }
         }
     }
@@ -136,7 +130,7 @@ impl Network {
     /// Returns how often the interface should look again while messages are
     /// on their way, since they can change the problems
     pub fn checks(&self) -> Option<Duration> {
-        (self.shared.pending.load(Ordering::Relaxed) > 0).then_some(CHECK)
+        self.shared.pending.any().then_some(CHECK)
     }
 }
 
@@ -145,9 +139,6 @@ impl Drop for Network {
     /// most, which is as long as any of them may take, so that a network cue
     /// fired just before the window closes still goes out
     fn drop(&mut self) {
-        let end = Instant::now() + self.patience.late;
-        while self.shared.pending.load(Ordering::Relaxed) > 0 && Instant::now() < end {
-            thread::sleep(Duration::from_millis(5));
-        }
+        self.shared.pending.wait_idle(self.patience.late);
     }
 }

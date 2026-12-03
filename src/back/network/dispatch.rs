@@ -9,7 +9,6 @@ use std::{
     collections::BTreeMap,
     sync::{
         Arc,
-        atomic::Ordering,
         mpsc::{self, RecvTimeoutError},
     },
     thread,
@@ -64,7 +63,7 @@ pub(super) fn dispatch(
                     workers.insert(destination, (Instant::now(), queue));
                 }
                 Err(_) => {
-                    shared.pending.fetch_sub(1, Ordering::Relaxed);
+                    shared.pending.done(1);
                 }
             }
         }
@@ -77,7 +76,7 @@ pub(super) fn dispatch(
 /// nothing else would
 pub(super) fn hand(queue: &Queue, message: (Instant, Outgoing), shared: &Shared) {
     if queue.send(message).is_err() {
-        shared.pending.fetch_sub(1, Ordering::Relaxed);
+        shared.pending.done(1);
     }
 }
 

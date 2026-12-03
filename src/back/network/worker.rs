@@ -8,7 +8,7 @@
 use std::{
     io,
     net::{SocketAddr, TcpStream},
-    sync::{atomic::Ordering, mpsc},
+    sync::mpsc::{self, RecvTimeoutError},
     time::Instant,
 };
 
@@ -18,9 +18,6 @@ use crate::{
     lock::lock,
     survive, warn,
 };
-
-/// What a worker keeps of its destination, with when it last took a message
-pub(super) type Kept = (Instant, Link);
 
 /// Open TCP connection of a destination, or the address that the host name
 /// of a UDP destination resolved to, which a burst of datagrams then looks
@@ -33,43 +30,56 @@ pub(super) enum Link {
 
 /// Delivers the messages to `destination` in order until its queue ends,
 /// which closes the connection, with `resolve` finding the address of a UDP
-/// host.  A message whose delivery panics fails like one that cannot be
-/// sent, and the worker goes on to the next.
+/// host.  A burst ends when no message comes for [`Patience::quiet`], and
+/// the link goes with it, or when a message was handed over after that
+/// long a quiet since the link was last used.  A message whose delivery
+/// panics fails like one that cannot be sent, and the worker goes on to the
+/// next.
 pub(super) fn work(
     destination: &str,
     messages: &mpsc::Receiver<(Instant, Outgoing)>,
     shared: &Shared,
     patience: Patience,
-    resolve: fn(&str) -> io::Result<SocketAddr>,
+    resolve: impl Fn(&str) -> io::Result<SocketAddr>,
 ) {
-    messages.iter().fold(None, |kept, (handed, outgoing)| {
-        // Burst ends after a quiet second, whenever the dispatcher notices
-        let fresh = kept.filter(|(used, _): &Kept| used.elapsed() <= patience.quiet);
-        let delivered = survive::survived("network output", || {
-            deliver(fresh, outgoing, handed, patience, resolve)
+    std::iter::repeat_with(|| messages.recv_timeout(patience.quiet))
+        .map_while(|received| match received {
+            Ok(message) => Some(Some(message)),
+            Err(RecvTimeoutError::Timeout) => Some(None),
+            Err(RecvTimeoutError::Disconnected) => None,
         })
-        .unwrap_or_else(|reason| Err(io::Error::other(format!("internal error: {reason}"))));
-        let kept = match delivered {
-            Ok(kept) => {
-                drop(lock(&shared.problems).remove(destination));
-                kept
-            }
-            Err(error) => {
-                warn::once(&format!("network cue to {destination}: {error}"));
-                lock(&shared.problems).insert(destination.to_owned(), warn::words(&error));
-                None
-            }
-        };
-        shared.pending.fetch_sub(1, Ordering::Relaxed);
-        kept
-    });
+        .fold(None, |kept: Option<(Instant, Link)>, message| {
+            // Nothing came within the quiet spell, which ends the burst
+            let (handed, outgoing) = message?;
+            // A wait that ended late on a busy machine cannot hide a quiet spell,
+            // since the message is judged by its own time
+            let link = kept
+                .filter(|(used, _)| !patience.outlasted(*used, handed))
+                .map(|(_, link)| link);
+            let delivered = survive::survived("network output", || {
+                deliver(link, outgoing, handed, patience, &resolve)
+            })
+            .unwrap_or_else(|reason| Err(io::Error::other(format!("internal error: {reason}"))));
+            let kept = match delivered {
+                Ok(link) => {
+                    drop(lock(&shared.problems).remove(destination));
+                    Some((Instant::now(), link))
+                }
+                Err(error) => {
+                    warn::once(&format!("network cue to {destination}: {error}"));
+                    lock(&shared.problems).insert(destination.to_owned(), warn::words(&error));
+                    None
+                }
+            };
+            shared.pending.done(1);
+            kept
+        });
 }
 
-/// Returns what the worker keeps of the destination after the message, if
-/// anything, with `resolve` finding the address of a UDP host that it does
-/// not keep
+/// Returns what the worker keeps of the destination after the message, with
+/// `resolve` finding the address of a UDP host that it does not keep
 pub(super) fn deliver(
-    kept: Option<Kept>,
+    link: Option<Link>,
     Outgoing {
         destination,
         packet,
@@ -77,8 +87,7 @@ pub(super) fn deliver(
     handed: Instant,
     patience: Patience,
     resolve: impl FnOnce(&str) -> io::Result<SocketAddr>,
-) -> io::Result<Option<Kept>> {
-    let link = kept.map(|(_, link)| link);
+) -> io::Result<Link> {
     match destination {
         Destination::Udp(address) => {
             patience.left(handed)?;
@@ -89,7 +98,7 @@ pub(super) fn deliver(
             // Finding the host may have taken the rest of the time
             patience.left(handed)?;
             udp_socket()?.send_to(&packet, to)?;
-            Ok(Some((Instant::now(), Link::Udp(to))))
+            Ok(Link::Udp(to))
         }
         Destination::Tcp(address) => {
             let stream = link.and_then(|link| match link {
@@ -97,7 +106,7 @@ pub(super) fn deliver(
                 Link::Udp(_) => None,
             });
             connection::written(stream, &address, &osc::framed(&packet), handed, patience)
-                .map(|stream| Some((Instant::now(), Link::Tcp(stream))))
+                .map(Link::Tcp)
         }
     }
 }

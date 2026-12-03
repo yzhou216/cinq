@@ -117,7 +117,7 @@ fn messages_to_a_thread_that_has_gone_are_not_left_counted() {
         patience: Patience::STANDARD,
     };
     network.send(message(Destination::Udp("127.0.0.1:9".to_owned()), 1));
-    assert_eq!(network.shared.pending.load(Ordering::Relaxed), 0);
+    assert!(!network.shared.pending.any());
     assert_eq!(network.checks(), None);
 }
 
@@ -126,10 +126,10 @@ fn message_to_a_worker_that_has_gone_is_not_left_counted() {
     let (queue, gone) = std::sync::mpsc::channel();
     drop(gone);
     let shared = crate::back::network::Shared::default();
-    shared.pending.store(1, Ordering::Relaxed);
+    shared.pending.add(1);
     let outgoing = message(Destination::Udp("127.0.0.1:9".to_owned()), 1).remove(0);
     crate::back::network::dispatch::hand(&queue, (Instant::now(), outgoing), &shared);
-    assert_eq!(shared.pending.load(Ordering::Relaxed), 0);
+    assert!(!shared.pending.any());
 }
 
 fn panicking_resolver(address: &str) -> std::io::Result<std::net::SocketAddr> {
@@ -139,9 +139,12 @@ fn panicking_resolver(address: &str) -> std::io::Result<std::net::SocketAddr> {
 
 /// Waits until nothing is pending, and fails the test if that never happens
 fn pending_gone(shared: &crate::back::network::Shared) {
-    waiting::until("nothing pending", || {
-        (shared.pending.load(Ordering::Relaxed) == 0).then_some(())
-    });
+    shared.pending.wait_idle(waiting::LIMIT);
+    assert!(
+        !shared.pending.any(),
+        "messages were still pending after {:?}",
+        waiting::LIMIT
+    );
 }
 
 #[test]
@@ -162,7 +165,7 @@ fn message_whose_delivery_panics_fails_alone_and_the_worker_sends_the_next() {
         })
     };
     let outgoing = |destination, byte| (Instant::now(), message(destination, byte).remove(0));
-    shared.pending.store(1, Ordering::Relaxed);
+    shared.pending.add(1);
     queue
         .send(outgoing(Destination::Udp("panic.test:1".to_owned()), 1))
         .unwrap();
@@ -173,11 +176,11 @@ fn message_whose_delivery_panics_fails_alone_and_the_worker_sends_the_next() {
             .map(String::as_str),
         Some("internal error: the resolver failed")
     );
-    shared.pending.store(1, Ordering::Relaxed);
+    shared.pending.add(1);
     queue.send(outgoing(udp_to(&socket), 2)).unwrap();
     assert_eq!(datagram(&socket), [2; 4]);
     drop(queue);
     worker.join().expect("the worker survived the panic");
-    assert_eq!(shared.pending.load(Ordering::Relaxed), 0);
+    assert!(!shared.pending.any());
     assert!(crate::lock::lock(&shared.problems).is_empty());
 }

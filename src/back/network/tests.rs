@@ -12,7 +12,7 @@ use std::{
     io::{ErrorKind, Read, Write},
     iter,
     net::{TcpListener, TcpStream, UdpSocket},
-    sync::atomic::Ordering,
+    sync::atomic::{AtomicUsize, Ordering},
     thread,
     time::{Duration, Instant},
 };

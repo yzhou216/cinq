@@ -26,6 +26,14 @@ impl Patience {
         quiet: Duration::from_secs(1),
     };
 
+    /// Returns whether a link last used at `used` had lain quiet for longer
+    /// than [`Self::quiet`] when a message was handed over at `handed`.  The
+    /// time of the message decides, not that of the worker, which a busy
+    /// machine may wake late.
+    pub(super) fn outlasted(self, used: Instant, handed: Instant) -> bool {
+        handed.saturating_duration_since(used) > self.quiet
+    }
+
     /// Returns how much longer a message handed over at `handed` may wait,
     /// or a timeout where it has waited too long
     pub(super) fn left(self, handed: Instant) -> io::Result<Duration> {
