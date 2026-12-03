@@ -6,8 +6,9 @@ use std::time::{Duration, Instant};
 
 use super::{playing, show};
 use crate::{
-    back::{Active, Command, CueId, Media, Phase, TICK, Workspace, loaded, sound},
+    back::{Active, Command, CueId, Media, Phase, TICK, Workspace},
     front::{App, Message, Report},
+    testing::{loaded, sound},
 };
 
 #[test]

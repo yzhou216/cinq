@@ -60,11 +60,14 @@ use std::path::Path;
 
 use controls::{control, fade_out, fade_under, goto_cue, pause_cue, stop_cue};
 pub(in crate::back) use controls::{devamp_cue, start_cue};
-pub(crate) use cues::*;
-pub(crate) use fixtures::*;
+pub(in crate::back) use cues::*;
+pub(in crate::back) use fixtures::*;
 
 use super::{Workspace, running::active::effect::PANIC_FADE};
-use crate::back::{
-    Advance, Command, Cue, CueId, CueList, Edit, Identity, Kind, Media, Phase, Place, Problem,
-    SILENCE,
+use crate::{
+    back::{
+        Advance, Command, Cue, CueId, CueList, Edit, Identity, Kind, Media, Phase, Place, Problem,
+        SILENCE,
+    },
+    testing::{audio, fresh, group, ids, loaded, memo, silent, sound, targets, video},
 };

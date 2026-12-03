@@ -31,8 +31,9 @@ use super::{
     search_columns,
 };
 use crate::{
-    back::{Command, Workspace, memo},
+    back::{Command, Workspace},
     front::{App, app::Notices, keymap::Action, texts::NO_MATCH},
+    testing::memo,
 };
 use fixtures::{
     GO, add, added, before, clipped, clipping, covered, deleted, has_hint, held, hints,

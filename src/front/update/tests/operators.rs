@@ -9,7 +9,7 @@ use super::*;
 use crate::front::keymap::Action::{self, Copy, Cut, Delete, First, Last, Next, Previous};
 
 pub(super) fn rows(app: &App) -> Vec<u32> {
-    crate::back::ids(&app.workspace)
+    crate::testing::ids(&app.workspace)
 }
 
 pub(super) fn across(app: App, operator: Action, motion: Action, count: Option<usize>) -> App {

@@ -4,12 +4,12 @@
 
 use super::{cancel::COLUMNS, has_hint, hints_fitted, holding, memo, opened, opened_with, taken};
 use crate::{
-    back::fresh,
     front::{
         App,
         keymap::{Keymap, desk},
         update::Show,
     },
+    testing::fresh,
 };
 
 #[test]

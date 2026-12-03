@@ -13,8 +13,9 @@ use super::{
     texts, told, yellows,
 };
 use crate::{
-    back::{Command, Cue, CueId, Edit, Kind, Workspace, fresh},
+    back::{Command, Cue, CueId, Edit, Kind, Workspace},
     front::view::theme,
+    testing::fresh,
 };
 
 fn group(collapsed: bool) -> Cue {

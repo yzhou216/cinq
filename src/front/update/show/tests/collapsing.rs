@@ -4,8 +4,9 @@
 
 use super::*;
 use crate::{
-    back::{Cue, fresh},
+    back::Cue,
     front::{Message, message::Fold},
+    testing::fresh,
 };
 
 fn closed() -> String {

@@ -116,7 +116,7 @@ fn a_fade_pasted_into_another_show_with_its_target_targets_the_copy() {
         .opened(found(Some(CALM), Some(FADING), None))
         .with_pasted(|_| Place::End, 1);
     assert_eq!(
-        crate::back::targets(&elsewhere.workspace),
+        crate::testing::targets(&elsewhere.workspace),
         [(1, None), (2, Some(1)), (3, None), (4, Some(3))]
     );
 }

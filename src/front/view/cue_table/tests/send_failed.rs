@@ -8,7 +8,10 @@ use super::{
     super::columns::states::{Look, lines},
     yellows,
 };
-use crate::back::{Cue, CueId, Kind, fresh};
+use crate::{
+    back::{Cue, CueId, Kind},
+    testing::fresh,
+};
 
 fn network(id: u32, destination: &str) -> Cue {
     Cue::new(CueId(id), id.to_string(), Kind::Network, "Fire")

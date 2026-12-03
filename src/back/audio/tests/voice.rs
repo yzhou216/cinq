@@ -10,13 +10,16 @@ use kira::{AudioManager, backend::mock::MockBackend, sound::streaming::Streaming
 use tempfile::TempDir;
 
 use super::{mock_manager, saved, silence};
-use crate::back::{
-    Command, Cue, CueId, Kind, Media, Workspace,
-    audio::sound::{
-        mixer::Mixer,
-        voice::{Target, Voice, clipped},
+use crate::{
+    back::{
+        Command, Cue, CueId, Kind, Media, Workspace,
+        audio::sound::{
+            mixer::Mixer,
+            voice::{Target, Voice, clipped},
+        },
+        workspace::tests::GO,
     },
-    workspace::tests::{GO, fresh, loaded},
+    testing::{fresh, loaded},
 };
 
 /// Longest that a test lets the thread of a sound decode it, which takes

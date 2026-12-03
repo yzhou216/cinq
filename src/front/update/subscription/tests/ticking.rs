@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::{
-    back::{CueId, loaded, sound},
+    back::CueId,
     front::{App, Message, update::tests::show},
+    testing::{loaded, sound},
 };
 
 #[test]

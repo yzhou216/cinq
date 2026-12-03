@@ -5,8 +5,9 @@
 use unicode_width::UnicodeWidthStr;
 
 use crate::{
-    back::{Command, Cue, CueId, IdMap, Kind, Workspace, fresh, loaded, sound},
+    back::{Command, Cue, CueId, IdMap, Kind, Workspace},
     front::view::sidebar::running::{entry, idle},
+    testing::{fresh, loaded, sound},
 };
 
 /// Returns a list of the looping sound Rain, which has run for a second

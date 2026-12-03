@@ -8,12 +8,13 @@ use iced::window;
 
 use super::super::told;
 use crate::{
-    back::{Heard, Load, Remote, load_files},
+    back::{Heard, Load, Remote},
     front::{
         App, Message, Report,
         config::{Config, Source},
         update::tests::show,
     },
+    testing::load_files,
 };
 
 /// Returns how many subscriptions the state holds

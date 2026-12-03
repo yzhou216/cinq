@@ -18,8 +18,8 @@ use crate::{
         Command, Kind, Media,
         audio::tests::silence,
         load::{Load, load_each},
-        workspace::tests::fresh,
     },
+    testing::fresh,
     waiting,
 };
 

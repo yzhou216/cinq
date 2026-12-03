@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::{
-    back::{Cue, CueId, Kind, fresh},
+    back::{Cue, CueId, Kind},
     front::{
         App, Problems,
         view::sidebar::problems::{Line, limited, lines},
     },
+    testing::fresh,
 };
 
 #[test]

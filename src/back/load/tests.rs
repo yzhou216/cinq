@@ -7,36 +7,20 @@ mod hung;
 mod recheck;
 mod watch;
 
-use std::{fs, iter, path::Path};
+use std::{fs, path::Path};
 
-use futures::channel::mpsc;
-use itertools::Itertools;
-
-use super::{Load, load_each, readers, video_sound_reason};
-use crate::back::{
-    Command, Cue, CueId, Kind, Media,
-    audio::{
-        NOT_SOUND,
-        tests::{silence, silence_at},
+use super::{Load, readers, video_sound_reason};
+use crate::{
+    back::{
+        Command, Cue, CueId, Kind, Media,
+        audio::{
+            NOT_SOUND,
+            tests::{silence, silence_at},
+        },
+        video::tests::movie::movie,
     },
-    silent,
-    video::tests::movie::movie,
-    workspace::tests::fresh,
+    testing::{fresh, load_files, silent},
 };
-
-/// Reads every file of `loads` on this thread and returns the commands
-/// that record what reading found, in the order of the cues
-pub(crate) fn load_files(loads: Vec<Load>) -> Vec<Command> {
-    let (sender, mut receiver) = mpsc::unbounded();
-    load_each(loads, sender);
-    iter::from_fn(|| receiver.try_recv().ok())
-        .flatten()
-        .sorted_by_key(|command| match command {
-            Command::Loaded { cue, .. } => cue.0,
-            _ => 0,
-        })
-        .collect()
-}
 
 fn playing(id: u32, kind: Kind, file: &str) -> Cue {
     Cue::new(CueId(id), id.to_string(), kind, "Cue")

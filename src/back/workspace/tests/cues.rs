@@ -5,23 +5,14 @@
 //! Builders of the cues that play, group, and chain, and of a list of groups
 
 use super::fixtures::workspace;
-use crate::back::{Advance, Cue, CueId, Kind, Workspace};
-
-pub(crate) fn audio(id: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Audio, "Sound")
-        .file("sound.ogg")
-        .build()
-}
+use crate::{
+    back::{Advance, Cue, CueId, Kind, Workspace},
+    testing::{audio, group},
+};
 
 pub(super) fn picture(id: u32) -> Cue {
     Cue::new(CueId(id), id.to_string(), Kind::Picture, "Slide")
         .file("slide.png")
-        .build()
-}
-
-pub(crate) fn video(id: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Video, "Movie")
-        .file("movie.mp4")
         .build()
 }
 
@@ -41,14 +32,6 @@ pub(in crate::back) fn continuing_after(id: u32, post_wait: f32) -> Cue {
         post_wait: post_wait.into(),
         ..continuing(id)
     }
-}
-
-pub(crate) fn memo(id: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Memo, "Note").build()
-}
-
-pub(crate) fn group(id: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Group, "Group").build()
 }
 
 pub(super) fn within(depth: u8, cue: Cue) -> Cue {

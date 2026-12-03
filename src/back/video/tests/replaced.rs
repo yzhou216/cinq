@@ -5,7 +5,10 @@
 use image::{Rgba, RgbaImage};
 
 use super::{GO, patiently, showing, still::slide, synced};
-use crate::back::{CueId, Kind, Load, Video, Workspace, load_files};
+use crate::{
+    back::{CueId, Kind, Load, Video, Workspace},
+    testing::load_files,
+};
 
 #[test]
 fn picture_made_ready_ahead_follows_its_file_when_the_file_is_replaced_before_go() {

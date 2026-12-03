@@ -18,14 +18,17 @@ use super::{
     routing::sent_to,
     saved, silence,
 };
-use crate::back::{
-    Audio, Command, Cue, CueId, OutputEdit, READY_AHEAD, Workspace,
-    audio::sound::{
-        mixer::{Mix, Mixer},
-        opener::Opener,
-        preload::{Preloader, opened},
+use crate::{
+    back::{
+        Audio, Command, Cue, CueId, OutputEdit, READY_AHEAD, Workspace,
+        audio::sound::{
+            mixer::{Mix, Mixer},
+            opener::Opener,
+            preload::{Preloader, opened},
+        },
+        workspace::tests::GO,
     },
-    workspace::tests::{GO, fresh, loaded, sound},
+    testing::{fresh, loaded, sound},
 };
 
 /// Syncs `audio` three times with `workspace`, which lets a thread that has

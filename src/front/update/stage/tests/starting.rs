@@ -8,8 +8,9 @@ use iced::window;
 
 use super::closing;
 use crate::{
-    back::{Advance, Cue, CueId, Kind, Remote, fresh, loaded, memo, silent, video},
+    back::{Advance, Cue, CueId, Kind, Remote},
     front::{App, Message},
+    testing::{fresh, loaded, memo, silent, video},
 };
 
 /// Returns the state of the interface with `cues`, the video cue among them

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::{Advance, Cue, CueId, Edit};
-use crate::back::{Kind, sound};
+use crate::{back::Kind, testing::sound};
 
 /// Returns a cue whose every setting differs from what the edits below set
 fn cue() -> Cue {

@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::{Stage, picture};
-use crate::back::{Command, Cue, CueId, Kind, Workspace, fresh, loaded, silent};
+use crate::{
+    back::{Command, Cue, CueId, Kind, Workspace},
+    testing::{fresh, loaded, silent},
+};
 
 const GO: Command = Command::Go { list: 0 };
 

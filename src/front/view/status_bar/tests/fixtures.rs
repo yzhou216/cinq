@@ -13,7 +13,7 @@ use super::super::{
     status,
 };
 use crate::{
-    back::{Command, CueId, Kind, Place, Workspace, fresh, memo},
+    back::{Command, CueId, Kind, Place, Workspace},
     front::{
         App,
         app::{Held, Keyboard, Notices, Typing},
@@ -21,6 +21,7 @@ use crate::{
         keymap::{Action, Keymap},
         update::Clipped,
     },
+    testing::{fresh, memo},
 };
 
 /// Returns the words and keys that the latest change told, as the bar shows them

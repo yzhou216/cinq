@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::back::silent;
+use crate::testing::silent;
 
 #[test]
 fn video_cue_that_loops_ends_with_its_sound_where_that_ends_first() {

@@ -14,7 +14,7 @@ fn fading() -> App {
 }
 
 fn targets(app: &App) -> Vec<(u32, Option<u32>)> {
-    crate::back::targets(&app.workspace)
+    crate::testing::targets(&app.workspace)
 }
 
 #[test]

@@ -4,8 +4,9 @@
 
 use super::show;
 use crate::{
-    back::{Load, Media, load_files, loaded},
+    back::{Load, Media},
     front::App,
+    testing::{load_files, loaded},
 };
 
 #[test]

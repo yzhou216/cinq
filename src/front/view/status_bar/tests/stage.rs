@@ -9,12 +9,13 @@ use super::{
     added, has_hint, hinted, opened, opened_with,
 };
 use crate::{
-    back::{Command, Cue, CueId, Kind, fresh, loaded, silent},
+    back::{Command, Cue, CueId, Kind},
     front::{
         App,
         keymap::{Action, Keymap, desk},
         update::Stage,
     },
+    testing::{fresh, loaded, silent},
 };
 
 /// Returns the state with a video cue that shows once `go` fires it, and a

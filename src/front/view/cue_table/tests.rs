@@ -14,8 +14,9 @@ use iced::{Theme, widget::text};
 
 use super::{Column, layout::Known};
 use crate::{
-    back::{Command, Cue, CueId, Edit, Kind, OutputId, Sends, Workspace, fresh, loaded, sound},
+    back::{Command, Cue, CueId, Edit, Kind, OutputId, Sends, Workspace},
     front::view::theme,
+    testing::{fresh, loaded, sound},
 };
 
 fn show(sends: Option<Sends>) -> Workspace {

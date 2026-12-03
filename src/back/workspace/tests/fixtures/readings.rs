@@ -6,23 +6,10 @@
 
 use std::path::Path;
 
-use crate::back::{Active, CueId, Phase, Problem, workspace::Workspace};
-
-pub(crate) fn ids(workspace: &Workspace) -> Vec<u32> {
-    workspace.lists()[0]
-        .cues
-        .iter()
-        .map(|cue| cue.id.0)
-        .collect()
-}
-
-pub(crate) fn targets(workspace: &Workspace) -> Vec<(u32, Option<u32>)> {
-    workspace.lists()[0]
-        .cues
-        .iter()
-        .map(|cue| (cue.id.0, cue.target.map(|target| target.0)))
-        .collect()
-}
+use crate::{
+    back::{Active, CueId, Phase, Problem, workspace::Workspace},
+    testing::ids,
+};
 
 /// Returns the depths that the rows of the first list show, which a row
 /// deeper than the rows above it allow does not keep

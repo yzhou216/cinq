@@ -9,8 +9,9 @@ use std::{
 
 use super::super::{fitting::fitting, layout::Layout};
 use crate::{
-    back::{Cue, CueId, Kind, Workspace, fresh},
+    back::{Cue, CueId, Kind, Workspace},
     front::fixtures::app_of,
+    testing::fresh,
 };
 
 /// Returns a show of `count` cues, every other one a fade that aims at the

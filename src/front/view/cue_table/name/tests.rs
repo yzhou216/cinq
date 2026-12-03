@@ -4,8 +4,9 @@
 
 use super::{flip, mark};
 use crate::{
-    back::{Cue, CueId, Kind, memo},
+    back::{Cue, CueId, Kind},
     front::Message,
+    testing::memo,
 };
 
 fn group(collapsed: bool) -> Cue {

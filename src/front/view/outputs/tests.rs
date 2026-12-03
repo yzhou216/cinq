@@ -7,12 +7,13 @@ use super::{
     fitting::{DEVICE_ROOM, device_room, fitting},
 };
 use crate::{
-    back::{Command, Device, Fault, OutputEdit, OutputId, fresh},
+    back::{Command, Device, Fault, OutputEdit, OutputId},
     front::{
         App, Problems,
         fixtures::{app_of, in_one_run, wide},
         view::char_width,
     },
+    testing::fresh,
 };
 
 /// Returns an app whose Main has a long name and a state that tells that

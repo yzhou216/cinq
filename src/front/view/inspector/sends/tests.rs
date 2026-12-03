@@ -4,8 +4,9 @@
 
 use super::{cut, labels, named, silent, widest};
 use crate::{
-    back::{Command, Cue, CueId, Fault, Kind, OutputEdit, OutputId, Sends, fresh},
+    back::{Command, Cue, CueId, Fault, Kind, OutputEdit, OutputId, Sends},
     front::{App, Problems, fixtures::app_of},
+    testing::fresh,
 };
 
 #[test]

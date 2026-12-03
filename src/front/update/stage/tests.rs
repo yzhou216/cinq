@@ -14,8 +14,9 @@ use iced::{Size, window};
 
 use super::Stage;
 use crate::{
-    back::{Cue, CueId, Kind, Picture, fresh, loaded, silent},
+    back::{Cue, CueId, Kind, Picture},
     front::{App, MAIN_SIZE, Message, Report, STAGE_SIZE, view},
+    testing::{fresh, loaded, silent},
 };
 
 /// Returns the state of the interface with a show of `kind` cues, whose

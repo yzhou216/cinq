@@ -11,10 +11,9 @@ use super::{
     show, told, yellow,
 };
 use crate::{
-    back::{
-        Command, Cue, CueId, Edit, InstrumentId, Kind, OutputId, PatchEdit, Sends, Workspace, fresh,
-    },
+    back::{Command, Cue, CueId, Edit, InstrumentId, Kind, OutputId, PatchEdit, Sends, Workspace},
     front::view::{cue_table::layout::Layout, theme},
+    testing::fresh,
 };
 
 fn shown(workspace: &Workspace) -> (String, bool) {

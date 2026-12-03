@@ -4,7 +4,7 @@
 
 use super::{CELL_SPACE, fitting};
 use crate::{
-    back::{Cue, CueId, Kind, fresh},
+    back::{Cue, CueId, Kind},
     front::{
         fixtures::app_of,
         view::{
@@ -12,6 +12,7 @@ use crate::{
             cue_table::{Column, NAME_LEAST, STATE_LEAST, STATE_ROOM, layout::Layout},
         },
     },
+    testing::fresh,
 };
 
 fn widths(room: f32) -> (Vec<(Column, f32)>, f32) {

@@ -17,12 +17,13 @@ use super::{
     GO, added, before, has_hint, held, hinted, holding, opened, opened_with, texts,
 };
 use crate::{
-    back::{Cue, CueId, Kind, fresh},
+    back::{Cue, CueId, Kind},
     front::{
         App,
         app::{Held, Keyboard},
         keymap::{Action, Keymap, desk, sequence},
     },
+    testing::fresh,
 };
 
 /// Returns an app in which cue 1, selected, plays `file`, and `keyboard` is

@@ -73,13 +73,14 @@ use iced::{
 };
 
 use crate::{
-    back::{Cue, CueId, CueList, Place, Workspace, audio, fresh, loaded, sound},
+    back::{Cue, CueId, CueList, Place, Workspace},
     front::{
         App, Message, Report, Setting, Tab,
         app::{Held, Navigation},
         format,
         keymap::{Press, sequence},
     },
+    testing::{audio, fresh, loaded, sound},
 };
 
 use entering::{after, typed_into, typed_setting, typing_task};

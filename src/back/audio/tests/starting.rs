@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::upcoming_cues;
-use crate::back::workspace::tests::{GO, audio, pre_waiting, start_cue, workspace};
+use crate::{
+    back::workspace::tests::{GO, pre_waiting, start_cue, workspace},
+    testing::audio,
+};
 
 #[test]
 fn sounds_that_start_cues_fire_are_made_ready_until_the_start_cues_act() {

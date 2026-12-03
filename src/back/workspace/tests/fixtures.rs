@@ -10,5 +10,5 @@ mod loading;
 mod readings;
 
 pub(in crate::back) use commands::*;
-pub(crate) use loading::*;
-pub(crate) use readings::*;
+pub(in crate::back) use loading::*;
+pub(in crate::back::workspace::tests) use readings::*;

@@ -121,7 +121,7 @@ fn a_fade_pasted_after_its_target_was_cut_tells_that_it_lost_the_target() {
             Message::Paste(Place::After, 1),
         ],
     );
-    assert_eq!(crate::back::targets(&app.workspace)[1], (4, None));
+    assert_eq!(crate::testing::targets(&app.workspace)[1], (4, None));
     let said = format!("{:?} {}", on_clipboard(&app), noticed(&app));
     assert!(said.contains("dropped 1 target"), "{said}");
 }

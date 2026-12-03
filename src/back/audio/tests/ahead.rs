@@ -5,11 +5,12 @@
 use std::path::PathBuf;
 
 use super::{READY_AHEAD, cues_within, upcoming, upcoming_cues};
-use crate::back::{
-    Command,
-    workspace::tests::{
-        GO, audio, continued, continuing_after, loaded, pre_waiting, silent, video, workspace,
+use crate::{
+    back::{
+        Command,
+        workspace::tests::{GO, continued, continuing_after, pre_waiting, workspace},
     },
+    testing::{audio, loaded, silent, video},
 };
 
 #[test]

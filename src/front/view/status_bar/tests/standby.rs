@@ -4,8 +4,9 @@
 
 use super::{YIELDING, covered, fitted, has_hint, hinted, memo, opened};
 use crate::{
-    back::{Command, CueId, fresh},
+    back::{Command, CueId},
     front::App,
+    testing::fresh,
 };
 
 fn with(selected: Option<u32>) -> App {

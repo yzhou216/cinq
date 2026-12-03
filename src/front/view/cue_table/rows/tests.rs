@@ -11,8 +11,9 @@ use iced::Size;
 
 use super::super::{SCROLL_BAR, heights::tests::cues, list};
 use crate::{
-    back::{CueId, fresh},
+    back::CueId,
     front::{App, view::widget::probe::Rig},
+    testing::fresh,
 };
 
 /// Size of the window that the tests lay the list out in

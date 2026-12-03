@@ -13,7 +13,10 @@ use iced::{
 };
 
 use super::{App, view::char_width};
-use crate::back::{Command, Output, OutputId, Workspace, fresh};
+use crate::{
+    back::{Command, Output, OutputId, Workspace},
+    testing::fresh,
+};
 
 /// Returns the pixels of `columns` columns of text.  The tests size what they
 /// measure in columns, since the monospace font that a build finds, and so the

@@ -4,10 +4,9 @@
 
 use super::{after, one_list, output_editing::on, output_rows::at, search::searched};
 use crate::{
-    back::{
-        Advance, Channels, Command, Cue, CueId, Device, Kind, OutputEdit, OutputId, loaded, sound,
-    },
+    back::{Advance, Channels, Command, Cue, CueId, Device, Kind, OutputEdit, OutputId},
     front::{App, Message},
+    testing::{loaded, sound},
 };
 
 /// Returns the app with the cue list on screen, the first of five cues

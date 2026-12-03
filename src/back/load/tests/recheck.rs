@@ -6,10 +6,10 @@ use std::fs;
 
 use tempfile::TempDir;
 
-use super::{findings, load_files, playing};
-use crate::back::{
-    CueId, Kind, Media, Workspace, audio::tests::silence, failure::unplayable, load::Load, loaded,
-    workspace::tests::fresh,
+use super::{findings, playing};
+use crate::{
+    back::{CueId, Kind, Media, Workspace, audio::tests::silence, failure::unplayable, load::Load},
+    testing::{fresh, load_files, loaded},
 };
 
 /// Returns a directory holding `good.wav`, which plays for a second, and

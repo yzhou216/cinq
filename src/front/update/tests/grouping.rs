@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::{operators::rows, *};
-use crate::back::{Cue, group};
+use crate::{back::Cue, testing::group};
 
 /// Returns a show of one list: audio cues 1, 3, 5, and 6, and the groups 2
 /// and 4, so that 2 holds 3 and 4, and 4 holds 5

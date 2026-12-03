@@ -12,7 +12,7 @@ use iced::{
 
 use super::rectangle;
 use crate::{
-    back::{CueList, Workspace, audio},
+    back::{CueList, Workspace},
     front::{
         App, Message,
         view::{
@@ -23,6 +23,7 @@ use crate::{
             },
         },
     },
+    testing::audio,
 };
 
 const SIZES: [(f32, f32); 3] = [(1024.0, 768.0), (800.0, 600.0), (1920.0, 1080.0)];

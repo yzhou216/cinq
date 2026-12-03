@@ -10,11 +10,9 @@ use std::collections::BTreeMap;
 use strum::VariantArray;
 
 use crate::{
-    back::{
-        Command, Cue, CueId, Fault, InstrumentId, Kind, OutputId, PatchEdit, Workspace, fresh,
-        loaded, silent, sound,
-    },
+    back::{Command, Cue, CueId, Fault, InstrumentId, Kind, OutputId, PatchEdit, Workspace},
     front::{App, Problems, app::Navigation, update::Hints},
+    testing::{fresh, loaded, silent, sound},
 };
 
 /// Returns a cue of `kind` with every setting that its kind uses, so that the

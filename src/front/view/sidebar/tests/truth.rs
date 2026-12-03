@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::{
-    back::{Command, Cue, CueId, Edit, Kind, Media, OutputId, Sends, audio, fresh, loaded, sound},
+    back::{Command, Cue, CueId, Edit, Kind, Media, OutputId, Sends},
     front::{
         App,
         view::sidebar::problems::{Line, lines},
         warnings::warnings,
     },
+    testing::{audio, fresh, loaded, sound},
 };
 
 fn told(app: &App) -> Vec<String> {

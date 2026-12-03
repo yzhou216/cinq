@@ -4,8 +4,9 @@
 
 use super::{Warning, failing, warnings};
 use crate::{
-    back::{Channels, Command, Device, Fault, OutputEdit, OutputId, fresh},
+    back::{Channels, Command, Device, Fault, OutputEdit, OutputId},
     front::{App, Problems},
+    testing::fresh,
 };
 
 /// Returns an app whose show has an output on each of `devices`, the first

@@ -11,7 +11,7 @@ use iced::Size;
 pub(in crate::front::view::cue_table) use self::generated::cues;
 use super::heights;
 use crate::{
-    back::{Cue, fresh},
+    back::Cue,
     front::{
         App,
         view::{
@@ -19,6 +19,7 @@ use crate::{
             widget::probe::Rig,
         },
     },
+    testing::fresh,
 };
 
 /// Widths of the list, from a narrow window to a wide one, some of whole

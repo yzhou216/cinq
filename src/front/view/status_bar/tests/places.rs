@@ -6,8 +6,9 @@ use unicode_width::UnicodeWidthStr;
 
 use super::{super::hints::keyboard::place, memo, opened};
 use crate::{
-    back::{Cue, CueId, CueList, Kind, OutputId, Workspace, fresh},
+    back::{Cue, CueId, CueList, Kind, OutputId, Workspace},
     front::{App, Spot},
+    testing::fresh,
 };
 
 fn on_show(outputs_shown: bool) -> App {

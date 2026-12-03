@@ -13,10 +13,13 @@ use kira::{AudioManager, backend::mock::MockBackend, sound::streaming::Streaming
 use tempfile::TempDir;
 
 use super::{mock_manager, saved, silence_at, voice::audio};
-use crate::back::{
-    Active, Command, Cue, CueId, Workspace,
-    audio::sound::voice::{Voice, clipped},
-    workspace::tests::{GO, devamp_cue, fresh, loaded, sound},
+use crate::{
+    back::{
+        Active, Command, Cue, CueId, Workspace,
+        audio::sound::voice::{Voice, clipped},
+        workspace::tests::{GO, devamp_cue},
+    },
+    testing::{fresh, loaded, sound},
 };
 
 /// Frames a second of the mock backend of kira, which plays one tick of sound

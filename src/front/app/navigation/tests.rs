@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::Navigation;
-use crate::back::{CueId, CueList, Workspace, audio};
+use crate::{
+    back::{CueId, CueList, Workspace},
+    testing::audio,
+};
 
 fn two_lists() -> Workspace {
     Workspace::new(vec![

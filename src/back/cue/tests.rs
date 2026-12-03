@@ -12,7 +12,7 @@ mod typed_text;
 mod video;
 
 use super::*;
-use crate::back::{cue::clip::Loop, sound};
+use crate::{back::cue::clip::Loop, testing::sound};
 
 /// Returns the delay between a cue firing and it firing the next cue of a
 /// list that holds no group

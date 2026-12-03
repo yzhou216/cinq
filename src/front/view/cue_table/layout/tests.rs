@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::Layout;
-use crate::back::{Cue, CueId, CueList, Kind, Workspace, memo};
+use crate::{
+    back::{Cue, CueId, CueList, Kind, Workspace},
+    testing::memo,
+};
 
 /// Returns a list of the memo 1, the collapsed group 2 that holds the memos 3
 /// and 4 and the group 5, which holds the memo 6, and the memo 7, with standby

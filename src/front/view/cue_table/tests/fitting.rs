@@ -6,8 +6,9 @@ use strum::VariantArray;
 
 use super::super::{CELL_SPACE, Column, NAME_LEAST, NAME_MOST, fitting::fitting, layout::Layout};
 use crate::{
-    back::{Cue, CueId, CueList, Kind, Workspace, fresh},
+    back::{Cue, CueId, CueList, Kind, Workspace},
     front::{App, view::char_width},
+    testing::fresh,
 };
 
 fn lone(cue: Cue) -> App {
