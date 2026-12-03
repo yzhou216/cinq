@@ -18,6 +18,10 @@ _show_.cinq.toml
 
 A show of *cinq* lives in a file in TOML, which *cinq* opens from its command
 line or from the file chooser of the desktop, and which saving writes.
+An empty name on the command line is a bad argument, which *cinq* refuses with
+exit code 2.
+Saving into a directory that is gone, as with a drive taken out, fails and says
+why, and creates no directory.
 The file lists the outputs of the show, the instruments of its light patch,
 and its cue lists in order, each with its cues, and each cue with the
 settings that its kind uses.
@@ -96,8 +100,11 @@ An output that cannot play, as one whose device is not there, shows among the
 warnings, and the cues play on the others.
 So does an output on channels past those of its device, while the other outputs
 of the device play.
-*cinq* tries such a device again two seconds after its own last answer, however slowly another device answers, so that a device plugged in,
-or a Dante Virtual Soundcard started, plays with nothing for the operator to do.
+*cinq* tries such a device again two seconds after its own last answer, however
+slowly another device answers, so that a device plugged in, or a Dante Virtual
+Soundcard started, plays with nothing for the operator to do.
+Outputs on one device share one warning and one count, whatever name each of
+them kept for the device.
 A device that takes no samples that *cinq* can play, as an ALSA card that takes
 packed 24-bit samples alone does, is not tried again, and its warning says
 why.
@@ -122,6 +129,9 @@ Soundcard that restarts, holds their clocks until it tells that it stopped, or
 until it has asked for no sound for three seconds, after which they go on by
 the clock of the show, and once the device opens again they play on there from
 where they are.
+A device that cannot keep up with commands, as one with a hung driver, takes
+them once it can: a send edited meanwhile reaches the sound then, and a stop or
+Escape ends the sound then, so that neither is lost.
 A device that has just opened may take up to ten seconds for its first call for
 sound, as a Bluetooth sink that sleeps does, and until then the clocks of the
 cues on it wait at the start.
@@ -202,6 +212,7 @@ Each cue is a table in the array *cue* of its list:
 	A cue whose file cannot be played, as one whose file is not there,
 	reads *BROKEN* in its state, the warnings in the sidebar tell why, and
 	GO skips it.
+	A cue whose file is still loading is no warning until the load fails.
 	A file that no decoder of sound reads, as one of another format or one
 	cut off within its first bytes, reads _not a sound file that cinq can
 	play_.
@@ -249,7 +260,8 @@ Each cue is a table in the array *cue* of its list:
 	*start*, and a loop end after the *end* counts as the *end*, which the
 	header of the inspector tells as the loop that plays.
 	A cue whose loop then starts at or after its end, or lasts less than a
-	millisecond, cannot play, and shows among the warnings.
+	millisecond, cannot play, and shows among the warnings, while a loop of
+	exactly one millisecond, as 2 to 2.001, plays.
 	Saving writes both for a cue that sets them, whether it loops or not, so
 	that turning the loop off and on keeps them.
 
@@ -290,6 +302,8 @@ Each cue is a table in the array *cue* of its list:
 	A time typed in the inspector, here and in the other settings of seconds,
 	reads as seconds, as _90_ or _1.5_, as minutes and seconds, as _1:30_, or as
 	hours, minutes, and seconds.
+	The cue list reads a time of 900 trillion seconds or more in powers of ten,
+	as _1e30_, so that two such times never read alike.
 	Text that reads as no time, as _5s_ does, counts as zero, and the header of
 	the inspector says so in red.
 	For *end*, *loop_start*, and *loop_end* it is empty instead, which leaves
@@ -314,6 +328,10 @@ Each cue is a table in the array *cue* of its list:
 	post-wait is over, and *follow* fires it once the action of this cue
 	ends, which that of a picture cue, or of an audio or video cue that loops,
 	never does.
+	The *State* column of a cue that waits for its turn in a chain counts down
+	to when the cue acts, its pre-wait included.
+	A cue that GO, or a start cue from the network, fires while another cue runs
+	counts its pre-wait and its time left from the moment that it fires.
 
 *level*
 	Level in dB that an audio or video cue plays at, which is 0 by default, or
@@ -328,6 +346,10 @@ Each cue is a table in the array *cue* of its list:
 	A fade under way that leaves the cue playing goes on from the moved level
 	to its own, while a fade that stops the cue, from a fade cue or a panic,
 	leaves it fading out as before.
+	*undo* and *redo* of such an edit move a playing cue by the part of the
+	change that the run followed: where the edit went past the loudest level, 12
+	dB, undo gives back the level that the cue had, and where a fade that stops
+	the cue overrode the edit, undo and redo leave the cue as it is.
 	Changing the *level* of a fade cue while it fades sends the fade to the new
 	level in the time it has left, and a fade cue that has yet to act, in its
 	pre-wait or its place in a chain, fades to the new level when it does.
@@ -401,6 +423,8 @@ One in another profile reads _holds H.264 video of a profile other than
 Baseline, Main, or High_.
 A fragmented MP4 file, whose samples lie in moof boxes after its index, reads
 _is a fragmented MP4 file, which cinq does not support_.
+A file whose track declares a timescale of zero reads _holds a damaged H.264
+track_.
 A track whose parameter sets may lie in its samples, as one of the kind _avc3_
 allows, plays as one whose description holds them.
 A file whose pictures are larger than any level of H.264 allows, as a damaged
@@ -480,7 +504,10 @@ The inspector edits the patch on its *Light Patch* tab.
 There an address reads as the DMX address alone in universe 1, and as the
 universe, a slash, and the DMX address in the others, as in _2/12_.
 A new instrument takes the address after that of the last, and none is added
-after address 512 of universe 32768.
+after address 512 of universe 32768, while show mode is on, or where no
+identity is left, and the status bar says which.
+The *Now* column reads the level that an instrument sends in whole percent, and
+in tenths where a level that sends a DMX value above 0 would round to 0%.
 
 A light cue fades the instruments that it names from their levels at its
 start to its own levels, over its *duration*.
@@ -565,9 +592,10 @@ it reads as a number.
 A string cannot hold a double quote itself, and a message with a double quote
 left open, as in _/scene "Act 1_, reads as no message, and the warning says that
 the quote is open.
-An integer too large for 32 bits goes out as a string of its digits as typed,
-since as a number it would be rounded, and many receivers lack the 64-bit
-kind.
+An integer too large for 32 bits but not for 64 goes out as a string of its
+digits as typed, since as a number it would be rounded, and many receivers lack
+the 64-bit kind.
+A larger one goes out as a decimal number.
 
 A network cue whose destination or message does not read as one cannot play.
 A message that cannot go out within a second of its cue starting is lost,
@@ -646,7 +674,7 @@ end of a pass, neither a pass early nor a pass late.
 For a sound of a sample rate below 46.8 kHz that time is longer: the 16384
 frames that its decoder reads ahead of it, which are 0.37 seconds at 44.1 kHz,
 and 0.15 seconds more.
-A loop shorter than that time can still go round once more.
+A loop shorter than that time goes round once more at most.
 A target that does not run is left alone, and a run that a devamp cue has let
 go on already keeps the pass that it leaves at.
 A target that is paused leaves at a pass end chosen from where it is paused,
@@ -806,8 +834,8 @@ Closing the window, opening another show, or a crash leaves the kept changes
 in place.
 Closing the window first waits for the changes to be written, for five seconds at
 most, so that a disk that hangs cannot keep *cinq* running.
-A signal that ends *cinq*, such as SIGTERM or Control+c in the terminal that
-started it, waits for them in the same way.
+A signal that ends *cinq*, such as SIGTERM, SIGHUP, or Control+c, waits for
+them in the same way, as *cinq*(5) describes.
 The next time that the show opens, they come back as one change, which undo
 takes back to the show as saved.
 Saving the show, or taking back each of its changes, removes them.
@@ -817,6 +845,12 @@ Opening a show removes the changes kept for it when they equal the file, as
 a crash right after a save leaves them, so that they cannot undo a later edit of
 the file by another program.
 Changes that differ from the file in any way stay.
+
+Where *cinq* cannot keep the changes, as on a disk that is full, the sidebar
+says _Cannot keep the unsaved changes_ with the reason, and the line goes once
+keeping works again.
+Opening another show then tells that failure in the status bar, in place of
+saying that the changes were kept.
 
 A kept file that cannot be read, as one that a damaged disk leaves is, or that
 is not a show, as one cut short by a crash is, does not come back, and the

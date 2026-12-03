@@ -88,6 +88,8 @@ deleting it brings back the keys of vi and the other defaults.
 
 Started with *--config-dir*=_directory_, *cinq* reads _directory/config.toml_
 in its place, and follows it as it changes in the same way.
+An empty _directory_ is a bad argument, which *cinq* refuses with exit code 2,
+as it refuses an empty name of a show.
 
 ; if xdg
 _$XDG_DATA_HOME/doc/cinq/tutorial.pdf_
@@ -120,7 +122,8 @@ _tutorial.pdf_
 	A tab, line break, or backslash in a name prints as \\t, \\n, \\r, or
 	\\\\, so that each line keeps its two fields.
 	The *Default device* list in the sidebar of the main window chooses a
-	device as well, and *cinq* writes the choice here.
+	device as well, and *cinq* writes the choice here, so that of two choices
+	made in quick succession the later one stays in the file.
 	The *Device* list of an output names that choice in its default option, as
 	*Default device (System default)*, and while the highlight of its open menu
 	rests on that option, the *Default device* list in the sidebar takes the
@@ -137,10 +140,12 @@ _tutorial.pdf_
 	the cues that play wait for it, while the rest of the window goes on.
 	While the device is not there, or cannot be opened, those outputs are
 	silent, the warnings in the sidebar tell why, and *cinq* tries the device
-	again every two seconds, as *cinq-show*(5) describes.
+	again every two seconds after its last answer, as *cinq-show*(5) describes.
 	The warning about the default device names its ID, as in *Default device
 	(alsa:front:CARD=PCH,DEV=0)*, and the *Default device* list shows that ID in
-	yellow after the words *Not found:* while the device is not found.
+	yellow after the words *Not found:* while no device bears that ID.
+	A device that is there but cannot be opened, as one that is busy, does not
+	read so, and the warning in the sidebar tells why.
 ; if xdg
 	On ALSA, *cinq* plays samples in 32-bit floating point, or in integers of
 	32, 24, or 16 bits, as the _alsa:hw:_, _alsa:front:_, and _alsa:hdmi:_
@@ -714,6 +719,9 @@ Vim counts lines of equal height, while a long name that wraps makes a row of
 the list taller, so the thresholds of *cinq* are in pixels of the view.
 A row taller than the view, as a window shorter than a wrapped row makes, shows
 its top and stays where it is while the view lies within it.
+*top_row*, *middle_row*, *bottom_row*, the pages and half pages, *scroll_down*,
+*scroll_up*, *row_to_top*, *row_to_middle*, and *row_to_bottom* count each row
+at its own height, so that rows that wrap onto a second line leave them true.
 
 # WHERE KEYS ACT
 
@@ -793,6 +801,9 @@ A text field of the inspector, a drop-down list, or a check box
 	file, as the *Choose* button does, and the status bar hints it.
 	Anywhere else Enter leaves a text field, opens the menu of a drop-down list,
 	which takes the keyboard from there, presses a button, and flips a check box.
+	A held Enter opens the menu once and leaves it open, without picking in it
+	on the repeats of the key, and a held Enter after a pick leaves the menu
+	closed.
 	A level typed into a field, the level of a cue, a send, the level of new
 	cues of an output, or that of an instrument of a light cue, applies once
 	the field is left, by Enter, Tab, a click outside it, GO, or anything
@@ -801,6 +812,9 @@ A text field of the inspector, a drop-down list, or a check box
 	A click inside the field, as to mend a typo, leaves it as it is.
 	A level field takes *-inf* as -60, silence, and shows -60 as *-inf*, so
 	that silence reads as it is typed in every field of a level.
+	A level above silence never reads -60.0, which the field takes for *-inf*:
+	one from -59.99 to -59.95 reads -59.9.
+	A level that rounds to zero reads +0.0, as zero does.
 	A send field or the field of new cues takes *off* as it takes an empty
 	field.
 	GO then fires the cue at the level typed.
@@ -946,6 +960,10 @@ A cue that sends only to outputs that a cut or a delete took away plays on no
 output, so that the status bar counts such cues with the change, its *State*
 reads *NO OUTPUT* in yellow, and the sidebar lists it among the warnings, until
 *undo* brings the outputs back or the cue sends elsewhere.
+A video cue whose file holds no sound counts as no such cue, since its picture
+still shows.
+A cue whose file is still loading is no warning, and the sidebar and the status
+bar leave it out as the *State* column does, until the load fails.
 A cue that sends only to outputs whose devices failed plays on in silence, so
 that its *State* reads *OUTPUT FAILED* in yellow, on a line of its own under the
 state of a cue that runs, as under *paused* or the time left, and alone for a
@@ -1019,6 +1037,8 @@ page.
 	A cue that Panic or a fade cue is fading reads *fading* in green in the *State*
 	column, in place of its time left or *looping*, so that the list tells it from
 	a cue at full level.
+	A fade cue that leaves a picture cue playing changes nothing of the picture,
+	so that the picture does not read *fading*.
 
 *standby*
 	Put the selected cue on standby, so that the next GO fires it.
@@ -1391,7 +1411,8 @@ page.
 	is flipped, a tab or a list is shown, a drop-down list or a text field takes
 	the keyboard, so that Enter opens the menu of the list, and a link opens.
 	The letters typed so far hide the labels that they do not begin, and
-	Backspace takes the last one back, or leaves hint mode where none is typed.
+	Backspace, with or without Shift, takes the last one back, or leaves hint
+	mode where none is typed.
 	A key that types a character but continues no label is ignored, and the mode
 	stays on, so that a slip never runs the keys after it as commands.
 	A key that types no character leaves hint mode and does nothing else, the key
@@ -1622,7 +1643,17 @@ or to standard output when that is a terminal, waits, and comes out on that
 screen once the problems clear, or before the problems still left when *cinq*
 ends.
 Only the newest megabyte is kept, and a line says how many bytes before it
-were dropped.
+were dropped, as _1 byte of output written while the problems showed was
+dropped_ for a single byte.
+A panic of the main thread while the problems show waits a moment for the
+screen, switches the terminal back, and shows the panic on it.
+A signal that ends *cinq*, such as SIGTERM from a launcher or a service
+manager, SIGHUP from a closed terminal, or Control+c, ends it as closing the
+window does, whether or not a terminal runs it: the terminal switches back,
+the changes kept for the show that still wait are written, for five seconds at
+most, as *cinq-show*(5) describes, and standard error writes what is queued,
+for two seconds at most.
+The exit status is 130 for each signal.
 On Windows, only what *cinq* itself prints waits.
 A file or a pipe takes the problems of each reading in turn, as does a
 terminal that cannot switch screens, such as one whose *TERM* is _dumb_.
