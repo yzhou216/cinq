@@ -6,6 +6,7 @@ mod boxes;
 mod damaged;
 mod decoding;
 mod devamp;
+mod fragmented;
 mod layouts;
 pub(in crate::back) mod movie;
 mod orientation;
