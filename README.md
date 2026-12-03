@@ -15,8 +15,9 @@ Minimal cue-based show controller, the
   ahead of time, and loading, saving, and keeping unsaved changes all run in
   the background, so a slow disk does not hold up GO or Panic.
 - **Your work survives.**  Unsaved changes are kept as you make them, through
-  closing the window or a crash, and come back as one change that undo takes
-  back.  Undo covers every edit, and nothing ever asks before acting.
+  closing the window, a signal, or a crash, and come back as one change that
+  undo takes back.  Undo covers every edit, and nothing ever asks before
+  acting.
 - **Keyboard first.**  The vi keymap, and keymaps of your own, rebindable in a
   file that reloads as you save it (see [cinq(5)](man/cinq.5.scd)), and a hint
   mode on `f` that labels each place to click with a few letters.  GO and
