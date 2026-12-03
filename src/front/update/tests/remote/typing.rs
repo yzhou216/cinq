@@ -66,3 +66,15 @@ fn go_panic_and_playhead_apply_the_half_typed_level_at_once() {
         assert_eq!(level(&app), Some(-2.0), "{command:?}");
     }
 }
+
+#[test]
+fn start_of_the_cue_with_a_half_typed_level_fires_it_at_its_old_level_and_moves_it_on_leaving() {
+    // cinq(5) promises that a start leaves the field alone, and that a typed
+    // level applies on leaving as an edit, which moves a playing cue by the
+    // change
+    let typed = typed_setting(playable(Some(CUE)), Setting::Level(CUE), "-2");
+    let app = remote(typed, Remote::Start("1".into()));
+    assert_eq!(run_level(&app), Some(0.0));
+    let left = after(app, [Message::Clicked]);
+    assert_eq!(run_level(&left), Some(-2.0));
+}

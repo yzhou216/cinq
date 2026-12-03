@@ -135,8 +135,9 @@ Escape ends the sound then, so that neither is lost.
 A device that has just opened may take up to ten seconds for its first call for
 sound, as a Bluetooth sink that sleeps does, and until then the clocks of the
 cues on it wait at the start.
-A file in which an output has no name, two outputs share a name, or the channels
-of an output are neither one nor two, cannot be opened.
+A file in which an output has no name, two outputs share a name or differ only
+by spaces around it, or the channels of an output are neither one nor two,
+cannot be opened.
 
 ## Dante
 

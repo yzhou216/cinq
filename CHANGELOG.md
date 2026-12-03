@@ -440,6 +440,14 @@ Major changes and improvements in each release of cinq, newest first.
   moves by the whole change.  Before, undo left such a cue off by the dB that
   the earlier run had held back, so that a cue at +12 dB that fired again went
   to +6 dB and not to 0 dB when an edit from 0 dB to +12 dB was undone.
+- Pasting a cue from another show, and opening a show file, match the name of
+  an output as the outputs do, ignoring spaces around it, so that "House" and
+  "House" with a space after it are one output.  The paste keeps the send of a
+  cue copied to the output with the space in a show whose output has none, and
+  a show file whose sends name one reads against the other.  A show file with
+  two outputs that differ only by spaces around the name cannot be opened, as
+  the output list refuses them.  Before, the paste dropped the send, and the
+  file read them as two outputs.
 
 ## v0.1.8
 

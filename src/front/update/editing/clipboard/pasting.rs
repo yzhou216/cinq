@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, HashSet};
 
 use super::{Clipped, EMPTY, PASTE_LIMIT, instruments::by_name};
 use crate::{
-    back::{Command, Cue, CueId, InstrumentId, Place, Sends},
+    back::{Command, Cue, CueId, InstrumentId, Output, Place, Sends},
     front::{App, format},
 };
 
@@ -132,11 +132,7 @@ impl App {
             .into_iter()
             .filter_map(|(id, level)| {
                 let name = self.clipboard.output_names.get(&id)?;
-                let output = self
-                    .workspace
-                    .outputs()
-                    .iter()
-                    .find(|output| output.name == *name)?;
+                let output = Output::named(self.workspace.outputs(), name)?;
                 Some((output.id, level))
             })
             .collect()

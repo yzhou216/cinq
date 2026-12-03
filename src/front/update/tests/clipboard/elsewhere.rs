@@ -98,3 +98,34 @@ fn a_paste_drops_the_levels_of_instruments_that_the_other_patch_lacks() {
         Some(("Pasted 1 cue, dropped 1 level", true))
     );
 }
+
+#[test]
+fn a_paste_finds_the_output_whose_name_differs_only_by_spaces_around_it() {
+    // The output refuses a name that another has but for the spaces around
+    // it, so that the two shows hold the same name for one output
+    let cue = Cue::new(CueId(1), "1", Kind::Audio, "Rain")
+        .sends([(OutputId(1), -3.0)].into())
+        .build();
+    let copied = after(
+        App {
+            workspace: with_outputs(vec![cue], &["House "]),
+            navigation: Navigation::default().with_selected(Some(CueId(1))),
+            ..App::default()
+        },
+        [Message::Copy(1)],
+    );
+    let elsewhere = App {
+        workspace: with_outputs(Vec::new(), &["House"]),
+        clipboard: Clipboard {
+            show: copied.show.id().wrapping_add(1),
+            ..copied.clipboard
+        },
+        navigation: copied.navigation.with_selected(None),
+        ..copied
+    };
+    let pasted = after(elsewhere, [Message::Paste(Place::After, 1)]);
+    assert_eq!(
+        pasted.workspace.lists()[0].cues[0].sends,
+        Some([(OutputId(1), -3.0)].into())
+    );
+}

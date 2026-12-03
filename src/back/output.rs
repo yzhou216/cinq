@@ -151,6 +151,13 @@ pub fn output_moved_between<'a>(
         .and_then(|id| after.iter().find(|output| output.id == id))
 }
 
+/// Returns whether two output names are the same, which they are where they
+/// differ only by spaces around them, since the list, the sends, and the
+/// sidebar show them alike
+pub fn same_name(a: &str, b: &str) -> bool {
+    a.trim() == b.trim()
+}
+
 impl Output {
     /// Returns the output that a show has when its file names none
     pub fn main(id: OutputId) -> Self {
@@ -166,7 +173,13 @@ impl Output {
     /// Returns whether the output goes by `name`, which is the same name with
     /// or without spaces around it
     pub fn is_named(&self, name: &str) -> bool {
-        self.name.trim() == name.trim()
+        same_name(&self.name, name)
+    }
+
+    /// Returns the output of `outputs` that goes by `name`, which is the
+    /// one place that matches a name from a show file or a clipboard
+    pub fn named<'a>(outputs: &'a [Output], name: &str) -> Option<&'a Output> {
+        outputs.iter().find(|output| output.is_named(name))
     }
 
     pub(super) fn edited(self, edit: OutputEdit) -> Self {
