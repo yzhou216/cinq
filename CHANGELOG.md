@@ -216,12 +216,11 @@ Major changes and improvements in each release of cinq, newest first.
 - Choosing an audio device in a `config.toml` with CRLF line endings adds its
   line with CRLF.  Before, the line ended with LF and left the file mixed until
   cinq formatted it, which it cannot where the file is read-only.
-- An empty show name on the command line, as with `cinq "$SHOW"` and an unset
-  variable, is refused as a bad argument with exit code 2.  Before, cinq opened
-  a new show whose saves went to no file.
-- An empty `--config-dir`, as with `--config-dir="$CFG"` and an unset variable,
-  is refused as a bad argument with exit code 2.  Before, `config.toml` was
-  read from a relative path that the file watcher could not match.
+- An empty show name on the command line, as with `cinq "$SHOW"`, and an empty
+  `--config-dir`, as with `--config-dir="$CFG"`, where the variable is unset,
+  are refused as bad arguments with exit code 2.  Before, cinq opened a new
+  show whose saves went to no file, or read `config.toml` from a relative path
+  that the file watcher could not match.
 - `--audio-devices` prints a tab, line break, or backslash in a device name as
   `\t`, `\n`, `\r`, or `\\`.  Before, it printed them as they were, and a name
   with one broke the line of two fields that a script cuts at the tab.
@@ -229,20 +228,23 @@ Major changes and improvements in each release of cinq, newest first.
   problem, such as an audio cue with no file or a start cue that lies in its own
   target.  Before, it counted the pre-wait of such a cue, so the cue after the
   group waited for a cue that never played.
-- A group shows the time left of the cues in it as they run now.  Before, a cue
-  in it that GO fired again, or that a pause cue held, left the group counting
-  down to 0 while the cue still played.
+- A group shows the time left of the cues in it as they run now, and indent and
+  outdent set it at once.  Before, a cue in it that GO fired again, or that a
+  pause cue held, left the group counting down to 0 while the cue still played,
+  and indent and outdent set it at the next tick.
 - Shift+Backspace in hint mode takes the last letter back, as Backspace does.
   Before, it left hint mode.
 - A picture cue that a fade cue leaves playing, as a fade that does not stop it
   changes nothing of a picture, does not read *fading*.  Before, the *State*
   column and the list of running cues said *fading* until the fade ended.
-- Undo of a level edit that the loudest level, +12 dB, held back gives a playing
-  cue back the level that it had.  Before, a cue at +6 dB that an edit to +12 dB
-  took to the loudest level fell to 0 dB on undo, below where it began.
-- Undo of a level edit made while a fade cue fades a cue out leaves the cue as
-  the edit did, even once the fade cue is stopped.  Before, the cue moved by the
-  edit's change on undo, from -15 dB to -9 dB after an edit from 0 dB to -6 dB.
+- Undo and redo of a level edit move a playing cue by the part of the change
+  that the run followed.  Undo of an edit that the loudest level, +12 dB, held
+  back gives the cue back the level that it had, and undo of an edit made while
+  a fade cue fades the cue out leaves the cue as the edit did, even once the
+  fade cue is stopped.  Before, undo reversed the whole change, so that a cue at
+  +6 dB that an edit to +12 dB took to the loudest level fell to 0 dB, below
+  where it began, and a cue went from -15 dB to -9 dB after an edit from 0 dB to
+  -6 dB.
 - An OSC command that moves neither the selection nor the cue list in view,
   as a pause, a resume, a stop of a cue, or a start, leaves the text that the
   operator is typing into a level field waiting until the field is left.
@@ -266,22 +268,19 @@ Major changes and improvements in each release of cinq, newest first.
 - A fragmented MP4 file, whose samples lie in `moof` boxes, reads `is a
   fragmented MP4 file, which cinq does not support`, and the cue reads BROKEN.
   Before, it read `holds no H.264 video`, which was untrue.
-- A send edited while the device of a sound cannot keep up, such as one with a
-  hung driver, reaches the sound once the device takes commands again.  Before,
-  the screen showed the new gains and the sound kept the old for good.
-- Escape or a stop on a device that cannot keep up, such as one with a hung
-  driver, ends the sound once the device takes commands again.  Before, the
-  stop was lost and the sound played on after the device recovered, with no cue
-  left to stop it.
+- A send edited, or a stop or Escape, while the device of a sound cannot keep
+  up, such as one with a hung driver, reaches the sound once the device takes
+  commands again.  Before, the screen showed the new gains and the sound kept
+  the old for good, and a stop was lost, so that the sound played on after the
+  device recovered, with no cue left to stop it.
 - Opening a show removes the changes kept for it when they equal the file, as
   a crash right after a save leaves them.  Before, they stayed and came back
   over an edit of the file by another program, which opened as that edit undone.
 - The sidebar line `Cannot keep the unsaved changes` goes once keeping works
-  again, as when the disk that was full has room.  Before, it stayed until the
-  next save or until another show opened.
-- Opening a show while the unsaved changes of the one on screen could not be
-  kept tells that failure in the status bar.  Before, it said that the changes
-  were kept.
+  again, as when the disk that was full has room, and opening a show while the
+  changes of the one on screen could not be kept tells that failure in the
+  status bar.  Before, the line stayed until the next save or until another show
+  opened, and the status bar said that the changes were kept.
 - Saving a show into a directory that is gone, as with a drive taken out, fails
   and says why, and creates no directory.  Before, cinq made the directory
   again on the system disk and said that the show was saved.
@@ -301,10 +300,10 @@ Major changes and improvements in each release of cinq, newest first.
   Enter after a pick leaves it closed.  Before, the repeats of the key picked
   the highlighted option at once and then opened the menu again, so that the
   menu flickered for as long as the key was held.
-- A delete, a paste, an undo, a redo, or any other
-  change that selects another cue takes the keyboard from the field that has
-  it, as going back and a command by OSC do.  Before, the same field of the
-  next cue kept the keyboard, and what was typed next edited that cue.
+- A delete, a paste, an undo, a redo, or any other change that selects another
+  cue takes the keyboard from the field that has it, as going back and a
+  command by OSC do.  Before, the same field of the next cue kept the keyboard,
+  and what was typed next edited that cue.
 - A video or MP4 sound file whose tracks hold an edit list of one edit plays
   what the edit keeps, picture and sound alike, as other players play it.  A
   trim that copies the streams, as `ffmpeg -ss -c copy` makes, no longer shows
@@ -319,19 +318,13 @@ Major changes and improvements in each release of cinq, newest first.
   row makes, shows its top when the selection reaches it, and stays there while
   the view lies within it.  Before, each move of the selection to it, or other
   scroll that revealed it, flipped the view between its top and its bottom.
-- `H`, `M`, and `L` select the rows that are in view of a cue list in which
-  some rows wrap onto a second line, as rows with a long file name do.  Before,
-  they took every row to be as tall as the average, so that `L` could select a
-  row below the view.
-- Control+f, Control+b, and the half pages count each row at its own height in
-  a cue list in which some rows wrap onto a second line.  Before, they took
-  every row to be as tall as the average, so that a page down could select a
-  row that lies above or below the first row in view, and scrolled by too much
-  or too little.
-- `zt`, `zz`, and `zb` put the selected row at the top, middle, or bottom of a
-  cue list in which some rows wrap onto a second line.  Before, they took every
-  row to be as tall as the average, so that `zb` could leave the selected row
-  below the view and `zt` far from the top.
+- `H`, `M`, and `L`, Control+f, Control+b, the half pages, the scrolls by a row,
+  and `zt`, `zz`, and `zb` count each row at its own height in a cue list in
+  which some rows wrap onto a second line, as rows with a long file name do.
+  Before, they took every row to be as tall as the average, so that `L` could
+  select a row below the view, a page down could select a row that lies above
+  or below the first row in view, the view scrolled by too much or too little,
+  and `zb` could leave the selected row below the view.
 - A cue whose file is still loading is no warning.  The sidebar does not list
   it and the status bar does not count it, as the State column, the inspector,
   and the OSC check already treat it, and it warns once the file fails to
@@ -371,10 +364,10 @@ Major changes and improvements in each release of cinq, newest first.
   that shows at 0.7 seconds, on every pass of a loop.  Before, the picture
   before it showed for one tick, as single precision keeps 0.7 a hair short.
 - A show of thousands of cues answers each message in a few milliseconds
-  while a long chain runs.  The cue list, the watch over the files, the audio
-  output, and the runs that wait for a run looked through every running cue
-  for each cue, so that 4,700 running cues in a show of 5,000 took 22 to 49 ms
-  for each message.
+  while a long chain runs.  Before, the cue list, the watch over the files, the
+  audio output, and the runs that wait for a run looked through every running
+  cue for each cue, so that 4,700 running cues in a show of 5,000 took 22 to
+  49 ms for each message.
 - The sidebar builds only the running cues near the window once more than 64
   run.  Before, a chain that ran thousands of cues at once took 130 to 260 ms
   in each frame of a show of 5,000 cues, and a key pressed meanwhile waited
@@ -382,11 +375,10 @@ Major changes and improvements in each release of cinq, newest first.
 - The status bar takes a notice as one of silence from the change that it
   tells, never from its words.  Before, a cue named "Sent to no output" made
   every notice about it count as silence, which dropped the hint of Enter.
-- A level that rounds to zero reads +0.0 in every level field, as zero does.
-  Before, -0 or a level just below zero read -0.0.
-- A level just above silence reads -59.9 in every level field, never -60.0,
-  which a field takes for -inf.  Before, a level from -59.99 to -59.95 read
-  -60.0, which typed back in made the cue silent.
+- A level that rounds to zero reads +0.0 in every level field, as zero does,
+  and a level just above silence reads -59.9, never -60.0, which a field takes
+  for -inf.  Before, -0 or a level just below zero read -0.0, and a level from
+  -59.99 to -59.95 read -60.0, which typed back in made the cue silent.
 - A cue number with a line break or a tab in a show file reads on one line in
   the status bar and the notices.  Before, it took a second line of the bar.
 - A time too long for the clock, 900 trillion seconds or more, reads in powers
@@ -418,8 +410,8 @@ Major changes and improvements in each release of cinq, newest first.
   for each signal.  Before, only a terminal that can switch screens had the
   handler, so that run elsewhere the signal ended cinq at once and lost both.
 - An instrument that cannot be added tells the true reason in the status bar:
-  that show mode is on, or that no identity is left, as a light cue names the
-  last one.  Before, both said that the patch has no address left.
+  that show mode is on, or that no identity is left for it.  Before, both said
+  that the patch has no address left.
 - A light cue pasted into another show sets the instruments that bear the
   names of those it set, and drops the level of an instrument that has no
   namesake, or whose name two instruments of either show bear, as in *Pasted
