@@ -45,9 +45,9 @@ fn escape_closes_the_line_and_gives_the_selection_back() {
 
 #[test]
 fn escape_without_a_search_leaves_the_selection_alone() {
-    let (panicked, _) = show(Some(CueId(3))).typed(press(Key::Named(Named::Escape)), false);
+    let (panicked, _) = stormy(Some(CueId(3))).typed(press(Key::Named(Named::Escape)), false);
     assert_eq!(panicked.navigation.selected(), Some(CueId(3)));
-    let (panicked, _) = show(None).typed(press(Key::Named(Named::Escape)), false);
+    let (panicked, _) = stormy(None).typed(press(Key::Named(Named::Escape)), false);
     assert_eq!(panicked.navigation.selected(), None);
 }
 

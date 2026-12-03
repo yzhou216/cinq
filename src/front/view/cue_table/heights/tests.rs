@@ -13,7 +13,7 @@ use super::heights;
 use crate::{
     back::Cue,
     front::{
-        App,
+        fixtures::app_of,
         view::{
             cue_table::{Column, build::table_of, cells::Header, fitting::fitting, layout::Layout},
             widget::probe::Rig,
@@ -37,10 +37,7 @@ type Compared = (Spans, Spans, [f32; 2]);
 /// and height as they are worked out and as iced lays them out, and the
 /// height of the table in both, or none where the prediction gives way
 fn compared(cues: Vec<Cue>, room: f32) -> Option<Compared> {
-    let app = App {
-        workspace: fresh(cues),
-        ..App::default()
-    };
+    let app = app_of(fresh(cues));
     let layout = Rc::new(Layout::of(&app.workspace, app.current()));
     let columns = fitting(&app, &layout, room);
     let counting = columns.iter().all(|&(column, _)| column != Column::Target);

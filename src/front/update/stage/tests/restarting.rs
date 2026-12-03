@@ -4,21 +4,13 @@
 
 use super::{Stage, picture};
 use crate::{
-    back::{Command, Cue, CueId, Kind, Workspace},
-    testing::{fresh, loaded, silent},
+    back::{Cue, CueId, Kind, Workspace},
+    testing::{GO, fresh, loaded, silent, start_cue},
 };
-
-const GO: Command = Command::Go { list: 0 };
 
 fn cue(id: u32, kind: Kind) -> Cue {
     Cue::new(CueId(id), id.to_string(), kind, "Cue")
         .file("movie.mp4")
-        .build()
-}
-
-fn start(id: u32, target: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Start, "Start")
-        .target(CueId(target))
         .build()
 }
 
@@ -30,7 +22,7 @@ fn show(cues: Vec<Cue>) -> Workspace {
 
 #[test]
 fn stage_drops_the_picture_of_a_run_that_a_restart_has_replaced() {
-    let playing = show(vec![start(2, 1)]).apply(GO);
+    let playing = show(vec![start_cue(2, 1)]).apply(GO);
     let stage = Stage::default().with_pictures(&playing, vec![(CueId(1), picture())]);
     let restarted = playing.apply(GO);
     assert!(restarted.active_of(CueId(1)).is_some());
@@ -40,7 +32,7 @@ fn stage_drops_the_picture_of_a_run_that_a_restart_has_replaced() {
 
 #[test]
 fn picture_that_a_restart_fires_last_lies_over_the_others() {
-    let workspace = show(vec![cue(2, Kind::Picture), start(3, 1)])
+    let workspace = show(vec![cue(2, Kind::Picture), start_cue(3, 1)])
         .apply(loaded(2, "movie.mp4", silent(10.0)))
         .apply(GO)
         .apply(GO)

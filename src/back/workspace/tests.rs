@@ -58,8 +58,9 @@ mod video;
 
 use std::path::Path;
 
-use controls::{control, fade_out, fade_under, goto_cue, pause_cue, stop_cue};
-pub(in crate::back) use controls::{devamp_cue, start_cue};
+pub(in crate::back) use crate::testing::{GO, start_cue};
+pub(in crate::back) use controls::devamp_cue;
+use controls::{fade_under, goto_cue, pause_cue, stop_cue};
 pub(in crate::back) use cues::*;
 pub(in crate::back) use fixtures::*;
 
@@ -69,5 +70,7 @@ use crate::{
         Advance, Command, Cue, CueId, CueList, Edit, Identity, Kind, Media, Phase, Place, Problem,
         SILENCE,
     },
-    testing::{audio, fresh, group, ids, loaded, memo, silent, sound, targets, video},
+    testing::{
+        audio, control, fade_out, fresh, group, ids, loaded, memo, silent, sound, targets, video,
+    },
 };

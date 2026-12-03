@@ -6,6 +6,7 @@ use super::show;
 use crate::{
     back::{CueId, Turn},
     front::{App, Message, Tab, keymap::Action},
+    testing::cue_count,
 };
 
 /// Returns the state after three deletions in a row, of the cues 4, 5, and
@@ -14,10 +15,6 @@ fn deleted_thrice() -> App {
     (0..3).fold(show(Some(CueId(4))), |app, _| {
         app.handled(Message::Delete(1)).0
     })
-}
-
-fn cues(app: &App) -> usize {
-    app.workspace.lists()[0].cues.len()
 }
 
 fn latest(app: &App) -> Option<(Turn, Option<CueId>)> {
@@ -29,9 +26,9 @@ fn latest(app: &App) -> Option<(Turn, Option<CueId>)> {
 #[test]
 fn undo_by_a_count_takes_back_that_many_changes_and_tells_the_last() {
     let app = deleted_thrice();
-    assert_eq!(cues(&app), 9);
+    assert_eq!(cue_count(&app.workspace), 9);
     let (undone, _) = app.handled(Message::Undo(2));
-    assert_eq!(cues(&undone), 11);
+    assert_eq!(cue_count(&undone.workspace), 11);
     assert_eq!(undone.navigation.selected(), Some(CueId(5)));
     assert_eq!(latest(&undone), Some((Turn::Undone, Some(CueId(5)))));
 }
@@ -39,7 +36,7 @@ fn undo_by_a_count_takes_back_that_many_changes_and_tells_the_last() {
 #[test]
 fn undo_by_more_than_there_is_stops_at_the_oldest_change() {
     let (undone, _) = deleted_thrice().handled(Message::Undo(usize::MAX));
-    assert_eq!(cues(&undone), 12);
+    assert_eq!(cue_count(&undone.workspace), 12);
     assert!(undone.workspace.undoable().is_none());
     assert_eq!(latest(&undone), Some((Turn::Undone, Some(CueId(4)))));
 }
@@ -48,10 +45,10 @@ fn undo_by_more_than_there_is_stops_at_the_oldest_change() {
 fn redo_by_a_count_makes_that_many_changes_again_and_stops_at_the_newest() {
     let (undone, _) = deleted_thrice().handled(Message::Undo(3));
     let (redone, _) = undone.handled(Message::Redo(2));
-    assert_eq!(cues(&redone), 10);
+    assert_eq!(cue_count(&redone.workspace), 10);
     assert_eq!(latest(&redone), Some((Turn::Redone, Some(CueId(5)))));
     let (redone, _) = redone.handled(Message::Redo(usize::MAX));
-    assert_eq!(cues(&redone), 9);
+    assert_eq!(cue_count(&redone.workspace), 9);
     assert!(redone.workspace.redoable().is_none());
 }
 
@@ -59,12 +56,12 @@ fn redo_by_a_count_makes_that_many_changes_again_and_stops_at_the_newest() {
 fn undo_and_redo_with_nothing_to_turn_change_nothing() {
     let (undone, _) = show(Some(CueId(4))).handled(Message::Undo(3));
     assert_eq!(
-        (cues(&undone), undone.navigation.selected()),
+        (cue_count(&undone.workspace), undone.navigation.selected()),
         (12, Some(CueId(4)))
     );
     assert!(undone.workspace.latest_change().is_none());
     let (redone, _) = deleted_thrice().handled(Message::Redo(3));
-    assert_eq!(cues(&redone), 9);
+    assert_eq!(cue_count(&redone.workspace), 9);
 }
 
 fn shown(action: Action, count: Option<usize>, tab: Tab) -> Tab {

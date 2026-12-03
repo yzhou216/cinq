@@ -16,7 +16,7 @@ fn lost(app: App, text: &str) -> App {
 
 #[test]
 fn stepping_with_no_matching_cue_does_nothing_at_any_count() {
-    let missing = lost(show(Some(CueId(3))), "zz");
+    let missing = lost(stormy(Some(CueId(3))), "zz");
     assert_eq!(landed(stepped(missing, isize::MAX)), Some(3));
 }
 
@@ -57,7 +57,7 @@ fn the_next_match_with_no_match_says_no_cue_matches_as_typing_does() {
     let lost = lost(searched(opened(2), "storm"), "zzz");
     assert_eq!(stepped(lost, 1).notices.remark, Some("No cue matches"));
     assert_eq!(
-        stepped(show(Some(CueId(2))), 1).notices.remark,
+        stepped(stormy(Some(CueId(2))), 1).notices.remark,
         Some("No previous search")
     );
 }

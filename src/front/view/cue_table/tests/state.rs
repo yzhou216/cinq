@@ -13,7 +13,7 @@ use super::{
 use crate::{
     back::{Command, Cue, CueId, Edit, InstrumentId, Kind, OutputId, PatchEdit, Sends, Workspace},
     front::view::{cue_table::layout::Layout, theme},
-    testing::fresh,
+    testing::{GO, fresh},
 };
 
 fn shown(workspace: &Workspace) -> (String, bool) {
@@ -54,9 +54,7 @@ fn a_standby_cue_reads_next_and_then_its_problem_if_it_has_one() {
 #[test]
 fn a_cue_that_a_panic_is_fading_reads_fading_in_the_color_of_a_running_cue() {
     let read = |workspace: &Workspace| state(workspace, &workspace.lists()[0].cues[0], None, false);
-    let running = show(None)
-        .apply(Command::Go { list: 0 })
-        .apply(Command::Tick(1.0));
+    let running = show(None).apply(GO).apply(Command::Tick(1.0));
     assert!(read(&running).0.ends_with("left"));
     let panicked = running.apply(Command::Panic).apply(Command::Tick(0.1));
     let (text_of, style) = read(&panicked);
@@ -83,9 +81,7 @@ fn a_light_cue_that_sets_no_instrument_or_names_one_the_patch_lacks_reads_it_in_
 
 #[test]
 fn a_standby_cue_that_runs_keeps_next_above_its_state() {
-    let running = show(None)
-        .apply(Command::Go { list: 0 })
-        .apply(Command::Tick(1.0));
+    let running = show(None).apply(GO).apply(Command::Tick(1.0));
     let lines = standby_lines(&running);
     assert_eq!((lines.len(), lines[0].as_str()), (2, "NEXT"));
     assert!(lines[1].ends_with("left"), "{lines:?}");

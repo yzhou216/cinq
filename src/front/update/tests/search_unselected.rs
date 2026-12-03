@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::{
-    search::{landed, opening, show, typed},
+    search::{landed, opening, stormy, typed},
     typing_task,
 };
 use crate::front::{App, Message, update::Searched};
@@ -11,7 +11,7 @@ use crate::front::{App, Message, update::Searched};
 /// Returns the list of five cues with none selected, after a search for
 /// `storm` that went through the list, which lies in cues 1 and 4
 fn remembered(backward: bool) -> App {
-    show(None).typing_changed(|typing| {
+    stormy(None).typing_changed(|typing| {
         typing.with_searched(Searched {
             text: "storm".to_owned(),
             backward,
@@ -42,8 +42,8 @@ fn a_count_of_two_laps_with_no_selection_lands_on_the_second_match() {
 
 #[test]
 fn escape_in_a_search_that_began_with_no_selection_gives_the_no_selection_back() {
-    let found = typed(opening(show(None), false), "storm");
+    let found = typed(opening(stormy(None), false), "storm");
     assert_eq!(landed(found), Some(1));
-    let (app, _) = typing_task(typed(opening(show(None), false), "storm"), "Escape");
+    let (app, _) = typing_task(typed(opening(stormy(None), false), "storm"), "Escape");
     assert_eq!(landed(app), None);
 }

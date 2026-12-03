@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     back::{Command, CueId, Edit, Media, OutputId, Workspace},
-    testing::loaded,
+    testing::{GO, loaded},
 };
 
 #[test]
@@ -42,7 +42,7 @@ fn a_cue_that_runs_keeps_its_state_above_the_line_that_the_output_failed() {
         ))
     };
     let playing = show(Some([(OutputId(1), 0.0)].into()))
-        .apply(Command::Go { list: 0 })
+        .apply(GO)
         .apply(Command::Tick(1.0));
     let running = lines_of(&playing);
     assert_eq!((running.len(), running[0].ends_with("left")), (2, true));

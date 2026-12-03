@@ -73,7 +73,7 @@ fn failure_to_keep_takes_back_the_note_that_changes_were_kept() {
 fn directory_in_place_of_a_show_is_told_without_an_error_number() {
     // Path of its own, since that of temp_dir on Windows ends in a separator,
     // which makes it read as missing
-    let directory = tempfile::tempdir().unwrap();
+    let directory = temporary();
     let reason = crate::front::files::read(directory.path()).expect_err("a directory is no show");
     assert!(!reason.is_empty(), "the reason says something");
     assert!(!reason.contains("os error"), "{reason}");

@@ -6,9 +6,12 @@ use std::fs;
 
 use image::{Rgb, RgbImage};
 
-use crate::back::video::{
-    decoder::{Picture, Sent},
-    still,
+use crate::{
+    back::video::{
+        decoder::{Picture, Sent},
+        still,
+    },
+    testing::temporary,
 };
 
 /// Returns the bytes of an EXIF segment, as a JPEG file holds it, that
@@ -30,7 +33,7 @@ fn exif(orientation: u8) -> Vec<u8> {
 /// Returns the picture of a JPEG file of 16 by 8 pixels, red on the left
 /// and blue on the right, that says it has `orientation`
 fn photographed(orientation: u8) -> Picture {
-    let directory = tempfile::tempdir().expect("a directory can be made");
+    let directory = temporary();
     let path = directory.path().join("photo.jpg");
     RgbImage::from_fn(16, 8, |x, _| {
         if x < 8 {

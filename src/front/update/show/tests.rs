@@ -24,7 +24,7 @@ use crate::{
     },
     back::{Command, Cue, CueId, Edit, Kind, Place},
     front::{Report, notice::Notice},
-    testing::fresh,
+    testing::{fresh, temporary},
 };
 
 /// Show file of one list of one memo cue
@@ -65,11 +65,6 @@ fn saving(app: &App, file: &str) -> Saved {
         file,
         result: Ok(()),
     }
-}
-
-/// Returns a new temporary directory, which goes once the test drops it
-fn temporary() -> TempDir {
-    TempDir::new().expect("a temporary directory can be made")
 }
 
 /// Returns a keeper of unsaved changes in a new temporary directory, along

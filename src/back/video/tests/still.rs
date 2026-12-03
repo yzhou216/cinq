@@ -8,17 +8,20 @@ use image::{DynamicImage, Rgb, RgbImage, Rgba, RgbaImage};
 use tempfile::TempDir;
 
 use super::{GO, showing, synced};
-use crate::back::{
-    Command, CueId, Kind, Video,
-    video::{
-        decoder::Sent,
-        probe_still,
-        still::{self, NO_PICTURE},
+use crate::{
+    back::{
+        Command, CueId, Kind, Video,
+        video::{
+            decoder::Sent,
+            probe_still,
+            still::{self, NO_PICTURE},
+        },
     },
+    testing::temporary,
 };
 
 pub(super) fn slide(color: Rgba<u8>) -> (TempDir, PathBuf) {
-    let directory = tempfile::tempdir().expect("a directory can be made");
+    let directory = temporary();
     let path = directory.path().join("slide.png");
     RgbaImage::from_pixel(4, 2, color)
         .save(&path)
@@ -153,7 +156,7 @@ fn peak() -> usize {
 #[test]
 #[ignore = "measures the peak memory of a 50 Mpx picture on Linux"]
 fn picture_of_50_megapixels_holds_one_buffer_at_a_time() {
-    let directory = tempfile::tempdir().expect("a directory can be made");
+    let directory = temporary();
     let path = directory.path().join("large.png");
     let side = 7071;
     RgbaImage::from_fn(side, side, |x, y| {

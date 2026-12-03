@@ -3,15 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::back::{Full, PatchEdit, Unlit, parse_address, parse_percent};
-
-fn names(workspace: &Workspace) -> Vec<&str> {
-    workspace
-        .patch()
-        .iter()
-        .map(|instrument| instrument.name.as_str())
-        .collect()
-}
+use crate::{
+    back::{Full, PatchEdit, Unlit, parse_address, parse_percent},
+    testing::instrument_names,
+};
 
 #[test]
 fn added_instruments_follow_the_last_and_take_no_identity_that_a_cue_names() {
@@ -28,12 +23,12 @@ fn added_instruments_follow_the_last_and_take_no_identity_that_a_cue_names() {
 fn edits_of_one_setting_of_the_patch_in_a_row_undo_as_one_change() {
     let rename = |name: &str| Command::Patch(PatchEdit::Name(InstrumentId(1), name.to_owned()));
     let renamed = lit(Vec::new()).apply(rename("F")).apply(rename("Front"));
-    assert_eq!(names(&renamed), ["Front", "2"]);
+    assert_eq!(instrument_names(&renamed), ["Front", "2"]);
     let undone = renamed.apply(Command::Undo);
-    assert_eq!(names(&undone), ["1", "2"]);
+    assert_eq!(instrument_names(&undone), ["1", "2"]);
     let removed = undone.apply(Command::Patch(PatchEdit::Remove(InstrumentId(1))));
-    assert_eq!(names(&removed), ["2"]);
-    assert_eq!(names(&removed.apply(Command::Undo)), ["1", "2"]);
+    assert_eq!(instrument_names(&removed), ["2"]);
+    assert_eq!(instrument_names(&removed.apply(Command::Undo)), ["1", "2"]);
 }
 
 #[test]
@@ -59,7 +54,7 @@ fn bringing_back_kept_changes_brings_back_the_patch() {
         Vec::new(),
         kept.patch().to_vec(),
     ));
-    assert_eq!(names(&restored), ["1", "2"]);
+    assert_eq!(instrument_names(&restored), ["1", "2"]);
     assert!(restored.apply(Command::Undo).patch().is_empty());
 }
 
@@ -105,7 +100,7 @@ fn instrument_is_not_added_after_the_last_address_of_the_last_universe() {
             .apply(Command::Patch(edit))
             .apply(Command::Patch(PatchEdit::Add))
     };
-    assert_eq!(names(&added(512)), ["1", "2"]);
+    assert_eq!(instrument_names(&added(512)), ["1", "2"]);
     assert_eq!(added(511).patch()[2].address_text(), "32768/512");
 }
 

@@ -5,17 +5,11 @@
 use super::*;
 use crate::{back::Edit, front::Setting};
 
-const CUE: CueId = CueId(1);
-
 /// Returns the interface with cue 1 selected and playing at -30 dB
 fn playing() -> App {
     playable(Some(CUE))
         .send(Command::Edit(CUE, Edit::Level(-30.0)))
         .send(Command::Start(CUE))
-}
-
-fn run_level(app: &App) -> Option<f32> {
-    app.workspace.active_of(CUE).map(|active| active.level)
 }
 
 #[test]

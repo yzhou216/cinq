@@ -5,7 +5,7 @@
 mod lost;
 
 use super::{
-    search::{landed, opened, opened_backward, opening, searched, show, typed},
+    search::{landed, opened, opened_backward, opening, searched, stormy, typed},
     typing,
 };
 use crate::{
@@ -71,8 +71,8 @@ fn the_keys_of_next_and_previous_match_name_the_direction_in_a_search_up_the_lis
 
 #[test]
 fn next_and_previous_match_do_nothing_before_a_search() {
-    assert_eq!(landed(stepped(show(None), 1)), None);
-    let stepped = |offset| landed(stepped(show(Some(CueId(3))), offset));
+    assert_eq!(landed(stepped(stormy(None), 1)), None);
+    let stepped = |offset| landed(stepped(stormy(Some(CueId(3))), offset));
     assert_eq!((stepped(1), stepped(-1)), (Some(3), Some(3)));
 }
 

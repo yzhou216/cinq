@@ -15,7 +15,7 @@ use super::{
 use crate::{
     back::{Command, Cue, CueId, Edit, Kind, Workspace},
     front::view::theme,
-    testing::fresh,
+    testing::{GO, fresh},
 };
 
 fn group(collapsed: bool) -> Cue {
@@ -84,9 +84,7 @@ fn a_running_group_gives_its_own_state_before_the_problem_of_a_hidden_cue() {
         .build();
     let workspace = troubled(true);
     let cues = workspace.lists()[0].cues.iter().cloned().chain([hold]);
-    let running = fresh(cues.collect())
-        .apply(Command::Go { list: 0 })
-        .apply(Command::Tick(1.0));
+    let running = fresh(cues.collect()).apply(GO).apply(Command::Tick(1.0));
     let (state, _) = group_state(&running);
     assert!(state.contains("left"), "{state}");
 }

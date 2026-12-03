@@ -4,10 +4,8 @@
 
 use std::fs;
 
-use tempfile::TempDir;
-
 use super::{saved, silence, silence_in};
-use crate::back::audio::probe;
+use crate::{back::audio::probe, testing::temporary};
 
 /// Returns why the file that holds `bytes` cannot be played
 fn failing(bytes: &[u8]) -> String {
@@ -26,7 +24,7 @@ fn file_that_no_decoder_reads_is_not_a_sound_file_that_cinq_can_play() {
 
 #[test]
 fn file_that_is_not_there_is_not_found() {
-    let directory = TempDir::new().expect("a temporary directory can be made");
+    let directory = temporary();
     let reason = probe(&directory.path().join("none.wav")).expect_err("the file is not there");
     assert_eq!(reason, "file not found");
 }
@@ -53,7 +51,7 @@ fn wav_file_of_more_than_two_channels_is_refused_as_kira_would_spin_on_it() {
 
 #[test]
 fn wav_file_of_one_or_two_channels_is_probed() {
-    let directory = TempDir::new().expect("a temporary directory can be made");
+    let directory = temporary();
     [1, 2].into_iter().for_each(|channels| {
         let path = directory.path().join(format!("{channels}.wav"));
         fs::write(&path, silence_in(0.1, 8000, channels)).expect("the file can be written");

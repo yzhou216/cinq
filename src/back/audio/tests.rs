@@ -48,6 +48,7 @@ use super::{
 };
 use crate::{
     back::{Clip, CueId, Workspace},
+    testing::temporary,
     waiting,
 };
 
@@ -140,7 +141,7 @@ fn whole(path: &Path) -> Wanted {
 /// the path of the file.  The directory goes when it drops, so that a test
 /// holds it in a binding such as `_directory`, and never in `_`.
 pub(in crate::back) fn saved(name: &str, bytes: &[u8]) -> (TempDir, PathBuf) {
-    let directory = TempDir::new().expect("a temporary directory can be made");
+    let directory = temporary();
     let path = directory.path().join(name);
     fs::write(&path, bytes).expect("the file can be written");
     (directory, path)

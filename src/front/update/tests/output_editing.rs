@@ -12,7 +12,10 @@ use super::{
     paging::letter,
     press,
 };
-use crate::front::{App, Message};
+use crate::{
+    front::{App, Message},
+    testing::output_names,
+};
 
 /// Types the keys one after the other, each a character without modifiers
 pub(super) fn typed(app: App, keys: &str) -> App {
@@ -22,11 +25,7 @@ pub(super) fn typed(app: App, keys: &str) -> App {
 }
 
 pub(super) fn names(app: &App) -> Vec<&str> {
-    app.workspace
-        .outputs()
-        .iter()
-        .map(|output| output.name.as_str())
-        .collect()
+    output_names(&app.workspace)
 }
 
 /// Returns the app with the outputs showing and the row counted from one

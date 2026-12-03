@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::testing::temporary;
 
 /// Data directories that `XDG_DATA_HOME` and `XDG_DATA_DIRS` give, with
 /// `/home/alice` as the home directory
@@ -58,7 +59,7 @@ fn recording(
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn configuration_file_is_made_and_then_opened() {
-    let directory = tempfile::tempdir().unwrap();
+    let directory = temporary();
     let file = directory.path().join("nested/config.toml");
     let seen = Default::default();
     assert_eq!(edit_config_with(&file, recording(&seen)), Ok(()));
@@ -69,7 +70,7 @@ fn configuration_file_is_made_and_then_opened() {
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn configuration_file_that_is_there_stays_as_it_is() {
-    let directory = tempfile::tempdir().unwrap();
+    let directory = temporary();
     let file = directory.path().join("config.toml");
     std::fs::write(&file, "osc_listen = 1\n").unwrap();
     assert_eq!(edit_config_with(&file, |_| Ok(())), Ok(()));
@@ -78,7 +79,7 @@ fn configuration_file_that_is_there_stays_as_it_is() {
 
 #[test]
 fn configuration_file_that_cannot_be_made_is_told_and_not_opened() {
-    let directory = tempfile::tempdir().unwrap();
+    let directory = temporary();
     let blocker = directory.path().join("blocker");
     std::fs::write(&blocker, "").unwrap();
     let file = blocker.join("config.toml");
@@ -91,7 +92,7 @@ fn configuration_file_that_cannot_be_made_is_told_and_not_opened() {
 #[cfg(not(target_os = "macos"))]
 #[test]
 fn failure_of_the_opener_goes_back_as_it_told_it() {
-    let directory = tempfile::tempdir().unwrap();
+    let directory = temporary();
     let file = directory.path().join("config.toml");
     let told = edit_config_with(&file, |_| Err("no opener".to_owned()));
     assert_eq!(told, Err("no opener".to_owned()));
@@ -99,8 +100,8 @@ fn failure_of_the_opener_goes_back_as_it_told_it() {
 
 #[test]
 fn tutorial_is_opened_from_the_first_directory_that_holds_it() {
-    let (first, second) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    let empty = tempfile::tempdir().unwrap();
+    let (first, second) = (temporary(), temporary());
+    let empty = temporary();
     let held = |directory: &tempfile::TempDir| {
         let file = directory.path().join("tutorial.pdf");
         std::fs::write(&file, "").unwrap();
@@ -122,7 +123,7 @@ fn tutorial_is_opened_from_the_first_directory_that_holds_it() {
 
 #[test]
 fn missing_tutorial_is_told_in_one_line_and_not_opened() {
-    let empty = tempfile::tempdir().unwrap();
+    let empty = temporary();
     let seen = Default::default();
     let told = open_tutorial_in(
         (vec![empty.path().to_owned()], "tutorial.pdf"),

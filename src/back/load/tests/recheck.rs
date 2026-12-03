@@ -9,13 +9,13 @@ use tempfile::TempDir;
 use super::{findings, playing};
 use crate::{
     back::{CueId, Kind, Media, Workspace, audio::tests::silence, failure::unplayable, load::Load},
-    testing::{fresh, load_files, loaded},
+    testing::{fresh, load_files, loaded, temporary},
 };
 
 /// Returns a directory holding `good.wav`, which plays for a second, and
 /// `fake.wav`, which holds text that no decoder reads
 pub(super) fn directory() -> TempDir {
-    let directory = TempDir::new().expect("a temporary directory can be made");
+    let directory = temporary();
     fs::write(directory.path().join("good.wav"), silence(1.0)).expect("the file can be written");
     fs::write(directory.path().join("fake.wav"), "not a sound").expect("the file can be written");
     directory

@@ -6,7 +6,7 @@ use super::{
     collapsed::{closed, collapsed, selected},
     *,
 };
-use crate::back::Remote;
+use crate::{back::Remote, testing::cue_count};
 use std::net::{IpAddr, Ipv4Addr};
 
 #[test]
@@ -25,7 +25,7 @@ fn show_mode_lets_the_keys_and_the_mark_fold_and_unfold_groups() {
 #[test]
 fn show_mode_still_holds_an_edit_below_a_collapsed_group() {
     let app = typing(locked(collapsed(2)), "d d");
-    assert_eq!(app.workspace.lists()[0].cues.len(), 8);
+    assert_eq!(cue_count(&app.workspace), 8);
     assert!(closed(&app, 2));
 }
 

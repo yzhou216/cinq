@@ -9,7 +9,10 @@ use std::{
 };
 
 use super::{stamped, unreadable};
-use crate::back::{Stamp, bounded::Claims};
+use crate::{
+    back::{Stamp, bounded::Claims},
+    testing::temporary,
+};
 
 #[test]
 fn unreadable_file_is_told_without_its_error_number() {
@@ -61,7 +64,7 @@ fn many_files_on_a_hung_drive_wait_once_in_all() {
 #[test]
 fn quick_stat_keeps_its_stamp() {
     static BUSY: Claims<()> = Claims::new();
-    let directory = tempfile::tempdir().expect("a directory");
+    let directory = temporary();
     let path = directory.path().join("a.wav");
     std::fs::write(&path, b"x").expect("the file can be written");
     let stamp = Stamp::of(&path);

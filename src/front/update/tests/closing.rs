@@ -2,13 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{show, typed_setting, windowed, with_sound};
-use crate::{
-    back::CueId,
-    front::{App, Message, Setting},
-};
-
-const CUE: CueId = CueId(1);
+use super::{CUE, show, typed_setting, windowed, with_sound};
+use crate::front::{App, Message, Setting};
 
 fn level(app: &App) -> Option<f32> {
     app.workspace.cue(CUE).map(|cue| cue.level)

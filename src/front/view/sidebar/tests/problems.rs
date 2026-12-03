@@ -6,6 +6,7 @@ use crate::{
     back::{Cue, CueId, Kind},
     front::{
         App, Problems,
+        fixtures::app_of,
         view::sidebar::problems::{Line, limited, lines},
     },
     testing::fresh,
@@ -29,10 +30,7 @@ fn many_problem_cues_list_the_first_three_and_count_the_rest() {
     let cues = (1..=100)
         .map(|id| Cue::new(CueId(id), id.to_string(), Kind::Fade, "Duck").build())
         .collect();
-    let app = App {
-        workspace: fresh(cues),
-        ..App::default()
-    };
+    let app = app_of(fresh(cues));
     let (shown, left) = limited(lines(&app));
     let told: Vec<&str> = shown
         .iter()

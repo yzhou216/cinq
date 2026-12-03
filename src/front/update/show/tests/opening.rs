@@ -8,6 +8,7 @@ mod problems;
 mod state;
 
 use super::*;
+use crate::testing::cue_count;
 
 #[test]
 fn opening_brings_back_kept_changes_as_one_change_that_undo_takes_back() {
@@ -95,14 +96,14 @@ fn clipboard_outlasts_the_show_but_its_cues_lose_the_targets_of_that_show() {
         .with_selection(CueId(2))
         .with_copied(1);
     let here = copied.with_pasted(Place::After, 1);
-    assert_eq!(here.workspace.lists()[0].cues.len(), 3);
+    assert_eq!(cue_count(&here.workspace), 3);
     let at_end = here.with_pasted(|_| Place::End, 1);
     assert_eq!(target(&at_end), Some(CueId(1)));
     // Cue 1 of the other show is not the cue 1 that the fade targeted
     let elsewhere = at_end
         .opened(found(Some(CALM), Some(FADING), None))
         .with_pasted(|_| Place::End, 1);
-    assert_eq!(elsewhere.workspace.lists()[0].cues.len(), 3);
+    assert_eq!(cue_count(&elsewhere.workspace), 3);
     assert_eq!(target(&elsewhere), None);
 }
 

@@ -19,7 +19,7 @@ use crate::{
         },
         video::tests::movie::movie,
     },
-    testing::{fresh, load_files, silent},
+    testing::{fresh, load_files, silent, temporary},
 };
 
 fn playing(id: u32, kind: Kind, file: &str) -> Cue {
@@ -77,7 +77,7 @@ fn file_that_panics_the_reader_fails_instead_of_ending_the_load() {
 
 #[test]
 fn sound_file_that_panics_the_decoder_fails_alone_and_the_others_load() {
-    let directory = tempfile::tempdir().expect("a directory can be made");
+    let directory = temporary();
     // Header of a sound that plays at no frames a second
     fs::write(directory.path().join("rateless.wav"), silence_at(0.1, 0))
         .expect("the file can be written");

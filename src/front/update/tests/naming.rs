@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::{locked, on_levels, show, typing, typing_task};
-use crate::{back::CueId, front::Tab};
+use crate::{back::CueId, front::Tab, testing::cue_count};
 
 #[test]
 fn keys_of_vim_enter_the_name_of_the_selected_cue_and_show_its_tab() {
@@ -26,7 +26,7 @@ fn c_begins_no_operator_so_a_c_before_another_key_drops_both() {
         (moved.navigation.selected(), moved.navigation.tab()),
         (Some(CueId(3)), Tab::Levels)
     );
-    assert_eq!(moved.workspace.lists()[0].cues.len(), 12);
+    assert_eq!(cue_count(&moved.workspace), 12);
 }
 
 #[test]

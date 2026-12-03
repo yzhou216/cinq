@@ -79,8 +79,6 @@ pub(in crate::back::workspace::tests) fn move_standby(id: u32) -> Command {
     move_standby_in(0, id)
 }
 
-pub(in crate::back) const GO: Command = Command::Go { list: 0 };
-
 impl Command {
     /// Returns the command that adds `count` outputs at `at`, with no anchor
     pub(crate) fn add_output(at: usize, count: usize) -> Self {

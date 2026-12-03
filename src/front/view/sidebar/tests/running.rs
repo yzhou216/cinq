@@ -7,7 +7,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::{
     back::{Command, Cue, CueId, IdMap, Kind, Workspace},
     front::view::sidebar::running::{entry, idle},
-    testing::{fresh, loaded, sound},
+    testing::{GO, fresh, loaded, sound},
 };
 
 /// Returns a list of the looping sound Rain, which has run for a second
@@ -18,7 +18,7 @@ fn raining() -> Workspace {
         .build();
     fresh(vec![cue])
         .apply(loaded(1, "rain.ogg", sound(10.0)))
-        .apply(Command::Go { list: 0 })
+        .apply(GO)
         .apply(Command::Tick(1.0))
 }
 
@@ -69,8 +69,8 @@ fn rain_and_fade() -> (Cue, Cue) {
 fn a_running_fade_names_its_target_where_the_name_fits_whole() {
     let (rain, fade) = rain_and_fade();
     let running = fresh(vec![rain.clone(), fade])
-        .apply(Command::Go { list: 0 })
-        .apply(Command::Go { list: 0 })
+        .apply(GO)
+        .apply(GO)
         .apply(Command::Tick(1.0));
     let active = running.active_of(CueId(2)).expect("the fade runs");
     let cue = running.cue(CueId(2)).expect("the cue is there");
@@ -88,7 +88,7 @@ fn a_fade_of_a_target_that_is_not_playing_says_so() {
             list: 0,
             cue: Some(CueId(2)),
         })
-        .apply(Command::Go { list: 0 })
+        .apply(GO)
         .apply(Command::Tick(1.0));
     let active = alone.active_of(CueId(2)).expect("the fade runs");
     let cue = alone.cue(CueId(2)).expect("the cue is there");

@@ -10,7 +10,9 @@ use crate::{
     front::{App, Message, Report},
 };
 
-pub(super) fn show(selected: Option<CueId>) -> App {
+/// Returns the interface with `selected` selected in a show of five fade cues
+/// that a search finds by the weather in their names
+pub(super) fn stormy(selected: Option<CueId>) -> App {
     let cue =
         |id: u32, number: &str, name: &str| Cue::new(CueId(id), number, Kind::Fade, name).build();
     let cues = vec![
@@ -28,7 +30,7 @@ pub(super) fn opening(app: App, backward: bool) -> App {
 }
 
 fn opened_with(selected: Option<CueId>, backward: bool) -> App {
-    opening(show(selected), backward)
+    opening(stormy(selected), backward)
 }
 
 pub(super) fn opened(selected: u32) -> App {

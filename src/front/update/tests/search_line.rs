@@ -6,7 +6,7 @@ use iced::keyboard::{Key, Modifiers, key::Named};
 
 use super::{
     chord,
-    search::{searched, show, typed},
+    search::{searched, stormy, typed},
 };
 use crate::{
     back::CueId,
@@ -25,9 +25,9 @@ fn text(app: &App) -> Option<&str> {
 /// Accepts each of `words` as a search in turn, then opens the line again
 fn after_searching(words: &[&str]) -> App {
     let open = |app: App| app.handled(Message::Search { backward: false }).0;
-    let app = words
-        .iter()
-        .fold(show(Some(CueId(2))), |app, word| searched(open(app), word));
+    let app = words.iter().fold(stormy(Some(CueId(2))), |app, word| {
+        searched(open(app), word)
+    });
     open(app)
 }
 
@@ -90,7 +90,7 @@ fn history_keeps_each_search_once_the_newest_last_and_at_most_fifty() {
 
 #[test]
 fn the_keys_do_nothing_without_the_search_line() {
-    let closed = show(Some(CueId(2)));
+    let closed = stormy(Some(CueId(2)));
     let (after, task) = closed.handled(Message::SearchKey(LineKey::Older));
     assert!(after.typing.search().is_none());
     assert_eq!(task.units(), 0);

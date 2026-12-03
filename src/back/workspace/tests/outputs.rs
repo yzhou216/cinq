@@ -12,14 +12,6 @@ use crate::back::{Channels, OutputEdit, OutputId, Sends};
 
 const MAIN: OutputId = OutputId(1);
 
-pub(super) fn names(workspace: &Workspace) -> Vec<&str> {
-    workspace
-        .outputs()
-        .iter()
-        .map(|output| output.name.as_str())
-        .collect()
-}
-
 pub(super) fn edit_output(id: u32, edit: OutputEdit) -> Command {
     Command::EditOutput(OutputId(id), edit)
 }

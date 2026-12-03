@@ -7,16 +7,6 @@
 
 use super::*;
 
-pub(super) fn control(id: u32, kind: Kind, target: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), kind, "Control")
-        .target(CueId(target))
-        .build()
-}
-
-pub(in crate::back) fn start_cue(id: u32, target: u32) -> Cue {
-    control(id, Kind::Start, target)
-}
-
 pub(super) fn pause_cue(id: u32, target: u32) -> Cue {
     control(id, Kind::Pause, target)
 }
@@ -31,14 +21,6 @@ pub(in crate::back) fn devamp_cue(id: u32, target: u32) -> Cue {
 
 pub(super) fn stop_cue(id: u32, target: u32) -> Cue {
     control(id, Kind::Stop, target)
-}
-
-/// Returns a fade cue that fades cue 1 out over four seconds and stops it
-pub(super) fn fade_out(id: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Fade, "Fade")
-        .target(CueId(1))
-        .duration(4.0)
-        .build()
 }
 
 /// Returns a fade cue that fades cue 1 to -18 dB and leaves it playing

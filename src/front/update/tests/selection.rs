@@ -6,6 +6,7 @@ use super::show;
 use crate::{
     back::{CueId, Place},
     front::{App, Message},
+    testing::cue_count,
 };
 
 #[test]
@@ -57,7 +58,7 @@ fn undoing_an_addition_or_a_paste_selects_the_cue_that_was_selected_when_it_was_
 fn redoing_a_counted_addition_puts_all_its_cues_back_with_the_first_selected() {
     let (added, _) = show(Some(CueId(4))).handled(Message::Add(Place::After, 3));
     let (redone, _) = added.handled(Message::Undo(1)).0.handled(Message::Redo(1));
-    assert_eq!(redone.workspace.lists()[0].cues.len(), 15);
+    assert_eq!(cue_count(&redone.workspace), 15);
     assert_eq!(redone.navigation.selected(), Some(CueId(22)));
 }
 

@@ -7,10 +7,13 @@ use std::fs;
 use image::{ImageBuffer, Rgba};
 
 use super::still::slide;
-use crate::back::video::{
-    decoder::Sent,
-    probe_still,
-    still::{self, TOO_LARGE},
+use crate::{
+    back::video::{
+        decoder::Sent,
+        probe_still,
+        still::{self, TOO_LARGE},
+    },
+    testing::temporary,
 };
 
 /// Returns the PNG `png` with its header declaring a picture of `width` by
@@ -58,7 +61,7 @@ fn picture_of_the_most_pixels_that_fit_in_512_mebibytes_of_rgba_shows_and_one_ro
 
 #[test]
 fn picture_of_16_bit_rgba_that_decodes_past_512_mebibytes_cannot_show_though_its_pixels_fit() {
-    let directory = tempfile::tempdir().expect("a directory can be made");
+    let directory = temporary();
     let path = directory.path().join("deep.png");
     ImageBuffer::from_pixel(4, 2, Rgba([0_u16, 0, 0, u16::MAX]))
         .save(&path)

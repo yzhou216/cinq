@@ -6,6 +6,7 @@ use super::{focusing, opened};
 use crate::{
     back::CueId,
     front::{App, update::tests::typing},
+    testing::cue_count,
 };
 
 /// Returns the state of the interface after the window that `main` picks
@@ -22,10 +23,7 @@ fn focused(main: bool) -> App {
 /// Returns the number of cues of the first list and whether anything went
 /// to the clipboard
 fn found(app: &App) -> (usize, bool) {
-    (
-        app.workspace.lists()[0].cues.len(),
-        app.notices.clipped.is_some(),
-    )
+    (cue_count(&app.workspace), app.notices.clipped.is_some())
 }
 
 #[test]

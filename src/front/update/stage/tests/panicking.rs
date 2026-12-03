@@ -4,25 +4,9 @@
 
 use super::{App, Message, Stage, closing, opened, picture};
 use crate::{
-    back::{Command, Cue, CueId, Kind, Workspace},
-    testing::{fresh, loaded, silent},
+    back::{Command, Cue, CueId, Workspace},
+    testing::{GO, fade_out, fresh, loaded, silent, video},
 };
-
-const GO: Command = Command::Go { list: 0 };
-
-fn video(id: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Video, "Cue")
-        .file("movie.mp4")
-        .build()
-}
-
-/// Returns a fade cue that fades cue 1 out over four seconds and stops it
-fn fade_out(id: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Fade, "Fade")
-        .target(CueId(1))
-        .duration(4.0)
-        .build()
-}
 
 fn show(cues: Vec<Cue>) -> Workspace {
     fresh(cues).apply(loaded(1, "movie.mp4", silent(10.0)))

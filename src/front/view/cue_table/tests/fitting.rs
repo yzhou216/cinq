@@ -7,15 +7,12 @@ use strum::VariantArray;
 use super::super::{CELL_SPACE, Column, NAME_LEAST, NAME_MOST, fitting::fitting, layout::Layout};
 use crate::{
     back::{Cue, CueId, CueList, Kind, Workspace},
-    front::{App, view::char_width},
+    front::{App, fixtures::app_of, view::char_width},
     testing::fresh,
 };
 
 fn lone(cue: Cue) -> App {
-    App {
-        workspace: fresh(vec![cue]),
-        ..App::default()
-    }
+    app_of(fresh(vec![cue]))
 }
 
 /// Returns the number of columns that show in `app` and the width in pixels

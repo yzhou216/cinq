@@ -19,6 +19,8 @@ use tempfile::TempDir;
 pub(super) use stream::sized_sequence_parameter_set;
 use stream::{MACROBLOCKS, STEP, picture};
 
+use crate::testing::temporary;
+
 /// Width and height of a test video, in pixels
 const SIZE: (usize, usize) = (MACROBLOCKS.0 * 16, MACROBLOCKS.1 * 16);
 
@@ -52,7 +54,7 @@ pub(super) fn broken_movie(
 /// Returns a temporary directory holding `movie.mp4`, a file of `bytes`,
 /// with the path of the file
 pub(super) fn saved(bytes: &[u8]) -> (TempDir, PathBuf) {
-    let directory = TempDir::new().expect("a temporary directory can be made");
+    let directory = temporary();
     let path = directory.path().join("movie.mp4");
     fs::write(&path, bytes).expect("the video can be written");
     (directory, path)

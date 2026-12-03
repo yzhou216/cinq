@@ -2,13 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{after, on_clipboard, playing, show, typed_into, typed_setting};
-use crate::{
-    back::CueId,
-    front::{App, Message, Report, Setting, app::Held},
-};
-
-const CUE: CueId = CueId(1);
+use super::{CUE, after, on_clipboard, playing, show, typed_into, typed_setting};
+use crate::front::{App, Message, Report, Setting, app::Held};
 
 #[test]
 fn a_cut_of_a_cue_that_plays_says_that_it_stopped() {

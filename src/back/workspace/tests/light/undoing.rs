@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::back::PatchEdit;
+use crate::{back::PatchEdit, testing::instrument_names};
 
 fn remove(id: u32) -> Command {
     Command::Patch(PatchEdit::Remove(InstrumentId(id)))
@@ -11,14 +11,6 @@ fn remove(id: u32) -> Command {
 
 fn rename(name: &str) -> Command {
     Command::Patch(PatchEdit::Name(InstrumentId(1), name.to_owned()))
-}
-
-fn names(workspace: &Workspace) -> Vec<&str> {
-    workspace
-        .patch()
-        .iter()
-        .map(|instrument| instrument.name.as_str())
-        .collect()
 }
 
 #[test]
@@ -73,10 +65,10 @@ fn a_universe_that_loses_its_last_instrument_leaves_the_levels() {
 fn an_edit_after_an_undo_is_a_change_of_its_own() {
     let undone = lit(Vec::new()).apply(rename("A")).apply(Command::Undo);
     let renamed = undone.apply(rename("B"));
-    assert_eq!(names(&renamed), ["B", "2"]);
+    assert_eq!(instrument_names(&renamed), ["B", "2"]);
     let back = renamed.apply(Command::Undo);
-    assert_eq!(names(&back), ["1", "2"]);
-    assert_eq!(names(&back.apply(Command::Redo)), ["B", "2"]);
+    assert_eq!(instrument_names(&back), ["1", "2"]);
+    assert_eq!(instrument_names(&back.apply(Command::Redo)), ["B", "2"]);
 }
 
 #[test]

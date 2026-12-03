@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::testing::output_names;
 
 #[test]
 fn a_name_that_differs_from_another_only_by_spaces_around_it_is_refused() {
     let show = house_and_sub()
         .apply(rename_output(2, "House "))
         .apply(rename_output(2, " House"));
-    assert_eq!(names(&show), ["House", "Sub"]);
+    assert_eq!(output_names(&show), ["House", "Sub"]);
 }
 
 #[test]

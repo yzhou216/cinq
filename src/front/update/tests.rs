@@ -181,7 +181,15 @@ fn with_sound(app: App) -> App {
 }
 
 fn playing() -> App {
-    after(with_sound(show(Some(CueId(1)))), [Message::Go])
+    after(with_sound(show(Some(CUE))), [Message::Go])
+}
+
+/// Cue 1, which the tests that edit and run one cue pick
+const CUE: CueId = CueId(1);
+
+/// Returns the level at which [`CUE`] runs, or none while it does not
+fn run_level(app: &App) -> Option<f32> {
+    app.workspace.active_of(CUE).map(|active| active.level)
 }
 
 impl App {

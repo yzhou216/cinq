@@ -5,13 +5,11 @@
 mod lights;
 mod patching;
 
-use super::{after, show, typed_setting, with_sound};
+use super::{CUE, after, run_level, show, typed_setting, with_sound};
 use crate::{
     back::{Command, CueId, Edit, InstrumentId, Kind, OutputId, PatchEdit, Place},
     front::{App, Focus, Message, Report, Setting},
 };
-
-const CUE: CueId = CueId(1);
 
 /// Returns the interface with cue 1 loaded, at -30 dB, and selected
 fn loud() -> App {
@@ -23,10 +21,6 @@ fn loud() -> App {
 /// Returns the interface with cue 1 playing at -30 dB
 fn playing() -> App {
     after(loud(), [Message::Go])
-}
-
-fn run_level(app: &App) -> Option<f32> {
-    app.workspace.active_of(CUE).map(|active| active.level)
 }
 
 fn sends(app: &App) -> Option<f32> {

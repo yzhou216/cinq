@@ -2,23 +2,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{after, show, typed_setting, with_sound};
+use super::{CUE, after, run_level, show, typed_setting, with_sound};
 use crate::{
-    back::{Command, CueId, Edit},
+    back::{Command, Edit},
     front::{App, Message, Setting},
 };
-
-const CUE: CueId = CueId(1);
 
 /// Returns the interface with cue 1 playing at -30 dB
 fn playing() -> App {
     let app = with_sound(show(Some(CUE)));
     let workspace = app.workspace.apply(Command::Edit(CUE, Edit::Level(-30.0)));
     after(App { workspace, ..app }, [Message::Go])
-}
-
-fn run_level(app: &App) -> Option<f32> {
-    app.workspace.active_of(CUE).map(|active| active.level)
 }
 
 /// Returns the messages of a press of a mouse button inside the field of

@@ -8,9 +8,9 @@ use iced::window;
 
 use super::closing;
 use crate::{
-    back::{Advance, Cue, CueId, Kind, Remote},
+    back::{Advance, Cue, Remote},
     front::{App, Message},
-    testing::{fresh, loaded, memo, silent, video},
+    testing::{fresh, loaded, memo, silent, start_cue, video},
 };
 
 /// Returns the state of the interface with `cues`, the video cue among them
@@ -24,15 +24,9 @@ fn show(cues: Vec<Cue>) -> App {
     }
 }
 
-fn start(id: u32, target: u32) -> Cue {
-    Cue::new(CueId(id), id.to_string(), Kind::Start, "Start")
-        .target(CueId(target))
-        .build()
-}
-
 #[test]
 fn closed_stage_window_opens_again_as_a_start_cue_fires_a_video_cue() {
-    let (open, _) = show(vec![start(1, 3), video(3)]).staged();
+    let (open, _) = show(vec![start_cue(1, 3), video(3)]).staged();
     let (gone, _) = closing(open).handled(Message::Go);
     let (reopened, opening) = gone.staged();
     assert!(reopened.stage.window().is_some());
@@ -43,9 +37,9 @@ fn closed_stage_window_opens_again_as_a_start_cue_fires_a_video_cue() {
 fn start_cues_that_start_each_other_still_find_the_video_cue_they_fire() {
     let second = Cue {
         advance: Advance::Continue,
-        ..start(2, 1)
+        ..start_cue(2, 1)
     };
-    let (open, _) = show(vec![start(1, 2), second, video(3)]).staged();
+    let (open, _) = show(vec![start_cue(1, 2), second, video(3)]).staged();
     let (gone, _) = open.handled(Message::Go);
     let (_, raising) = gone.staged();
     assert_eq!(raising.units(), 2);
@@ -53,7 +47,7 @@ fn start_cues_that_start_each_other_still_find_the_video_cue_they_fire() {
 
 #[test]
 fn stage_window_stays_as_it_is_when_a_start_cue_fires_no_picture_or_video_cue() {
-    let (open, _) = show(vec![start(1, 2), memo(2), video(3)]).staged();
+    let (open, _) = show(vec![start_cue(1, 2), memo(2), video(3)]).staged();
     let (gone, _) = open.handled(Message::Go);
     let (_, raising) = gone.staged();
     assert_eq!(raising.units(), 0);
@@ -61,7 +55,7 @@ fn stage_window_stays_as_it_is_when_a_start_cue_fires_no_picture_or_video_cue() 
 
 #[test]
 fn stage_window_stays_as_it_is_when_a_start_cue_only_resumes_a_video_cue() {
-    let (open, _) = show(vec![video(3), start(1, 3)]).staged();
+    let (open, _) = show(vec![video(3), start_cue(1, 3)]).staged();
     let (gone, _) = open.handled(Message::Go);
     let (shown, _) = gone.staged();
     let (paused, _) = shown.handled(Message::PauseAll);

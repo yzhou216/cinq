@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::testing::cue_count;
 
 /// Types the keys through [`App::next`], as the window delivers them, which
 /// keeps what that does to a sequence typed halfway
@@ -19,17 +20,13 @@ fn delivered(app: App, keys: &str) -> App {
     )
 }
 
-fn cues(app: &App) -> usize {
-    app.workspace.lists()[0].cues.len()
-}
-
 #[test]
 fn a_turn_of_the_wheel_drops_the_keys_typed_halfway() {
     let waiting = delivered(show(Some(CueId(4))), "2 d");
     assert_eq!(waiting.typing.keys().len(), 2);
     let wheeled = after(waiting, [Message::Wheeled]);
     assert!(wheeled.typing.keys().is_empty());
-    assert_eq!(cues(&delivered(wheeled, "d")), 12);
+    assert_eq!(cue_count(&delivered(wheeled, "d").workspace), 12);
 }
 
 #[test]
@@ -49,5 +46,5 @@ fn a_click_drops_the_keys_typed_halfway() {
     let waiting = delivered(show(Some(CueId(4))), "d");
     let clicked = after(waiting, [Message::Clicked]);
     assert!(clicked.typing.keys().is_empty());
-    assert_eq!(cues(&delivered(clicked, "d")), 12);
+    assert_eq!(cue_count(&delivered(clicked, "d").workspace), 12);
 }

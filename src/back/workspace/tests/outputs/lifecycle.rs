@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::testing::output_names;
 
 #[test]
 fn show_starts_with_main_where_cues_that_name_no_outputs_send() {
     let show = workspace(vec![audio(1)]);
-    assert_eq!(names(&show), ["Main"]);
+    assert_eq!(output_names(&show), ["Main"]);
     assert_eq!(sends_of_cue(&show), sends(&[(1, 0.0)]));
 }
 
@@ -16,22 +17,22 @@ fn outputs_add_after_one_another_under_names_of_their_own_and_keep_one() {
     let added = workspace(Vec::new())
         .apply(Command::add_output(usize::MAX, 1))
         .apply(Command::add_output(1, 1));
-    assert_eq!(names(&added), ["Main", "Output 2", "Output 1"]);
+    assert_eq!(output_names(&added), ["Main", "Output 2", "Output 1"]);
     let renamed = added
         .apply(rename_output(2, "Main"))
         .apply(rename_output(3, " "));
-    assert_eq!(names(&renamed), ["Main", "Output 2", "Output 1"]);
+    assert_eq!(output_names(&renamed), ["Main", "Output 2", "Output 1"]);
     let moved = renamed.apply(Command::MoveOutput {
         output: MAIN,
         by: 5,
     });
-    assert_eq!(names(&moved), ["Output 2", "Output 1", "Main"]);
+    assert_eq!(output_names(&moved), ["Output 2", "Output 1", "Main"]);
     let one = [MAIN, OutputId(2), OutputId(3)]
         .into_iter()
         .fold(moved, |show, id| {
             show.apply(Command::DeleteOutputs(vec![id]))
         });
-    assert_eq!(names(&one), ["Output 2"]);
+    assert_eq!(output_names(&one), ["Output 2"]);
 }
 
 #[test]
@@ -43,9 +44,9 @@ fn new_cues_send_where_the_outputs_say_and_a_name_typed_out_undoes_at_once() {
         .char_indices()
         .map(|(end, _)| &"Lobby"[..=end])
         .fold(show, |show, name| show.apply(rename_output(2, name)));
-    assert_eq!(names(&typed), ["House", "Lobby"]);
+    assert_eq!(output_names(&typed), ["House", "Lobby"]);
     let undone = typed.apply(Command::Undo);
-    assert_eq!(names(&undone), ["House", "Sub"]);
+    assert_eq!(output_names(&undone), ["House", "Sub"]);
 }
 
 #[test]

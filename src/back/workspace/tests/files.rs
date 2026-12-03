@@ -4,9 +4,8 @@
 
 use std::{fs, path::PathBuf};
 
-use tempfile::TempDir;
-
 use super::{super::files::written, *};
+use crate::testing::temporary;
 
 fn playing(file: &str) -> Cue {
     Cue {
@@ -58,7 +57,7 @@ fn absolute_names_stay_as_they_are() {
 
 #[test]
 fn chosen_file_goes_by_its_path_from_a_show_directory_reached_through_dots() {
-    let root = TempDir::new().unwrap();
+    let root = temporary();
     let shows = root.path().join("shows");
     fs::create_dir_all(&shows).unwrap();
     fs::create_dir_all(root.path().join("other")).unwrap();
@@ -73,7 +72,7 @@ fn chosen_file_goes_by_its_path_from_a_show_directory_reached_through_dots() {
 #[cfg(unix)]
 #[test]
 fn chosen_file_that_is_a_link_keeps_its_own_name() {
-    let root = TempDir::new().unwrap();
+    let root = temporary();
     let shows = root.path().join("shows");
     fs::create_dir_all(&shows).unwrap();
     fs::create_dir_all(root.path().join("x")).unwrap();
