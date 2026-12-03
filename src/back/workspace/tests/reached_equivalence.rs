@@ -78,7 +78,7 @@ fn chain_of(workspace: &Workspace, target: CueId) -> Fired<'_> {
     workspace
         .list_holding(target)
         .into_iter()
-        .flat_map(|list| list.chain(target))
+        .flat_map(|list| list.chain(target, &|id| workspace.cue(id)))
         .filter(|(cue, _)| workspace.problem(cue).is_none())
         .collect()
 }

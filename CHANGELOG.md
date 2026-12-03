@@ -454,6 +454,14 @@ Major changes and improvements in each release of cinq, newest first.
   first cue has the same identity as the one that was selected.
   Before, the keyboard stayed on the field of the old cue, and the keys typed
   edited the new one.
+- A group that follows no longer waits for a cue in it that GO skips because
+  its target is gone, or because it is a devamp cue for a cue in another list
+  that does not loop, so the cue after the group fires on time.  Before, the
+  group counted the pre-wait of that cue.
+- A group that follows holds the cue after it while a cue in the group is
+  paused, and the cue fires once the group's time left runs out after the cue
+  resumes.  Before, the group showed its time left standing still, yet the cue
+  after it fired on schedule.
 
 ## v0.1.8
 

@@ -65,7 +65,7 @@ impl Column {
             Column::Name => one_line(&cue.name),
             Column::Target => format::target(workspace, groups, cue),
             Column::Pre => format::wait(cue.pre_wait.value().into()),
-            Column::Action => format::action(groups, cue),
+            Column::Action => format::action(workspace, groups, cue),
             // Cue in a group goes on to no cue and ignores its post-wait
             Column::Post | Column::Then if groups.group_of(cue.id).is_some() => String::new(),
             Column::Post => format::post_wait(cue),

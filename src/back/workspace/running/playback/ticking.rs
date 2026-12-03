@@ -12,6 +12,7 @@ impl Workspace {
     pub(in crate::back::workspace) fn tick(self, seconds: f64) -> Self {
         let held = self.active_where(|active| active.paused);
         self.with_each_active(|active| active.advanced_unless_held(seconds, &held))
+            .respanned()
             .started()
             .respanned()
             .dimmed()

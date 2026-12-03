@@ -35,7 +35,11 @@ impl Field {
             Field::Duration if cue.kind.has_duration() => {
                 field(cue.duration.text(), |text| Edit::Duration(text.into()))
             }
-            Field::Duration => shown(&format::action(&app.current().groups(), cue)),
+            Field::Duration => shown(&format::action(
+                &app.workspace,
+                &app.current().groups(),
+                cue,
+            )),
             Field::PostWait => field(cue.post_wait.text(), |text| Edit::PostWait(text.into())),
             Field::Then if editable && !inside => dropdown(
                 Advance::VARIANTS,

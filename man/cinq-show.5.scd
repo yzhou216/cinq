@@ -725,6 +725,9 @@ holds:
   of the pre-wait of the group.
   A cue that GO skips, as a fade cue with no target or an audio cue with no
   file, counts for nothing.
+  While a cue in the group is paused, the time left of the group stands still
+  and the cue below waits as well, which counts on once the paused cue
+  resumes.
   A group never ends its action where a cue in it never ends, as a cue that
   loops, or a picture cue, never does, so that it fires nothing by *follow*.
 

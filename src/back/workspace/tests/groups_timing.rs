@@ -112,3 +112,63 @@ fn go_to_cue_in_a_group_moves_standby_out_of_the_group() {
         .apply(GO);
     assert_eq!(standby(&moved), Some(1));
 }
+
+#[test]
+fn group_that_follows_does_not_wait_for_a_cue_whose_target_is_gone() {
+    let list = workspace(vec![
+        following(1),
+        pre_waiting(5.0, within(1, stop_cue(2, 9))),
+        audio(3),
+    ]);
+    assert_eq!(problems(&list), [(2, Problem::NoTarget)]);
+    assert_phase(&list.apply(GO), 3, Phase::Running { remaining: 10.0 });
+}
+
+#[test]
+fn group_that_follows_does_not_wait_for_a_devamp_cue_of_a_target_in_another_list() {
+    let list = lists_of(vec![
+        vec![
+            following(1),
+            pre_waiting(5.0, within(1, devamp_cue(2, 4))),
+            audio(3),
+        ],
+        vec![audio(4)],
+    ]);
+    assert!(problems(&list).contains(&(2, Problem::NotLooping)));
+    assert_phase(&list.apply(GO), 3, Phase::Running { remaining: 10.0 });
+}
+
+#[test]
+fn group_that_follows_waits_while_a_cue_in_it_is_paused() {
+    let held = workspace(vec![following(1), within(1, audio(2)), audio(3)])
+        .apply(GO)
+        .held(CueId(2))
+        .apply(Command::Tick(100.0));
+    assert!(running(&held).contains(&1), "{held:?}");
+    assert!(
+        matches!(phase_of(&held, 3), Some(Phase::Scheduled { .. })),
+        "{:?}",
+        phase_of(&held, 3)
+    );
+}
+
+#[test]
+fn group_that_follows_goes_on_counting_when_the_cue_in_it_resumes() {
+    let resumed = |seconds| {
+        workspace(vec![following(1), within(1, audio(2)), audio(3)])
+            .apply(GO)
+            .apply(Command::Tick(4.0))
+            .held(CueId(2))
+            .apply(Command::Tick(100.0))
+            .resumed(CueId(2))
+            .apply(Command::Tick(seconds))
+    };
+    assert!(matches!(
+        phase_of(&resumed(5.5), 3),
+        Some(Phase::Scheduled { .. })
+    ));
+    assert!(matches!(
+        phase_of(&resumed(6.5), 3),
+        Some(Phase::Running { .. })
+    ));
+}

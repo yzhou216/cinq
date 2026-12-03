@@ -57,6 +57,10 @@ pub struct Active {
     pub(super) effect: Effect,
     /// Whether the action has begun, so that a fade or stop cue acts once
     pub(in crate::back::workspace) started: bool,
+    /// Run of the group that follows whose end this run waits for, with the
+    /// seconds that it waits beyond that end, which fix its clock for as
+    /// long as the group has time left
+    pub(super) behind: Option<(u32, f64)>,
 }
 
 /// Where an active cue is in its lifetime.  An audio or video cue whose
@@ -122,6 +126,7 @@ impl Active {
             length,
             effect,
             started: false,
+            behind: None,
         }
     }
 }

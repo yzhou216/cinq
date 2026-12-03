@@ -100,8 +100,12 @@ impl CueList {
 
     /// Returns the cues one GO on `start` fires, each paired with its delay
     /// after the GO, as [`Groups::chain`] tells
-    pub fn chain(&self, start: CueId) -> impl Iterator<Item = (&Cue, f32)> {
-        self.groups().chain(start).into_iter()
+    pub fn chain<'t>(
+        &self,
+        start: CueId,
+        find: &dyn Fn(CueId) -> Option<&'t Cue>,
+    ) -> std::vec::IntoIter<(&Cue, f32)> {
+        self.groups().chain(start, find).into_iter()
     }
 }
 

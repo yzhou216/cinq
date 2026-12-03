@@ -18,7 +18,7 @@ use crate::back::{Cue, CueList, Kind, OutputId, Workspace};
 /// that can play says so before it names the cues and why each cannot.
 pub fn chain(workspace: &Workspace, list: &CueList, standby: &Cue, failing: &[OutputId]) -> String {
     let fired = workspace.next_go(list).count();
-    let cues = list.chain(standby.id);
+    let cues = list.chain(standby.id, &|id| workspace.cue(id));
     if fired == 0 {
         let reasons = cues.filter_map(|(cue, _)| {
             let problem = workspace.problem(cue)?;

@@ -67,7 +67,7 @@ impl<'a> Reach<'a> {
     fn chain(&self, list: usize, start: CueId) -> Fired<'a> {
         let groups = &self.groups[list];
         groups
-            .chain(start)
+            .chain(start, &|id| self.cue(id))
             .into_iter()
             .filter(|(cue, _)| Workspace::problem_among(groups, cue, |id| self.cue(id)).is_none())
             .collect()

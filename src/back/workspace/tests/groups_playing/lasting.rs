@@ -57,7 +57,7 @@ fn group_with_a_loop_runs_without_end_and_is_shown_so() {
     ]);
     // No auto-follow where a cue in the group never ends
     let chain: Vec<u32> = workspace.lists()[0]
-        .chain(CueId(1))
+        .chain(CueId(1), &|id| workspace.cue(id))
         .map(|(cue, _)| cue.id.0)
         .collect();
     assert_eq!(chain, [1, 2, 3]);
