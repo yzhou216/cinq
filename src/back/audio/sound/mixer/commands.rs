@@ -9,7 +9,7 @@ use std::iter;
 use kira::backend::Renderer;
 use rtrb::PushError;
 
-use super::{Command, Mixer};
+use super::{Command, Gone, Mixer};
 use crate::back::audio::patch::Gains;
 
 impl Mixer {
@@ -41,7 +41,7 @@ impl Mixer {
     /// Frees what the stream no longer needs, and sends what the ring of
     /// commands could not take before
     pub(in crate::back::audio) fn collect(&mut self) {
-        iter::from_fn(|| self.gone.pop().ok()).for_each(drop);
+        iter::from_fn(|| self.gone.pop().ok()).for_each(Gone::free);
         self.flush();
     }
 

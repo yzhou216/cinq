@@ -75,21 +75,10 @@ impl Probes {
             *probe = Probe::new(offered);
         }
     }
-
-    #[cfg(test)]
-    fn wait(&self, key: &Key) -> Option<Duration> {
-        self.0.get(key).map(|probe| probe.wait)
-    }
-
-    /// Makes the latest look at the device of `key` `by` older
-    #[cfg(test)]
-    pub(in crate::back::audio) fn aged(&mut self, key: &Key, by: Duration) {
-        if let Some(probe) = self.0.get_mut(key) {
-            probe.at = probe.at.checked_sub(by).expect("the clock is past it");
-        }
-    }
 }
 
+#[cfg(test)]
+mod testing;
 #[cfg(test)]
 mod tests {
     use super::*;

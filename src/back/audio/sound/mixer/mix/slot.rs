@@ -56,8 +56,18 @@ impl Command {
 
 /// What the stream no longer needs, which the main thread frees
 pub(in crate::back::audio::sound::mixer) enum Gone {
-    Slot(#[allow(dead_code)] Box<Slot>),
-    Gains(#[allow(dead_code)] Gains),
+    Slot(Box<Slot>),
+    Gains(Gains),
+}
+
+impl Gone {
+    /// Frees what the stream handed back, on the thread that calls it
+    pub(in crate::back::audio::sound::mixer) fn free(self) {
+        match self {
+            Self::Slot(slot) => drop(slot),
+            Self::Gains(gains) => drop(gains),
+        }
+    }
 }
 
 impl Slot {

@@ -18,6 +18,8 @@
 
 mod job;
 mod lane;
+#[cfg(test)]
+mod testing;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -81,13 +83,6 @@ impl Opener {
         }
     }
 
-    /// Returns the opener that tells after `patience` that an open does not
-    /// answer
-    #[cfg(test)]
-    pub(in crate::back::audio) fn patient(self, patience: Duration) -> Self {
-        Self { patience, ..self }
-    }
-
     /// Asks the thread of the device of `need` to open it, unless it is
     /// being opened already
     pub(in crate::back::audio) fn open(&mut self, need: Need) {
@@ -122,12 +117,6 @@ impl Opener {
         self.opening
             .get(key)
             .is_some_and(|since| since.elapsed() >= self.patience)
-    }
-
-    /// Returns how many threads of devices are running
-    #[cfg(test)]
-    pub(in crate::back::audio) fn lanes(&self) -> usize {
-        self.lanes.len()
     }
 
     /// Returns whether any device is being opened, or asked about

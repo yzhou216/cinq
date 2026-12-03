@@ -7,8 +7,6 @@
 use std::mem;
 
 use super::{Ask, Preloaded, Preloader, Spot, Wanted};
-#[cfg(test)]
-use crate::back::{CueId, audio::patch::Key};
 
 impl Preloader {
     /// Takes in the sounds that the thread has made since the last call,
@@ -27,28 +25,6 @@ impl Preloader {
             .into_iter()
             .map(|(spot, (wanted, sound))| (spot, (wanted, sound.and_then(Preloaded::unfailed))))
             .collect();
-    }
-
-    /// Returns whether every sound asked for `cue` is made, and some is, so
-    /// that a run starts it on all its devices without waiting
-    #[cfg(test)]
-    pub(in crate::back::audio) fn ready(&self, cue: CueId) -> bool {
-        self.ready.keys().any(|(ready, _)| *ready == cue)
-            && !self.asked.keys().any(|(asked, _)| *asked == cue)
-    }
-
-    /// Returns whether a sound is made ready for `cue` on `device`
-    #[cfg(test)]
-    pub(in crate::back::audio) fn ready_on(&self, cue: CueId, device: &Key) -> bool {
-        self.ready.contains_key(&(cue, device.clone()))
-    }
-
-    /// Returns whether what was made ready for `cue` is a failure
-    #[cfg(test)]
-    pub(in crate::back::audio) fn failed(&self, cue: CueId) -> bool {
-        self.ready
-            .iter()
-            .any(|((ready, _), (_, sound))| *ready == cue && sound.is_err())
     }
 
     /// Makes ready the sounds of `upcoming`, apart from those that are ready

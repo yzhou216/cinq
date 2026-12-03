@@ -24,16 +24,22 @@ pub(in crate::back::audio) fn opened(wanted: &Wanted) -> Result<Opened, String> 
     edit::opened(&wanted.path).map_err(crate::back::audio::reason)
 }
 
-/// Opens the file of `wanted` with `open`.  A decoder that panics on a
-/// damaged file costs that cue its sound, which fails with the reason, and
-/// not the thread that opens it.
+/// Returns what `work` returns, or the reason as an internal error where it
+/// panics, so that a decoder that panics on a damaged file costs that cue
+/// its sound and not the thread that opens it
+fn surviving<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    survive::survived("sound preloader", work)
+        .map_err(|reason| format!("internal error: {reason}"))
+        .and_then(|made| made)
+}
+
+/// Opens the file of `wanted` with `open`, which fails with the reason
+/// where its decoder panics
 pub(super) fn opened_by(
     wanted: &Wanted,
     open: impl Fn(&Wanted) -> Result<Opened, String>,
 ) -> Result<Opened, String> {
-    survive::survived("sound preloader", || open(wanted))
-        .map_err(|reason| format!("internal error: {reason}"))
-        .and_then(|made| made)
+    surviving(|| open(wanted))
 }
 
 /// Makes the sound of `wanted` ready: opens its file with `open` and starts
@@ -44,14 +50,12 @@ fn made_by(
     level: f32,
     open: impl Fn(&Wanted) -> Result<Opened, String>,
 ) -> Result<Preloaded, String> {
-    survive::survived("sound preloader", || -> Result<Preloaded, String> {
+    surviving(|| {
         let (sound, handle) = voice::clipped(open(wanted)?, wanted.clip, 0.0, level)
             .into_sound()
             .map_err(crate::back::audio::reason)?;
         Ok(Preloaded { sound, handle })
     })
-    .map_err(|reason| format!("internal error: {reason}"))
-    .and_then(|made| made)
 }
 
 /// Makes ready the sounds that `waiting` brings and sends them to `done`,

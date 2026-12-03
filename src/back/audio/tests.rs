@@ -44,7 +44,7 @@ use tempfile::TempDir;
 use super::{
     Audio, READY_AHEAD,
     sound::preload::{Ask, Preloaded, Preloader, Wanted},
-    upcoming,
+    upcoming::upcoming,
 };
 use crate::{
     back::{Clip, CueId, Workspace},

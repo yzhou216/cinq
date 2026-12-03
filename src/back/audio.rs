@@ -47,8 +47,6 @@ use sound::{
     preload::Preloader,
     voice::Voice,
 };
-#[cfg(test)]
-use upcoming::upcoming;
 
 /// Endings of the names of the sound files that the sound output plays,
 /// which the features of kira in `Cargo.toml` decide
