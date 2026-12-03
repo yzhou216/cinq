@@ -46,6 +46,23 @@ pub(super) struct Need {
     pub(super) channels: u16,
 }
 
+impl Patched {
+    /// Returns where `output` plays, on the device of `default` where it
+    /// plays on the default device
+    fn of(output: &Output, default: &Key) -> Self {
+        let (key, name) = match &output.device {
+            Device::Default => (default.clone(), None),
+            Device::Named { id, name } => (Some(id.clone()), Some(name.clone())),
+        };
+        Self {
+            id: output.id,
+            key,
+            name,
+            channels: output.channels,
+        }
+    }
+}
+
 impl Patch {
     /// Returns where `outputs` play, those on the default device on the
     /// device of `default`
@@ -53,18 +70,7 @@ impl Patch {
         Self(
             outputs
                 .iter()
-                .map(|output| {
-                    let (key, name) = match &output.device {
-                        Device::Default => (default.clone(), None),
-                        Device::Named { id, name } => (Some(id.clone()), Some(name.clone())),
-                    };
-                    Patched {
-                        id: output.id,
-                        key,
-                        name,
-                        channels: output.channels,
-                    }
-                })
+                .map(|output| Patched::of(output, default))
                 .collect(),
         )
     }
@@ -104,7 +110,7 @@ impl Patch {
         sends: &Sends,
         channels: impl Fn(&Key) -> Option<u16>,
     ) -> Vec<(Key, Gains)> {
-        let sending: Vec<(&Patched, f32, u16)> = self
+        let sending: Vec<Sending<'_>> = self
             .0
             .iter()
             .filter_map(|patched| {
@@ -116,18 +122,26 @@ impl Patch {
         sending
             .iter()
             .unique_by(|(patched, ..)| &patched.key)
-            .map(|(first, _, count)| {
-                let silent = vec![[0.0; 2]; usize::from(*count)];
-                let gains = sending
-                    .iter()
-                    .filter(|(patched, ..)| patched.key == first.key)
-                    .fold(silent, |gains, (patched, amplitude, _)| {
-                        tapped(gains, patched.channels, *amplitude)
-                    });
-                (first.key.clone(), gains.into_boxed_slice())
-            })
+            .map(|(first, _, count)| (first.key.clone(), device_gains(&sending, first, *count)))
             .collect()
     }
+}
+
+/// Output that a send reaches, with the amplitude of the send and the
+/// channels of the device that is open
+type Sending<'a> = (&'a Patched, f32, u16);
+
+/// Returns the gains on the device of `first`, which has `count` channels,
+/// that all the outputs in `sending` on that device make
+fn device_gains(sending: &[Sending<'_>], first: &Patched, count: u16) -> Gains {
+    let silent = vec![[0.0; 2]; usize::from(count)];
+    sending
+        .iter()
+        .filter(|(patched, ..)| patched.key == first.key)
+        .fold(silent, |gains, (patched, amplitude, _)| {
+            tapped(gains, patched.channels, *amplitude)
+        })
+        .into_boxed_slice()
 }
 
 /// Adds to `gains` what an output on `channels` sends at `amplitude`

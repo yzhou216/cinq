@@ -39,20 +39,7 @@ pub(super) fn timeline(
     timescale: NonZeroU32,
     cut: Option<Cut>,
 ) -> (Vec<Sample>, f64) {
-    // Time at which each sample shows and then stops showing, in units of
-    // the timescale
-    let shown: Vec<(i64, i64)> = deltas
-        .scan(0_i64, |decoded, delta| {
-            let at = *decoded;
-            *decoded += i64::from(delta);
-            Some((at, i64::from(delta)))
-        })
-        .zip(offsets.chain(iter::repeat(0)))
-        .map(|((decoded, delta), offset)| {
-            let shows = decoded + i64::from(offset);
-            (shows, shows + delta)
-        })
-        .collect();
+    let shown = shown_times(deltas, offsets);
     let shown_first = shown.iter().map(|&(shows, _)| shows).min().unwrap_or(0);
     let shown_end = shown.iter().map(|&(_, ends)| ends).max().unwrap_or(0);
     let first = cut.map_or(shown_first, |cut| {
@@ -75,6 +62,27 @@ pub(super) fn timeline(
         })
         .collect();
     (samples, at(end))
+}
+
+/// Returns the time at which each sample shows and then stops showing, in
+/// units of the timescale, where each sample takes the time of its delta to
+/// decode and shows its offset after it decodes
+fn shown_times(
+    deltas: impl Iterator<Item = u32>,
+    offsets: impl Iterator<Item = i32>,
+) -> Vec<(i64, i64)> {
+    deltas
+        .scan(0_i64, |decoded, delta| {
+            let at = *decoded;
+            *decoded += i64::from(delta);
+            Some((at, i64::from(delta)))
+        })
+        .zip(offsets.chain(iter::repeat(0)))
+        .map(|((decoded, delta), offset)| {
+            let shows = decoded + i64::from(offset);
+            (shows, shows + delta)
+        })
+        .collect()
 }
 
 /// Samples that decoding a part of the picture reads

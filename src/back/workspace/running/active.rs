@@ -86,34 +86,6 @@ impl Active {
     /// `after` of the same chain, or by GO itself when `after` is none
     pub(super) fn new(cue: &Cue, run: u32, after: Option<u32>, delay: f64) -> Self {
         let length = widen(cue.action());
-        let effect = match (cue.kind, cue.target) {
-            (Kind::Audio, _) => cue.clip().map_or(Effect::Nothing, Effect::Sound),
-            (Kind::Video, _) => cue.clip().map_or(Effect::Nothing, |clip| Effect::Video {
-                clip,
-                sound: cue.sounds(),
-            }),
-            (Kind::Picture, _) => Effect::Picture,
-            (Kind::Light, _) => Effect::Light,
-            (Kind::Network, _) => Effect::Send,
-            (Kind::Group, _) => Effect::Group { endless: false },
-            (Kind::Fade, Some(target)) => Effect::Fade {
-                target,
-                fade: Fade {
-                    by: Some(cue.id),
-                    to: cue.level,
-                    remaining: length,
-                    length,
-                    then_stop: cue.stop_target,
-                    opacity: 1.0,
-                },
-            },
-            (Kind::Stop, Some(target)) => Effect::Stop(target),
-            (Kind::Start, Some(target)) => Effect::Start(target),
-            (Kind::Pause, Some(target)) => Effect::Pause(target),
-            (Kind::Devamp, Some(target)) => Effect::Devamp(target),
-            (Kind::GoTo, Some(target)) => Effect::GoTo(target),
-            _ => Effect::Nothing,
-        };
         Self {
             id: cue.id,
             run,
@@ -124,9 +96,42 @@ impl Active {
             fade: None,
             pre_wait: widen(cue.pre_wait.value()),
             length,
-            effect,
+            effect: effect_of(cue, length),
             started: false,
             behind: None,
         }
+    }
+}
+
+/// Returns what the cue does once its action begins, which a fade that
+/// lasts `length` seconds starts with the level of the cue
+fn effect_of(cue: &Cue, length: f64) -> Effect {
+    match (cue.kind, cue.target) {
+        (Kind::Audio, _) => cue.clip().map_or(Effect::Nothing, Effect::Sound),
+        (Kind::Video, _) => cue.clip().map_or(Effect::Nothing, |clip| Effect::Video {
+            clip,
+            sound: cue.sounds(),
+        }),
+        (Kind::Picture, _) => Effect::Picture,
+        (Kind::Light, _) => Effect::Light,
+        (Kind::Network, _) => Effect::Send,
+        (Kind::Group, _) => Effect::Group { endless: false },
+        (Kind::Fade, Some(target)) => Effect::Fade {
+            target,
+            fade: Fade {
+                by: Some(cue.id),
+                to: cue.level,
+                remaining: length,
+                length,
+                then_stop: cue.stop_target,
+                opacity: 1.0,
+            },
+        },
+        (Kind::Stop, Some(target)) => Effect::Stop(target),
+        (Kind::Start, Some(target)) => Effect::Start(target),
+        (Kind::Pause, Some(target)) => Effect::Pause(target),
+        (Kind::Devamp, Some(target)) => Effect::Devamp(target),
+        (Kind::GoTo, Some(target)) => Effect::GoTo(target),
+        _ => Effect::Nothing,
     }
 }

@@ -145,11 +145,7 @@ fn decoded(
                     .map_err(|_| Stop::Gone)
             })
     };
-    let mut decoder = Decoder::new();
-    // Parameter sets that fail to decode leave every sample to fail as well
-    track.parameter_sets().iter().for_each(|unit| {
-        let _ = decoder.decode_nal(unit);
-    });
+    let mut decoder = primed(&track);
     let order = Order::new(track.samples[from..=to].iter().map(|sample| sample.shows));
     (from..=to)
         .try_fold((order, 0), |(order, sent), index| {
@@ -169,6 +165,16 @@ fn decoded(
             Ok((order, send(due, sent)?))
         })
         .map(|(_, sent)| sent)
+}
+
+/// Returns a decoder that has taken in the parameter sets of `track`
+fn primed(track: &Track) -> Decoder {
+    let mut decoder = Decoder::new();
+    // Parameter sets that fail to decode leave every sample to fail as well
+    track.parameter_sets().iter().for_each(|unit| {
+        let _ = decoder.decode_nal(unit);
+    });
+    decoder
 }
 
 /// Returns the finished picture that the NAL units of a sample decode to

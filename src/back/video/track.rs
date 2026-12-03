@@ -35,6 +35,7 @@ use std::{
     path::Path,
 };
 
+use mp4_atom::Trak;
 use rust_h264::nal::{NalUnit, parse_avcc};
 
 use super::decoder::{Declared, Turn};
@@ -121,11 +122,7 @@ impl Track {
             return Err(FRAGMENTED.to_owned());
         }
         let colors = colors::declared(trak, &sets);
-        let cut = trak
-            .edts
-            .as_ref()
-            .and_then(|edts| edts.elst.as_ref())
-            .and_then(|elst| Cut::of(elst, movie.timescale?, timescale));
+        let cut = cut_of(trak, movie.timescale, timescale);
         let (samples, duration) = timed(stbl, places.len(), timescale, cut);
         if samples.is_empty() || duration <= 0.0 {
             return Err(NO_VIDEO.to_owned());
@@ -177,4 +174,14 @@ impl Track {
     pub(super) fn span(&self, start: f64, end: f64) -> Option<Span> {
         timing::span(&self.samples, start, end)
     }
+}
+
+/// Returns the part of the track that its edit list shows, which needs the
+/// `movie` timescale as well as that of the track, or none where it shows
+/// the whole
+fn cut_of(trak: &Trak, movie: Option<NonZeroU32>, timescale: NonZeroU32) -> Option<Cut> {
+    trak.edts
+        .as_ref()
+        .and_then(|edts| edts.elst.as_ref())
+        .and_then(|elst| Cut::of(elst, movie?, timescale))
 }

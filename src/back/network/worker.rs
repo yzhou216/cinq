@@ -60,20 +60,27 @@ pub(super) fn work(
                 deliver(link, outgoing, handed, patience, &resolve)
             })
             .unwrap_or_else(|reason| Err(io::Error::other(format!("internal error: {reason}"))));
-            let kept = match delivered {
-                Ok(link) => {
-                    drop(lock(&shared.problems).remove(destination));
-                    Some((Instant::now(), link))
-                }
-                Err(error) => {
-                    warn::once(&format!("network cue to {destination}: {error}"));
-                    lock(&shared.problems).insert(destination.to_owned(), warn::words(&error));
-                    None
-                }
-            };
+            let kept = noted(shared, destination, delivered).map(|link| (Instant::now(), link));
             shared.pending.done(1);
             kept
         });
+}
+
+/// Records in `shared` how the delivery to `destination` ended, with its
+/// problem told to standard error once, and returns the link that the
+/// worker keeps, which a failure takes away
+fn noted(shared: &Shared, destination: &str, delivered: io::Result<Link>) -> Option<Link> {
+    match delivered {
+        Ok(link) => {
+            drop(lock(&shared.problems).remove(destination));
+            Some(link)
+        }
+        Err(error) => {
+            warn::once(&format!("network cue to {destination}: {error}"));
+            lock(&shared.problems).insert(destination.to_owned(), warn::words(&error));
+            None
+        }
+    }
 }
 
 /// Returns what the worker keeps of the destination after the message, with

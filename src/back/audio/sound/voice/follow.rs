@@ -84,27 +84,33 @@ impl Voice {
         let plays = self
             .plays
             .into_iter()
-            .map(|play| {
-                let Some(place) = play.place else {
-                    return play;
-                };
-                let wanted = gains.iter().find(|(key, _)| *key == place.key);
-                let place = match (wanted, mixers.get_mut(&place.key)) {
-                    (Some((_, gains)), Some(Ok(mixer))) if *gains != place.gains => {
-                        mixer.route(place.id, gains.clone());
-                        Place {
-                            gains: gains.clone(),
-                            ..place
-                        }
-                    }
-                    _ => place,
-                };
-                Play {
-                    place: Some(place),
-                    ..play
-                }
-            })
+            .map(|play| play.routed(gains, mixers))
             .collect();
         Self { plays, ..self }
+    }
+}
+
+impl Play {
+    /// Ramps the sound to the gains that `gains` give its device, if they
+    /// differ from those it plays at
+    fn routed(self, gains: &[(Key, Gains)], mixers: &mut Mixers) -> Self {
+        let Some(place) = self.place else {
+            return self;
+        };
+        let wanted = gains.iter().find(|(key, _)| *key == place.key);
+        let place = match (wanted, mixers.get_mut(&place.key)) {
+            (Some((_, gains)), Some(Ok(mixer))) if *gains != place.gains => {
+                mixer.route(place.id, gains.clone());
+                Place {
+                    gains: gains.clone(),
+                    ..place
+                }
+            }
+            _ => place,
+        };
+        Self {
+            place: Some(place),
+            ..self
+        }
     }
 }

@@ -118,8 +118,18 @@ impl Audio {
                 Some(Err(fault)) => fault.retried(),
                 None => false,
             });
+        self.probed(rest);
+        let due = failed
+            .into_iter()
+            .filter(|need| self.due(&need.key))
+            .collect();
+        self.reopened(due, &[]);
+    }
+
+    /// Probes each short device of `needs` whose probe falls due
+    fn probed(&mut self, needs: Vec<Need>) {
         // Dante Virtual Soundcard offers more channels once they are raised
-        let short: Vec<Need> = rest
+        let short: Vec<Need> = needs
             .into_iter()
             .filter(|need| self.short(need))
             .filter(|need| self.probes.due(&need.key))
@@ -128,11 +138,6 @@ impl Audio {
             self.probes.asked(&need.key);
             self.opener.probe(need);
         });
-        let due = failed
-            .into_iter()
-            .filter(|need| self.due(&need.key))
-            .collect();
-        self.reopened(due, &[]);
     }
 
     /// Returns whether [`RETRY`] has passed since the device last answered,
@@ -176,16 +181,19 @@ impl Audio {
             .collect();
         // Old streams close first, which frees a device that a new one may
         // open again, as the thread of a device takes its jobs in order
-        keys.iter().for_each(|key| {
-            let fault = match self.mixers.remove(key) {
-                Some(Err(fault)) => Some(fault),
-                Some(Ok(mixer)) => mixer.failure().map(Fault::Stopped),
-                None => None,
-            };
-            if let Some(fault) = fault.filter(|_| !gone.contains(key)) {
-                self.mixers.insert(key.clone(), Err(fault));
-            }
-        });
+        keys.iter().for_each(|key| self.closed(key, gone));
         needs.into_iter().for_each(|need| self.opener.open(need));
+    }
+
+    /// Closes the mixer of `key`, keeping its fault unless `gone` has the key
+    fn closed(&mut self, key: &Key, gone: &[Key]) {
+        let fault = match self.mixers.remove(key) {
+            Some(Err(fault)) => Some(fault),
+            Some(Ok(mixer)) => mixer.failure().map(Fault::Stopped),
+            None => None,
+        };
+        if let Some(fault) = fault.filter(|_| !gone.contains(key)) {
+            self.mixers.insert(key.clone(), Err(fault));
+        }
     }
 }
