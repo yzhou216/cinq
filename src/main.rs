@@ -105,7 +105,7 @@ fn audio_devices() -> ExitCode {
 
 /// Name with the characters that would split its line or its fields written
 /// as backslash escapes, so that a script cutting at the tab reads it whole
-fn one_line(name: &str) -> String {
+fn escaped(name: &str) -> String {
     name.chars()
         .map(|character| match character {
             '\\' => "\\\\".into(),
@@ -125,7 +125,7 @@ fn listed(
     devices.and_then(|devices| {
         devices
             .iter()
-            .try_for_each(|(id, name)| writeln!(output, "{id}\t{}", one_line(name)))
+            .try_for_each(|(id, name)| writeln!(output, "{id}\t{}", escaped(name)))
             // Reader that stops early, as head does, is no failure
             .or_else(|error| match error.kind() {
                 io::ErrorKind::BrokenPipe => Ok(()),
