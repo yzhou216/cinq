@@ -43,7 +43,6 @@ impl App {
             ..self
         }
         .carried_out(remote);
-        let task = Task::batch([task, app.leaving(from)]);
         if app.spot() == from {
             (app, task)
         } else {

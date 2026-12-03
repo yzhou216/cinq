@@ -448,6 +448,12 @@ Major changes and improvements in each release of cinq, newest first.
   two outputs that differ only by spaces around the name cannot be opened, as
   the output list refuses them.  Before, the paste dropped the send, and the
   file read them as two outputs.
+- A GO that moves the selection, and opening a show, take the keyboard from a
+  field of the cue that was selected, as a delete does, so that what is typed
+  next cannot edit the cue now selected.  Opening a show does so even when its
+  first cue has the same identity as the one that was selected.
+  Before, the keyboard stayed on the field of the old cue, and the keys typed
+  edited the new one.
 
 ## v0.1.8
 

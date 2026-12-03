@@ -19,10 +19,10 @@ use crate::{
     },
 };
 
-/// Returns the state with cue 4 selected and a closed list of its inspector
+/// Returns the state with cue `id` selected and a closed list of its inspector
 /// holding the keyboard, which lets the keys of undo and redo act
-fn held() -> App {
-    show(Some(CueId(4))).typing_changed(|typing| {
+pub(in crate::front::update) fn held_at(id: u32) -> App {
+    show(Some(CueId(id))).typing_changed(|typing| {
         typing.with_keyboard(Keyboard {
             held: Held {
                 any: true,
@@ -33,9 +33,14 @@ fn held() -> App {
     })
 }
 
+/// Returns the state with cue 4 selected and a closed list holding the keyboard
+fn held() -> App {
+    held_at(4)
+}
+
 /// Runs the operations that `task` has ready against one field that has the
 /// keyboard, and tells whether it still has it
-fn keeps_the_keyboard(task: Task<Message>) -> bool {
+pub(in crate::front::update) fn keeps_the_keyboard(task: Task<Message>) -> bool {
     let mut field = Field::new(true);
     let mut stream = into_stream(task).expect("the task has actions");
     while let Some(Some(action)) = stream.next().now_or_never() {
@@ -81,5 +86,19 @@ fn a_delete_a_paste_or_an_undo_that_changes_the_cue_takes_the_keyboard_from_its_
             acted(added, Message::Undo(1)),
         ],
         [(true, false); 3]
+    );
+}
+
+#[test]
+fn a_go_that_moves_the_selection_takes_the_keyboard_from_its_field() {
+    assert_eq!(acted(held_at(1), Message::Go), (true, false));
+}
+
+#[test]
+fn the_selection_that_follows_the_search_line_leaves_it_the_keyboard() {
+    let searching = after(held(), [Message::Search { backward: false }]);
+    assert_eq!(
+        acted(searching, Message::Searching("7".to_owned())),
+        (true, true)
     );
 }

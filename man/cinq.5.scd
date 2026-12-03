@@ -810,6 +810,9 @@ A text field of the inspector, a drop-down list, or a check box
 	else the operator does, so that a cue that plays does not follow each key,
 	as the *2* of *-25* would make it.
 	A click inside the field, as to mend a typo, leaves it as it is.
+	An action that moves the selection to another cue, as GO or opening a show
+	does, takes the keyboard from the field, so that what is typed next cannot
+	edit that cue.
 	A level field takes *-inf* as -60, silence, and shows -60 as *-inf*, so
 	that silence reads as it is typed in every field of a level.
 	A level above silence never reads -60.0, which the field takes for *-inf*:

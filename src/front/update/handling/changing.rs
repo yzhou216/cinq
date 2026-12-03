@@ -11,10 +11,6 @@ use crate::back::Command;
 
 impl App {
     pub(super) fn changed_by(self, message: Message) -> (Self, Task<Message>) {
-        self.unfocusing(|app| app.changed(message))
-    }
-
-    fn changed(self, message: Message) -> (Self, Task<Message>) {
         match message {
             Message::Add(place, count) => self.with_new_cue(place, count).revealed(),
             Message::Move(by) => self.with_selected_moved(by).revealed(),

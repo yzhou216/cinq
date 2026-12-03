@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod focus;
 mod modes;
 mod problems;
 mod state;

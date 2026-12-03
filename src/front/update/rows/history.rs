@@ -90,15 +90,13 @@ impl App {
         }
     }
 
-    /// Runs `walk`, a move along the history, and takes the keyboard out of
-    /// a text field when the place changed, so that what is typed next
-    /// cannot edit the cue arrived at.  An open search line closes, and the
-    /// selection stays where the search put it.
+    /// Runs `walk`, a move along the history.  An open search line closes,
+    /// and the selection stays where the search put it.
     pub(in crate::front::update) fn walking(
         self,
         walk: impl FnOnce(Self) -> Self,
     ) -> (Self, Task<Message>) {
-        self.unfocusing(|app| walk(app.without_search()).revealed())
+        walk(self.without_search()).revealed()
     }
 
     /// Goes back along the places that jumps have left.  The outputs view has

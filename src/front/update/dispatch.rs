@@ -137,7 +137,9 @@ impl App {
             ..app
         };
         let shown = app.shown_list();
+        let place = app.place();
         let (app, task) = app.handled(message);
+        let task = Task::batch([task, app.leaving(place)]);
         let (app, task) = if app.shown_list() == shown {
             (app, task)
         } else {

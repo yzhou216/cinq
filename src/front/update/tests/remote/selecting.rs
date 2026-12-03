@@ -36,10 +36,11 @@ fn cue_number_that_no_cue_has_does_nothing() {
 fn command_that_moves_the_selection_takes_the_keyboard_out_of_a_field() {
     let units = |app: App, message| app.next(message).1.units();
     let at = |id| playable(Some(CueId(id)));
-    // The key of GO reveals the selection that it moves, and no key unfocuses
+    // The key of GO and the command act alike, and both unfocus when the
+    // selection moves
     assert_eq!(
         units(at(1), Message::Remote(FROM, Remote::Go)),
-        units(at(1), Message::Go) + 1
+        units(at(1), Message::Go)
     );
     // Selection stays, as it does when it is not standby
     assert_eq!(
