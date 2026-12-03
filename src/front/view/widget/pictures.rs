@@ -84,19 +84,23 @@ impl Widget<Message, Theme, Renderer> for Pictures {
         if matches!(renderer, Renderer::Primary(_)) {
             shader::<Message, _>(self).draw(tree, renderer, theme, style, layout, cursor, viewport);
         } else {
-            let bounds = layout.bounds();
-            uncovered(bounds, &self.0).iter().for_each(|layer| {
-                if let Some((size, _)) = rgba(&layer.picture) {
-                    let picture = drawing::Image {
-                        opacity: layer.opacity,
-                        snap: true,
-                        ..drawing::Image::new(layer.picture.clone())
-                    };
-                    renderer.draw_image(picture, fitted(bounds, size), bounds);
-                }
-            });
+            draw_images(renderer, layout.bounds(), &self.0);
         }
     }
+}
+
+/// Draws the layers that show as images, each in the middle of `bounds`
+fn draw_images(renderer: &mut Renderer, bounds: Rectangle, layers: &[Layer]) {
+    uncovered(bounds, layers).iter().for_each(|layer| {
+        if let Some((size, _)) = rgba(&layer.picture) {
+            let picture = drawing::Image {
+                opacity: layer.opacity,
+                snap: true,
+                ..drawing::Image::new(layer.picture.clone())
+            };
+            renderer.draw_image(picture, fitted(bounds, size), bounds);
+        }
+    });
 }
 
 impl shader::Program<Message> for Pictures {

@@ -18,46 +18,18 @@ pub(super) struct Screen {
 
 impl Screen {
     pub(super) fn new(pipeline: &Pipeline, device: &wgpu::Device, extent: wgpu::Extent3d) -> Self {
-        let texture = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("cinq picture"),
-            size: extent,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: pipeline.format,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
+        let texture = texture(pipeline.format, device, extent);
         let placement = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("cinq picture placement"),
             size: PLACEMENT,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let bindings = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("cinq picture"),
-            layout: &pipeline.layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: placement.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::Sampler(&pipeline.sampler),
-                },
-            ],
-        });
         Self {
             picture: None,
+            bindings: bound(pipeline, device, &placement, &texture),
             texture,
             placement,
-            bindings,
         }
     }
 
@@ -96,4 +68,50 @@ impl Screen {
             .collect();
         queue.write_buffer(&self.placement, 0, &placement);
     }
+}
+
+fn texture(
+    format: wgpu::TextureFormat,
+    device: &wgpu::Device,
+    extent: wgpu::Extent3d,
+) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("cinq picture"),
+        size: extent,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    })
+}
+
+/// Binds the placement, the texture, and the sampler of the pipeline for
+/// the pipeline's layout to draw a picture with
+fn bound(
+    pipeline: &Pipeline,
+    device: &wgpu::Device,
+    placement: &wgpu::Buffer,
+    texture: &wgpu::Texture,
+) -> wgpu::BindGroup {
+    let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("cinq picture"),
+        layout: &pipeline.layout,
+        entries: &[
+            wgpu::BindGroupEntry {
+                binding: 0,
+                resource: placement.as_entire_binding(),
+            },
+            wgpu::BindGroupEntry {
+                binding: 1,
+                resource: wgpu::BindingResource::TextureView(&view),
+            },
+            wgpu::BindGroupEntry {
+                binding: 2,
+                resource: wgpu::BindingResource::Sampler(&pipeline.sampler),
+            },
+        ],
+    })
 }

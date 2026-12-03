@@ -40,42 +40,48 @@ pub(super) fn list<'a>(app: &'a App, room: f32, virtual_from: usize) -> Element<
     let rows = if app.current().cues.is_empty() {
         empty(app)
     } else {
-        let selected = app.navigation.selected().and_then(|id| layout.row_of(id));
-        // The prediction gives way in a list too narrow for its columns, which builds whole
-        let heights = (layout.count() >= virtual_from)
-            .then(|| heights(app, &layout, &fitting, room, counting))
-            .flatten();
-        match heights {
-            Some(heights) => {
-                let (layout, fitting) = (Rc::clone(&layout), fitting.clone());
-                Rows::new(heights, selected, SELECTED, move |range, above| {
-                    table_of(
-                        app,
-                        &layout,
-                        &fitting,
-                        counting,
-                        Header::Spacer(above),
-                        layout.rows_in(range),
-                    )
-                    .padding_y(0)
-                    .into()
-                })
-                .into()
-            }
-            None => {
-                let rows = table_of(
+        rows(app, &layout, &fitting, counting, room, virtual_from)
+    };
+    scrolling(header, rows, CUES)
+}
+
+/// Returns the rows of the cues, which build only those near the window
+/// where the list holds `virtual_from` cues or more, and whole otherwise
+fn rows<'a>(
+    app: &'a App,
+    layout: &Rc<Layout<'a>>,
+    fitting: &[Fitted],
+    counting: bool,
+    room: f32,
+    virtual_from: usize,
+) -> Element<'a, Message> {
+    let selected = app.navigation.selected().and_then(|id| layout.row_of(id));
+    // The prediction gives way in a list too narrow for its columns, which builds whole
+    let heights = (layout.count() >= virtual_from)
+        .then(|| heights(app, layout, fitting, room, counting))
+        .flatten();
+    match heights {
+        Some(heights) => {
+            let (layout, fitting) = (Rc::clone(layout), fitting.to_vec());
+            Rows::new(heights, selected, SELECTED, move |range, above| {
+                table_of(
                     app,
                     &layout,
                     &fitting,
                     counting,
-                    Header::Blank,
-                    layout.rows(),
-                );
-                marked_row(rows.padding_y(0), fitting.len(), selected, SELECTED)
-            }
+                    Header::Spacer(above),
+                    layout.rows_in(range),
+                )
+                .padding_y(0)
+                .into()
+            })
+            .into()
         }
-    };
-    scrolling(header, rows, CUES)
+        None => {
+            let rows = table_of(app, layout, fitting, counting, Header::Blank, layout.rows());
+            marked_row(rows.padding_y(0), fitting.len(), selected, SELECTED)
+        }
+    }
 }
 
 /// Returns the table of `cues` in the columns of `fitting`, whose first row is

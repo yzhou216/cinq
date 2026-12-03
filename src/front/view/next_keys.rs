@@ -18,7 +18,7 @@ use unicode_width::UnicodeWidthStr;
 use super::{SPACING, theme};
 use crate::front::{
     App, Message,
-    keymap::{Rows, shown},
+    keymap::{Press, Rows, shown},
 };
 
 pub(super) fn view(app: &App) -> Option<Element<'_, Message>> {
@@ -78,15 +78,21 @@ fn listed(app: &App) -> Vec<(String, String)> {
                 || action.description_counted(rows, count),
                 |operator| operator.over(action, rows, count),
             );
-            let group: Vec<_> = group.collect();
-            let repeats = operator.is_none()
-                && group.iter().any(
-                    |&(keys, ..)| matches!(keys, [key] if app.typing.keys().last() == Some(key)),
-                );
-            let keys = group.into_iter().map(|(keys, ..)| shown(keys)).join(", ");
-            (!repeats, (keys, description))
+            let keys: Vec<_> = group.map(|(keys, ..)| keys).collect();
+            let repeats = operator.is_none() && repeats_last(app.typing.keys(), &keys);
+            (
+                !repeats,
+                (keys.into_iter().map(shown).join(", "), description),
+            )
         })
         .sorted_by_key(|&(later, _)| later)
         .map(|(_, line)| line)
         .collect()
+}
+
+/// Returns whether one of the `keys` is the key typed last, typed again, such
+/// as `g` after `g`
+fn repeats_last(typed: &[Press], keys: &[&[Press]]) -> bool {
+    keys.iter()
+        .any(|keys| matches!(keys, [key] if typed.last() == Some(key)))
 }

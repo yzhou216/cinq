@@ -27,7 +27,7 @@ use super::{
     widget::{entries, shortened},
 };
 use crate::{
-    back::{Active, Cue, IdMap, one_line},
+    back::{Active, Cue, IdMap, Workspace, one_line},
     front::{App, Message},
 };
 
@@ -114,24 +114,46 @@ fn outputs(app: &App) -> Element<'_, Message> {
 }
 
 fn active<'a>(app: &'a App, columns: f32) -> Option<Element<'a, Message>> {
+    let running = running_cues(&app.workspace);
+    let count = running.len();
+    let build = rows(app, columns, running);
+    (count > 0).then(|| {
+        if count <= WHOLE {
+            column(build(0..count)).spacing(SPACING).into()
+        } else {
+            entries(count, SPACING, build)
+        }
+    })
+}
+
+/// Returns each running cue with its entry, the cues found in one pass, as a
+/// scan for every entry would make a long list of running cues take as many
+/// passes as it has entries
+fn running_cues(workspace: &Workspace) -> Vec<(&Active, &Cue)> {
+    let cues = workspace.cues_of(workspace.active().iter().map(|active| active.id));
+    workspace
+        .active()
+        .iter()
+        .filter_map(|active| cues.get(&active.id).map(|&cue| (active, cue)))
+        .collect()
+}
+
+/// Returns the builder of the entries of a range of `running`, which shows
+/// each with the cue it targets, found in one pass as well
+fn rows<'a>(
+    app: &'a App,
+    columns: f32,
+    running: Vec<(&'a Active, &'a Cue)>,
+) -> impl Fn(Range<usize>) -> Vec<Element<'a, Message>> {
     let workspace = &app.workspace;
     let failing = faults::failing(app);
-    // Found in one pass each, as a scan for every entry would make a long
-    // list of running cues take as many passes as it has entries
-    let cues = workspace.cues_of(workspace.active().iter().map(|active| active.id));
-    let targets = workspace.cues_of(cues.values().filter_map(|cue| cue.target));
+    let targets = workspace.cues_of(running.iter().filter_map(|(_, cue)| cue.target));
     let playing: IdMap<()> = workspace
         .active()
         .iter()
         .map(|active| (active.id, ()))
         .collect();
-    let running: Vec<(&Active, &Cue)> = workspace
-        .active()
-        .iter()
-        .filter_map(|active| cues.get(&active.id).map(|&cue| (active, cue)))
-        .collect();
-    let count = running.len();
-    let build = move |range: Range<usize>| -> Vec<Element<'a, Message>> {
+    move |range| {
         running[range]
             .iter()
             .map(|&(active, cue)| {
@@ -147,14 +169,7 @@ fn active<'a>(app: &'a App, columns: f32) -> Option<Element<'a, Message>> {
                 )
             })
             .collect()
-    };
-    (count > 0).then(|| {
-        if count <= WHOLE {
-            column(build(0..count)).spacing(SPACING).into()
-        } else {
-            entries(count, SPACING, build)
-        }
-    })
+    }
 }
 
 /// Returns `entry`, marked for the sidebar to scroll to when it `shows`

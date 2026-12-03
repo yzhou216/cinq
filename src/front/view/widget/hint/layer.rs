@@ -48,26 +48,35 @@ pub fn corners(labels: &[(Rectangle, usize)]) -> Vec<Point> {
             if left.x >= 0.0 {
                 return Some(left);
             }
-            let free = |at: &Point| {
-                taken
-                    .iter()
-                    .all(|other| !other.intersects(&boxed(*at, letters)))
-            };
-            let right = Point::new(place.x + place.width, place.y);
-            let edge = Point::new(0.0, place.y);
-            let beside = taken
-                .iter()
-                .map(|other| Point::new(other.x + other.width, place.y))
-                .sorted_by(|a, b| a.x.total_cmp(&b.x));
-            let at = [right, edge]
-                .into_iter()
-                .chain(beside)
-                .find(free)
-                .unwrap_or(edge);
+            let at = clear_of(taken, place, letters);
             taken.push(boxed(at, letters));
             Some(at)
         })
         .collect()
+}
+
+/// Returns the point that the box of a label of `letters` letters, whose
+/// place is `place` and whose left position leaves the window, begins at
+/// without lying on any of the `taken` boxes: right of the place, else at
+/// the left edge of the window, else beside the first box that leaves room,
+/// else at the left edge all the same
+fn clear_of(taken: &[Rectangle], place: Rectangle, letters: usize) -> Point {
+    let free = |at: &Point| {
+        taken
+            .iter()
+            .all(|other| !other.intersects(&boxed(*at, letters)))
+    };
+    let right = Point::new(place.x + place.width, place.y);
+    let edge = Point::new(0.0, place.y);
+    let beside = taken
+        .iter()
+        .map(|other| Point::new(other.x + other.width, place.y))
+        .sorted_by(|a, b| a.x.total_cmp(&b.x));
+    [right, edge]
+        .into_iter()
+        .chain(beside)
+        .find(free)
+        .unwrap_or(edge)
 }
 
 fn boxed(at: Point, letters: usize) -> Rectangle {

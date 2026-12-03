@@ -25,13 +25,13 @@ use crate::{
 };
 
 pub(super) fn view<'a>(app: &'a App, cue: &'a Cue) -> Element<'a, Message> {
-    let label = match cue.kind {
+    match cue.kind {
         Kind::Video if matches!(cue.media, Media::Loaded { sound: None, .. }) => {
-            return text("The file of this cue holds no sound").into();
+            text("The file of this cue holds no sound").into()
         }
-        Kind::Audio | Kind::Video => "Level",
-        Kind::Fade => "Fade target to",
-        Kind::Light => return light::levels(app, cue),
+        Kind::Audio | Kind::Video => page(app, cue, "Level"),
+        Kind::Fade => page(app, cue, "Fade target to"),
+        Kind::Light => light::levels(app, cue),
         Kind::Picture
         | Kind::Start
         | Kind::Stop
@@ -41,33 +41,15 @@ pub(super) fn view<'a>(app: &'a App, cue: &'a Cue) -> Element<'a, Message> {
         | Kind::Network
         | Kind::Group
         | Kind::Wait
-        | Kind::Memo => {
-            return text(format!("{} cues have no level", cue.kind)).into();
-        }
-    };
-    let id = cue.id;
-    let (field, typed) = typing(
-        app,
-        Setting::Level(id),
-        "",
-        format::decibels(cue.level),
-        LEVEL_ROOM,
-    );
-    let reason = rejection(app, Setting::Level(id), &typed);
-    let field = styled(
-        app,
-        Setting::Level(id),
-        field,
-        &typed,
-        "",
-        LEVEL_ROOM,
-        reason.is_none(),
-    );
+        | Kind::Memo => text(format!("{} cues have no level", cue.kind)).into(),
+    }
+}
+
+/// Returns the page of a cue that has a level, which `label` names, followed
+/// by what concerns the cue's target and its sends
+fn page<'a>(app: &'a App, cue: &'a Cue, label: &'a str) -> Element<'a, Message> {
     column![
-        row![text(label), slider_of(app, cue), field, text("dB")]
-            .extend(reason.map(|reason| refused(&reason).into()))
-            .spacing(SPACING)
-            .align_y(Center),
+        level_row(app, cue, label),
         stop_target(app, cue),
         cue.target
             .and_then(|target| app.workspace.cue(target))
@@ -77,6 +59,28 @@ pub(super) fn view<'a>(app: &'a App, cue: &'a Cue) -> Element<'a, Message> {
     ]
     .spacing(SPACING)
     .into()
+}
+
+/// Returns the slider, the typed level, and the reason that the typed level
+/// is not applied, if it is not
+fn level_row<'a>(app: &App, cue: &Cue, label: &'a str) -> Element<'a, Message> {
+    let setting = Setting::Level(cue.id);
+    let (field, typed) = typing(app, setting, "", format::decibels(cue.level), LEVEL_ROOM);
+    let reason = rejection(app, setting, &typed);
+    let field = styled(
+        app,
+        setting,
+        field,
+        &typed,
+        "",
+        LEVEL_ROOM,
+        reason.is_none(),
+    );
+    row![text(label), slider_of(app, cue), field, text("dB")]
+        .extend(reason.map(|reason| refused(&reason).into()))
+        .spacing(SPACING)
+        .align_y(Center)
+        .into()
 }
 
 /// Returns whether the fade cue `cue` leaves `target` as it is: a picture has

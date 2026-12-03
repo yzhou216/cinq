@@ -4,9 +4,16 @@
 
 //! State that iced keeps for a drop-down list from one frame to the next
 
-use iced::advanced::widget::{Tree, operation::Focusable};
+use iced::{
+    Event,
+    advanced::{
+        Shell,
+        widget::{Tree, operation::Focusable},
+    },
+};
 
 use super::menu::Shared;
+use crate::front::{Message, view::widget::pressed};
 
 pub(super) struct State {
     pub(super) shared: Shared,
@@ -27,6 +34,22 @@ impl State {
             focused: false,
             over: false,
             menu: Tree::empty(),
+        }
+    }
+}
+
+impl State {
+    /// Takes the keyboard back once a pick or a close by key has left it on
+    /// the list, so that Tab goes on to the next field from it, and gives it
+    /// up on any click
+    pub(super) fn follow_keyboard(&mut self, event: &Event, shell: &mut Shell<'_, Message>) {
+        if !self.shared.is_open() && self.shared.take_returning() {
+            self.focused = true;
+            shell.request_redraw();
+        }
+        if pressed(event) && self.focused {
+            self.focused = false;
+            shell.request_redraw();
         }
     }
 }

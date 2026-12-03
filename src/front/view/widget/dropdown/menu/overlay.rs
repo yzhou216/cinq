@@ -29,7 +29,6 @@ use crate::front::{
         widget::{dropdown::PADDING, key_pressed, pressed},
     },
 };
-use reveal::Reveal;
 
 pub(in crate::front::view::widget::dropdown) struct Menu<'b> {
     choice: Choice<'b>,
@@ -144,8 +143,7 @@ impl Overlay<Message, Theme, Renderer> for Menu<'_> {
         clipboard: &mut dyn Clipboard,
         shell: &mut Shell<'_, Message>,
     ) {
-        let shared = self.choice.shared;
-        if !shared.is_open() {
+        if !self.choice.shared.is_open() {
             return;
         }
         match key_pressed(event) {
@@ -160,20 +158,7 @@ impl Overlay<Message, Theme, Renderer> for Menu<'_> {
                 );
             }
         }
-        if shared.reveal.replace(false)
-            && let Some(row) = self.choice.highlighted()
-        {
-            let height = line_height() + PADDING.y();
-            let top = height * row as f32;
-            let reveal = &mut Reveal {
-                top,
-                bottom: top + height,
-            };
-            self.content
-                .as_widget_mut()
-                .operate(self.tree, layout, renderer, reveal);
-            shell.request_redraw();
-        }
+        self.reveal_highlight(layout, renderer, shell);
     }
 
     fn mouse_interaction(

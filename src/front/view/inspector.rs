@@ -73,7 +73,26 @@ fn columns(width: f32) -> usize {
 }
 
 pub(super) fn view(app: &App, window: Size) -> Element<'_, Message> {
-    let tabs = column![text("Inspector")]
+    keep_keys(
+        container(
+            row![
+                tabs(app),
+                rule::vertical(1),
+                body(app, columns(window.width))
+            ]
+            .spacing(SPACING)
+            .padding(SPACING)
+            .height(height(window.height)),
+        )
+        .id(INSPECTOR),
+        &app.config.keymap,
+    )
+}
+
+/// Returns the radio buttons of the tabs under their title, which the
+/// outputs leave out, since an output has one page
+fn tabs(app: &App) -> Element<'_, Message> {
+    column![text("Inspector")]
         .extend(
             Tab::VARIANTS
                 .iter()
@@ -87,17 +106,8 @@ pub(super) fn view(app: &App, window: Size) -> Element<'_, Message> {
                     )
                 }),
         )
-        .spacing(SPACING);
-    keep_keys(
-        container(
-            row![tabs, rule::vertical(1), body(app, columns(window.width))]
-                .spacing(SPACING)
-                .padding(SPACING)
-                .height(height(window.height)),
-        )
-        .id(INSPECTOR),
-        &app.config.keymap,
-    )
+        .spacing(SPACING)
+        .into()
 }
 
 /// Returns the page beside the tabs, in `columns` columns of text, which is

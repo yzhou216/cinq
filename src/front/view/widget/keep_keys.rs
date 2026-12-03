@@ -70,11 +70,9 @@ impl Intercept for Keep<'_> {
             .and_then(|KeyPress { press, .. }| press)
             .is_some_and(|press| self.0.acts_in_fields(press));
         let events = delete::rewrite(event).filter(|_| !taken)?;
-        let mut focus = HasFocus::default();
-        content
-            .as_widget_mut()
-            .operate(tree, layout, renderer, &mut focus);
-        focus.text.then_some(events)
+        HasFocus::of(content, tree, layout, renderer)
+            .text
+            .then_some(events)
     }
 
     fn after(
@@ -86,24 +84,41 @@ impl Intercept for Keep<'_> {
         renderer: &Renderer,
         shell: &mut Shell<'_, Message>,
     ) {
-        let Some(KeyPress { key, press, repeat }) = key_pressed(event) else {
+        let Some(key_press) = key_pressed(event) else {
             return;
         };
         if shell.is_event_captured() {
-            let character = matches!(key, Key::Character(_) | Key::Named(Named::Space));
-            let acts = |press| self.0.acts_when_captured(press, character);
-            if let Some(press) = press.filter(|&press| acts(press)) {
-                shell.publish(Message::Typed { press, repeat });
-            }
-            return;
+            return self.act_though_captured(key_press, shell);
         }
-        let mut focus = HasFocus::default();
-        content
-            .as_widget_mut()
-            .operate(tree, layout, renderer, &mut focus);
-        if !(focus.text || focus.list) {
-            return;
+        let focus = HasFocus::of(content, tree, layout, renderer);
+        if focus.text || focus.list {
+            self.keep(key_press, &focus, shell);
         }
+    }
+}
+
+impl Keep<'_> {
+    /// Lets a key act that a field has captured but that acts all the same
+    fn act_though_captured(
+        &self,
+        KeyPress { key, press, repeat }: KeyPress,
+        shell: &mut Shell<'_, Message>,
+    ) {
+        let character = matches!(key, Key::Character(_) | Key::Named(Named::Space));
+        let acts = |press| self.0.acts_when_captured(press, character);
+        if let Some(press) = press.filter(|&press| acts(press)) {
+            shell.publish(Message::Typed { press, repeat });
+        }
+    }
+
+    /// Captures a key that a field with the keyboard let through, unless it
+    /// acts in fields, and leaves the field on Enter
+    fn keep(
+        &self,
+        KeyPress { key, press, .. }: KeyPress,
+        focus: &HasFocus,
+        shell: &mut Shell<'_, Message>,
+    ) {
         // Closed list has no text to undo and no key of its own but Enter,
         // so that the keys of undo and redo act there
         let acts = press.is_some_and(|press| {
@@ -129,6 +144,22 @@ struct HasFocus {
     /// Whether the widget being visited reported itself as a text input
     /// just before it reports as focusable, which only a text field does
     reading: bool,
+}
+
+impl HasFocus {
+    /// Asks the widgets of `content` which of them have the keyboard focus
+    fn of(
+        content: &mut Element<'_, Message>,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &Renderer,
+    ) -> Self {
+        let mut focus = Self::default();
+        content
+            .as_widget_mut()
+            .operate(tree, layout, renderer, &mut focus);
+        focus
+    }
 }
 
 impl Operation for HasFocus {

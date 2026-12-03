@@ -137,38 +137,41 @@ pub(in crate::front::view::cue_table) fn state_of(
     selected: bool,
     unlit: Option<Unlit>,
 ) -> Line {
-    let problem = |problem: Problem| -> Line {
-        let words = match problem {
-            Problem::NotLoaded => return ("loading".to_owned(), text::default),
-            Problem::NoFile => "NO FILE",
-            Problem::NoTarget => "NO TARGET",
-            Problem::WrongTarget | Problem::NotAudioOrVideo => "BAD TARGET",
-            Problem::InTarget => "IN TARGET",
-            Problem::NotLooping => "NO LOOP",
-            Problem::NoDestination => "NO DESTINATION",
-            Problem::BadPort => "BAD PORT",
-            Problem::NoMessage | Problem::OpenQuote => "NO MESSAGE",
-            Problem::LoadFailed(_)
-            | Problem::EmptyClip
-            | Problem::PastFile
-            | Problem::EmptyLoop
-            | Problem::ShortLoop => "BROKEN",
-        };
-        (words.to_owned(), theme::danger(selected))
-    };
     match (own, active) {
-        (Some(own), _) => problem(own),
+        (Some(own), _) => problem_line(own, selected),
         (None, Some(active)) if active.paused => ("paused".to_owned(), text::warning),
         // Fade leaves no room for the time left, which the fade cue tells
         (None, Some(active)) if active.fade.is_some() => ("fading".to_owned(), text::success),
         (None, Some(active)) => (format::phase(active), text::success),
         (None, None) => match hidden {
-            Some(hidden) => problem(hidden),
+            Some(hidden) => problem_line(hidden, selected),
             None => {
                 silence(workspace, cue, unlit).unwrap_or_else(|| (String::new(), text::default))
             }
         },
     }
+}
+
+/// Describes a `problem` in the State column, in red, which turns lighter
+/// where the row is `selected`
+fn problem_line(problem: Problem, selected: bool) -> Line {
+    let words = match problem {
+        Problem::NotLoaded => return ("loading".to_owned(), text::default),
+        Problem::NoFile => "NO FILE",
+        Problem::NoTarget => "NO TARGET",
+        Problem::WrongTarget | Problem::NotAudioOrVideo => "BAD TARGET",
+        Problem::InTarget => "IN TARGET",
+        Problem::NotLooping => "NO LOOP",
+        Problem::NoDestination => "NO DESTINATION",
+        Problem::BadPort => "BAD PORT",
+        Problem::NoMessage | Problem::OpenQuote => "NO MESSAGE",
+        Problem::LoadFailed(_)
+        | Problem::EmptyClip
+        | Problem::PastFile
+        | Problem::EmptyLoop
+        | Problem::ShortLoop => "BROKEN",
+    };
+    (words.to_owned(), theme::danger(selected))
 }
 
 /// Describes a cue in the State column as [`state_of`] does, finding its own

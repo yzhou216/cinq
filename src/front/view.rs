@@ -62,33 +62,11 @@ const SIDEBAR: f32 = 560.0;
 /// hidden rather than left out, so that it comes back as it was, with the
 /// keyboard focus where it was.
 pub fn view(app: &App) -> Element<'_, Message> {
-    let parts = responsive(move |window| {
-        column![
-            transport::view(app, window.width),
-            rule::horizontal(1),
-            toolbar::view(app, window.width),
-            rule::horizontal(1),
-            responsive(move |size| {
-                let sidebar = sidebar::width(size.width);
-                row![
-                    container(if app.navigation.outputs_shown() {
-                        outputs::view(app)
-                    } else {
-                        cue_table::view(app)
-                    })
-                    .clip(true),
-                    rule::vertical(1),
-                    sidebar::view(app, sidebar),
-                ]
-                .into()
-            }),
-            rule::horizontal(1),
-            inspector::view(app, window),
-        ]
-        .into()
-    });
     let window = column![
-        stack![parts, next_keys::view(app)],
+        stack![
+            responsive(move |window| page(app, window)),
+            next_keys::view(app)
+        ],
         rule::horizontal(1),
         status_bar::view(app),
     ];
@@ -98,6 +76,37 @@ pub fn view(app: &App) -> Element<'_, Message> {
             app.typing.help().then(|| help::view(app))
         ]),
         app.typing.hints().map(|hints| hint::layer(hints.labels()))
+    ]
+    .into()
+}
+
+/// Returns the page of a window of size `window`, from the transport at its
+/// top to the inspector at its bottom
+fn page(app: &App, window: Size) -> Element<'_, Message> {
+    column![
+        transport::view(app, window.width),
+        rule::horizontal(1),
+        toolbar::view(app, window.width),
+        rule::horizontal(1),
+        responsive(move |size| cues_and_sidebar(app, size)),
+        rule::horizontal(1),
+        inspector::view(app, window),
+    ]
+    .into()
+}
+
+/// Returns the cues, or the outputs, beside the sidebar, in a region of size
+/// `size`
+fn cues_and_sidebar(app: &App, size: Size) -> Element<'_, Message> {
+    row![
+        container(if app.navigation.outputs_shown() {
+            outputs::view(app)
+        } else {
+            cue_table::view(app)
+        })
+        .clip(true),
+        rule::vertical(1),
+        sidebar::view(app, sidebar::width(size.width)),
     ]
     .into()
 }

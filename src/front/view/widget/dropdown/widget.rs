@@ -101,16 +101,7 @@ impl Widget<Message, Theme, Renderer> for Dropdown<'_> {
     ) {
         let state = tree.state.downcast_mut::<State>();
         let over = cursor.is_over(layout.bounds());
-        // Pick or a close by key leaves the keyboard on the list, so that
-        // Tab goes on to the next field from it
-        if !state.shared.is_open() && state.shared.take_returning() {
-            state.focused = true;
-            shell.request_redraw();
-        }
-        if pressed(event) && state.focused {
-            state.focused = false;
-            shell.request_redraw();
-        }
+        state.follow_keyboard(event, shell);
         let choice = Choice::new(self, &state.shared);
         match key_pressed(event) {
             Some(KeyPress { key, press, repeat }) if state.shared.is_open() => {

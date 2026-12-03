@@ -64,35 +64,12 @@ pub(super) fn rows(patch: &[Instrument], cue: &Cue) -> Vec<Instrument> {
 }
 
 fn levels_page<'a>(app: &'a App, cue: &'a Cue, width: f32) -> Element<'a, Message> {
-    // Beside the level that the cue sets, the level that the stage has now,
-    // which gives way first as in the patch
-    let now = table::column(text("Now"), |instrument: Instrument| {
-        now_cell(app, &instrument)
-    })
-    .align_y(Center);
     // Columns take the room of their text, so that a field stays near its
     // name instead of across the width
     let instruments = table::table(
-        [
-            table::column(text("Instrument"), |instrument: Instrument| {
-                text(instrument.to_string())
-            })
-            .align_y(Center),
-            table::column(text("Level (%)"), move |instrument: Instrument| {
-                let level = cue
-                    .lights
-                    .get(&instrument.id)
-                    .map_or_else(String::new, ToString::to_string);
-                field(
-                    app,
-                    Setting::Light(cue.id, instrument.id),
-                    level,
-                    "unchanged",
-                )
-            }),
-        ]
-        .into_iter()
-        .chain(levels_now_fits(width).then_some(now)),
+        [name_column(), level_column(app, cue)]
+            .into_iter()
+            .chain(levels_now_fits(width).then(|| now_column(app))),
         rows(app.workspace.patch(), cue),
     );
     // Under the table, since a reason wrapped in a cell would move the rows
@@ -104,4 +81,38 @@ fn levels_page<'a>(app: &'a App, cue: &'a Cue, width: f32) -> Element<'a, Messag
         .extend(reason.map(|reason| help("", Some(reason))))
         .spacing(SPACING)
         .into()
+}
+
+type Column<'a> = table::Column<'a, 'a, Instrument, Message>;
+
+fn name_column<'a>() -> Column<'a> {
+    table::column(text("Instrument"), |instrument: Instrument| {
+        text(instrument.to_string())
+    })
+    .align_y(Center)
+}
+
+/// Returns the column of the levels that the cue sets, each in a field
+fn level_column<'a>(app: &'a App, cue: &'a Cue) -> Column<'a> {
+    table::column(text("Level (%)"), move |instrument: Instrument| {
+        let level = cue
+            .lights
+            .get(&instrument.id)
+            .map_or_else(String::new, ToString::to_string);
+        field(
+            app,
+            Setting::Light(cue.id, instrument.id),
+            level,
+            "unchanged",
+        )
+    })
+}
+
+/// Returns the column of the levels that the stage has now, beside those
+/// that the cue sets, which gives way first as in the patch
+fn now_column<'a>(app: &'a App) -> Column<'a> {
+    table::column(text("Now"), |instrument: Instrument| {
+        now_cell(app, &instrument)
+    })
+    .align_y(Center)
 }

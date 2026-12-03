@@ -20,9 +20,7 @@ impl Field {
     /// Returns the input for this field, or its value in a box that the
     /// keyboard skips where the show cannot be edited or the cue ignores it
     pub(in super::super) fn input<'a>(self, app: &'a App, cue: &'a Cue) -> Element<'a, Message> {
-        let id = cue.id;
-        let editable = app.editable();
-        let inside = app.current().group_of(id).is_some();
+        let inside = app.current().group_of(cue.id).is_some();
         let ignored = self.ignored(cue, inside);
         let field =
             |value: &str, edit: fn(String) -> Edit| self.entry(app, cue, ignored, value, edit);
@@ -41,13 +39,7 @@ impl Field {
                 cue,
             )),
             Field::PostWait => field(cue.post_wait.text(), |text| Edit::PostWait(text.into())),
-            Field::Then if editable && !inside => dropdown(
-                Advance::VARIANTS,
-                Some(cue.advance),
-                move |advance| Message::Edit(id, Edit::Advance(advance)),
-                &app.config.keymap,
-            )
-            .into(),
+            Field::Then if app.editable() && !inside => advance(app, cue),
             Field::Then => locked(&then_text(cue, inside), "", ignored, Fill),
             Field::Start => field(cue.start.text(), |text| Edit::Start(text.into())),
             Field::End => field(cue.end.text(), |text| Edit::End(text.into())),
@@ -56,6 +48,18 @@ impl Field {
             Field::Osc => field(&cue.message, Edit::Message),
         }
     }
+}
+
+/// Returns the list that picks what happens once the cue has run
+fn advance<'a>(app: &'a App, cue: &Cue) -> Element<'a, Message> {
+    let id = cue.id;
+    dropdown(
+        Advance::VARIANTS,
+        Some(cue.advance),
+        move |advance| Message::Edit(id, Edit::Advance(advance)),
+        &app.config.keymap,
+    )
+    .into()
 }
 
 /// Returns the Then value that a locked box shows.  A cue in a group goes on

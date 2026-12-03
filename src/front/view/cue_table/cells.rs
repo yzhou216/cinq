@@ -94,42 +94,36 @@ fn cell<'a>(
     counting: bool,
     layout: &Layout,
 ) -> Element<'a, Message> {
-    let groups = &layout.groups;
-    let vertical = padding::vertical(ROW_PADDING);
-    let (content, padded): (Element<'a, Message>, _) = match column {
-        Column::Name => (
-            name::cell(
-                cue,
-                name_text(app, layout, cue, counting),
-                layout.depth(cue),
-                layout.gutter(),
-            ),
-            false,
-        ),
-        Column::Number => (
-            radio(
-                cue.number.clone(),
-                cue.id,
-                app.navigation.selected(),
-                Message::Select,
-            )
-            .into(),
-            true,
-        ),
+    let cell = match column {
+        Column::Name => container(name::cell(
+            cue,
+            name_text(app, layout, cue, counting),
+            layout.depth(cue),
+            layout.gutter(),
+        )),
+        _ => container(padded(app, column, cue, layout)).padding(padding::vertical(ROW_PADDING)),
+    };
+    mouse_area(cell.width(Fill))
+        .on_press(Message::Select(cue.id))
+        .into()
+}
+
+/// Returns what a cell of `column` other than a name holds
+fn padded<'a>(app: &'a App, column: Column, cue: &'a Cue, layout: &Layout) -> Element<'a, Message> {
+    match column {
+        Column::Number => radio(
+            cue.number.clone(),
+            cue.id,
+            app.navigation.selected(),
+            Message::Select,
+        )
+        .into(),
         Column::State => {
             let lines = state_lines(app, layout, cue, &faults::failing(app))
                 .into_iter()
                 .map(|(line, style)| broken(line).style(style).into());
-            (iced::widget::column(lines).into(), true)
+            iced::widget::column(lines).into()
         }
-        _ => (
-            broken(column.text(&app.workspace, groups, layout.known(), cue)).into(),
-            true,
-        ),
-    };
-    let cell =
-        container(content)
-            .width(Fill)
-            .padding(if padded { vertical } else { padding::all(0) });
-    mouse_area(cell).on_press(Message::Select(cue.id)).into()
+        _ => broken(column.text(&app.workspace, &layout.groups, layout.known(), cue)).into(),
+    }
 }
