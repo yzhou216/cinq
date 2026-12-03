@@ -16,34 +16,51 @@ use crate::back::{
 /// address that no instrument could have, or a light level outside 0 to 100
 /// percent
 pub(super) fn problem(workspace: &Workspace) -> Option<String> {
-    let duplicate = workspace.cues().map(|cue| cue.id.0).duplicates().next();
-    let unplayable = workspace
+    duplicate_cue(workspace)
+        .or_else(|| unplayable_cue(workspace))
+        .or_else(|| twin_instrument(workspace))
+        .or_else(|| unaddressable_instrument(workspace))
+        .or_else(|| unlit_cue(workspace))
+}
+
+fn duplicate_cue(workspace: &Workspace) -> Option<String> {
+    workspace
         .cues()
-        .find(|cue| cue.kind.has_level() && !LEVELS.contains(&cue.level));
-    let twin = workspace
-        .patch
-        .iter()
-        .map(|instrument| instrument.id.0)
+        .map(|cue| cue.id.0)
         .duplicates()
-        .next();
-    let unaddressable = workspace
-        .patch
-        .iter()
-        .find(|instrument| !addressable(instrument.universe, instrument.address));
-    let unlit = workspace
+        .next()
+        .map(|id| format!("more than one cue has the id {id}"))
+}
+
+fn unplayable_cue(workspace: &Workspace) -> Option<String> {
+    workspace
         .cues()
-        .find(|cue| cue.lights.values().any(|level| !PERCENT.contains(level)));
-    let problems = [
-        duplicate.map(|id| format!("more than one cue has the id {id}")),
-        unplayable.map(|cue| {
+        .find(|cue| cue.kind.has_level() && !LEVELS.contains(&cue.level))
+        .map(|cue| {
             format!(
                 "the cue with the id {} has the level {} dB, which is not between {SILENCE} and \
                  {LOUDEST} dB",
                 cue.id.0, cue.level
             )
-        }),
-        twin.map(|id| format!("more than one instrument has the id {id}")),
-        unaddressable.map(|instrument| {
+        })
+}
+
+fn twin_instrument(workspace: &Workspace) -> Option<String> {
+    workspace
+        .patch
+        .iter()
+        .map(|instrument| instrument.id.0)
+        .duplicates()
+        .next()
+        .map(|id| format!("more than one instrument has the id {id}"))
+}
+
+fn unaddressable_instrument(workspace: &Workspace) -> Option<String> {
+    workspace
+        .patch
+        .iter()
+        .find(|instrument| !addressable(instrument.universe, instrument.address))
+        .map(|instrument| {
             format!(
                 "the instrument with the id {} has the address {}/{}, which is not in a universe \
                  from {} to {} at an address from {} to {}",
@@ -55,13 +72,17 @@ pub(super) fn problem(workspace: &Workspace) -> Option<String> {
                 ADDRESSES.start(),
                 ADDRESSES.end()
             )
-        }),
-        unlit.map(|cue| {
+        })
+}
+
+fn unlit_cue(workspace: &Workspace) -> Option<String> {
+    workspace
+        .cues()
+        .find(|cue| cue.lights.values().any(|level| !PERCENT.contains(level)))
+        .map(|cue| {
             format!(
                 "the cue with the id {} has a light level that is not between 0 and 100 percent",
                 cue.id.0
             )
-        }),
-    ];
-    problems.into_iter().flatten().next()
+        })
 }

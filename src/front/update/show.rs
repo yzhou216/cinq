@@ -110,10 +110,7 @@ impl Read {
     /// where cinq is later.
     fn new(file: Option<PathBuf>, reader: Option<&Reader>) -> Self {
         let file = file.map(|file| path::absolute(&file).unwrap_or(file));
-        let directory = file
-            .as_deref()
-            .and_then(Path::parent)
-            .map_or_else(|| env::current_dir().unwrap_or_default(), Path::to_owned);
+        let directory = directory_of(file.as_deref());
         let text = file.as_deref().map_or(Ok(None), read);
         let saved = text.as_ref().ok().and_then(Option::as_deref);
         let kept = reader.map_or(Ok(None), |reader| {
@@ -126,6 +123,14 @@ impl Read {
             kept,
         }
     }
+}
+
+/// Returns the directory that the relative paths of the files of the cues
+/// of the show in `file` go from, which for a new show is the directory
+/// that cinq started in
+fn directory_of(file: Option<&Path>) -> PathBuf {
+    file.and_then(Path::parent)
+        .map_or_else(|| env::current_dir().unwrap_or_default(), Path::to_owned)
 }
 
 /// What saving the show found

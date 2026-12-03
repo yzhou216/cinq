@@ -5,7 +5,7 @@
 //! Opening a show, which puts it on screen along with the unsaved changes
 //! kept for it
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use iced::Task;
 
@@ -57,39 +57,59 @@ impl App {
             .file
             .as_deref()
             .map_or_else(|| "a new show".to_owned(), |file| named(file).into_owned());
-        let workspace = match workspace_of(read.text, &read.directory) {
-            Ok(workspace) => workspace,
-            Err(problem) => {
-                return Self {
-                    problems: Problems {
-                        file: Some(format!("Cannot open {name}: {problem}")),
-                        open_failed: true,
-                        ..self.problems
-                    },
-                    ..self
-                };
+        match workspace_of(read.text, &read.directory) {
+            Ok(workspace) => {
+                let saved = workspace.show(read.file.as_deref().and_then(Path::parent));
+                let again = read.file == self.show.file;
+                let kept = self.kept_changes(read.kept, &read.directory, again);
+                // Show that goes keeps its unsaved changes, which opening it
+                // again brings back, as starting cinq without a show does
+                // for a new show
+                let told = (self.show.unsaved() && !again).then(|| self.kept_note());
+                self.replaced_by(workspace, read.file)
+                    .with_kept(kept, &name, &saved)
+                    .starting(told)
             }
-        };
-        let saved = workspace.show(read.file.as_deref().and_then(Path::parent));
-        let again = read.file == self.show.file;
-        let kept = if self.show.unsaved() && again {
-            Workspace::from_show(&self.workspace.show(self.show.directory()), &read.directory)
-                .map(Some)
+            Err(problem) => Self {
+                problems: Problems {
+                    file: Some(format!("Cannot open {name}: {problem}")),
+                    open_failed: true,
+                    ..self.problems
+                },
+                ..self
+            },
+        }
+    }
+
+    /// Returns the changes to bring back: those on screen when the show on
+    /// screen is `again` opened with unsaved changes, and otherwise the
+    /// `kept` text read from its kept file, if it reads as a show whose cue
+    /// files go from `directory`
+    fn kept_changes(
+        &self,
+        kept: Result<Option<String>, String>,
+        directory: &Path,
+        again: bool,
+    ) -> Result<Option<Workspace>, String> {
+        if self.show.unsaved() && again {
+            Workspace::from_show(&self.workspace.show(self.show.directory()), directory).map(Some)
         } else {
-            read.kept.and_then(|kept| {
-                kept.map(|text| Workspace::from_show(&text, &read.directory))
+            kept.and_then(|kept| {
+                kept.map(|text| Workspace::from_show(&text, directory))
                     .transpose()
             })
-        };
-        // Show that goes keeps its unsaved changes, which opening it again
-        // brings back, as starting cinq without a show does for a new show
-        let told = (self.show.unsaved() && !again).then(|| self.kept_note());
+        }
+    }
+
+    /// Puts `workspace`, read from `file`, on screen as a show of its own,
+    /// with the problems of the files of the show that goes cleared
+    fn replaced_by(self, workspace: Workspace, file: Option<PathBuf>) -> Self {
         let revision = workspace.revision();
-        let opened = Self {
+        Self {
             workspace,
             show: Show {
                 id: self.show.id + 1,
-                file: read.file,
+                file,
                 saved: revision,
                 revision,
                 version: self.show.version + 1,
@@ -103,10 +123,7 @@ impl App {
             loading: false,
             rechecking: false,
             ..self
-        };
-        // Selection and message once the kept changes are back, since
-        // bringing them back replaces the cues and clears what was told
-        opened.with_kept(kept, &name, &saved).starting(told)
+        }
     }
 
     /// Returns the note for the show that goes with unsaved changes: that

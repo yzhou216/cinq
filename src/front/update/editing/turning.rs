@@ -86,23 +86,27 @@ impl App {
             }
             Some(change) => {
                 let cue = lands(change);
-                let row = app.selected_row();
                 // Light patch has no row to select, so its tab shows
-                let tab = if matches!(change, Change::Patched { .. }) {
-                    Tab::Patch
-                } else {
-                    app.navigation.tab()
-                };
-                let app = Self {
-                    navigation: app.navigation.with_tab(tab),
-                    ..app
-                };
-                ControlFlow::Continue(app.send(command.clone()).showing(cue, row))
+                let tab = matches!(change, Change::Patched { .. }).then_some(Tab::Patch);
+                ControlFlow::Continue(app.turned_cue_once(command, cue, tab))
             }
             None => ControlFlow::Break(app),
         });
         match flow {
             ControlFlow::Continue(app) | ControlFlow::Break(app) => app,
         }
+    }
+
+    /// Sends `command` for one change, and selects the cue `landing`, if any,
+    /// in the `tab` that the change calls for, if it calls for one
+    fn turned_cue_once(self, command: &Command, landing: Option<CueId>, tab: Option<Tab>) -> Self {
+        let row = self.selected_row();
+        let tab = tab.unwrap_or_else(|| self.navigation.tab());
+        Self {
+            navigation: self.navigation.with_tab(tab),
+            ..self
+        }
+        .send(command.clone())
+        .showing(landing, row)
     }
 }

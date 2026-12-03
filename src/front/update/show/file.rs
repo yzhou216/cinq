@@ -72,20 +72,26 @@ pub(super) fn read_kept(
                 (!(same && discarded(file))).then_some(text)
             })
         })
-        .map_err(|reason| match set_aside(file) {
-            Ok(aside) => {
-                warn::once(&format!(
-                    "set aside {} as {}",
-                    file.display(),
-                    aside.display()
-                ));
-                format!("{reason}, set aside as {}", named(&aside))
-            }
-            Err(error) => {
-                warn::once(&format!("cannot set aside {}: {error}", file.display()));
-                format!("{reason}, and cannot set it aside: {}", warn::words(&error))
-            }
-        })
+        .map_err(|reason| told_set_aside(file, &reason))
+}
+
+/// Sets `file` aside and returns `reason` with where it went, or with why
+/// it stays, with standard error told as well
+fn told_set_aside(file: &Path, reason: &str) -> String {
+    match set_aside(file) {
+        Ok(aside) => {
+            warn::once(&format!(
+                "set aside {} as {}",
+                file.display(),
+                aside.display()
+            ));
+            format!("{reason}, set aside as {}", named(&aside))
+        }
+        Err(error) => {
+            warn::once(&format!("cannot set aside {}: {error}", file.display()));
+            format!("{reason}, and cannot set it aside: {}", warn::words(&error))
+        }
+    }
 }
 
 /// Removes `file` and returns whether it is gone, with standard error told

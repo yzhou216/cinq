@@ -7,6 +7,7 @@
 
 mod change;
 mod drafts;
+mod leaving;
 mod news;
 mod reader;
 mod settling;
@@ -20,9 +21,7 @@ use std::{
     thread,
 };
 
-use itertools::Itertools;
-
-use super::{Show, file::kept_file};
+use super::Show;
 use crate::back::{Draft, Workspace};
 use change::{Change, Job};
 use drafts::{Slot, Waiting, locked};
@@ -101,27 +100,9 @@ impl Keeper {
         }
         let same_show = self.seen.is_some_and(|(id, _)| id == show.id);
         self.seen = Some((show.id, show.version));
-        let wanted = self
-            .unsaved_directory
-            .as_deref()
-            .filter(|_| show.unsaved())
-            .map(|directory| kept_file(directory, show.file.as_deref()));
-        let gone = self
-            .kept
-            .take()
-            .filter(|(id, kept)| *id == show.id && wanted.as_ref() != Some(kept))
-            .map(|(_, kept)| kept);
-        // A show saved over another file leaves that file's own kept changes
-        // behind, which would come back as unsaved changes to what was saved
-        let saved_over = self
-            .unsaved_directory
-            .as_deref()
-            .zip(show.file.as_deref())
-            .filter(|_| same_show && !show.unsaved())
-            .map(|(directory, file)| kept_file(directory, Some(file)));
-        gone.into_iter()
-            .chain(saved_over)
-            .unique()
+        let wanted = self.wanted_file(show);
+        self.left_behind(show, same_show, wanted.as_ref())
+            .into_iter()
             .for_each(|gone| self.remove(gone));
         if let Some(wanted) = &wanted {
             self.write(
@@ -131,13 +112,7 @@ impl Keeper {
             );
         }
         self.kept = wanted.map(|wanted| (show.id, wanted));
-        news.or_else(|| {
-            (self.unsaved_directory.is_none() && show.unsaved()).then(|| {
-                Keeping::Failed(
-                    "Cannot keep the unsaved changes: there is no state directory".to_owned(),
-                )
-            })
-        })
+        news.or_else(|| self.lacking_directory(show))
     }
 
     /// Returns the way to read the kept files, or none when the platform

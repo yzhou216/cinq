@@ -48,19 +48,7 @@ impl App {
         let flow = (0..count).try_fold(self, |app, done| match next(&app.workspace) {
             Some(Change::Outputs { anchor, .. }) => {
                 let anchor = *anchor;
-                let before = app.workspace.outputs().to_vec();
-                let app = app.send(command.clone());
-                let touched = touched(
-                    app.workspace.outputs(),
-                    &before,
-                    anchor.or(app.navigation.output()),
-                    anchor,
-                );
-                let output = touched.or(app.navigation.output());
-                ControlFlow::Continue(Self {
-                    navigation: app.navigation.with_output(output),
-                    ..app
-                })
+                ControlFlow::Continue(app.turned_output_once(command, anchor))
             }
             Some(_) => {
                 let app = app.jumping(Self::showing_cues);
@@ -70,6 +58,24 @@ impl App {
         });
         match flow {
             ControlFlow::Continue(app) | ControlFlow::Break(app) => app,
+        }
+    }
+
+    /// Sends `command` for one change to the outputs, made with `anchor`
+    /// selected, and selects the output that it touched
+    fn turned_output_once(self, command: &Command, anchor: Option<OutputId>) -> Self {
+        let before = self.workspace.outputs().to_vec();
+        let app = self.send(command.clone());
+        let output = touched(
+            app.workspace.outputs(),
+            &before,
+            anchor.or(app.navigation.output()),
+            anchor,
+        )
+        .or(app.navigation.output());
+        Self {
+            navigation: app.navigation.with_output(output),
+            ..app
         }
     }
 }
