@@ -81,17 +81,34 @@ pub(in crate::front::update) fn landing(
 /// Returns the number of rows that a move by `page` scrolls, `fit` being
 /// the rows that fit in the list, `count` the count typed before the keys,
 /// and `scroll` the rows of a half page that an earlier count set
-pub(in crate::front::update) fn rows(
-    page: Page,
-    count: Option<usize>,
-    scroll: Option<usize>,
-    fit: usize,
-) -> usize {
+fn rows(page: Page, count: Option<usize>, scroll: Option<usize>, fit: usize) -> usize {
     if page.is_half() {
         scroll.unwrap_or(fit / 2).max(1)
     } else {
         fit.saturating_sub(OVERLAP)
             .max(1)
             .saturating_mul(count.unwrap_or(1))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_of_a_page_follow_the_rows_that_fit_and_the_counts() {
+        // Half a page is half the rows that fit, and at least one
+        assert_eq!(rows(Page::HalfDown, None, None, 9), 4);
+        assert_eq!(rows(Page::HalfUp, None, None, 1), 1);
+        assert_eq!(rows(Page::HalfDown, None, None, 0), 1);
+        // Count sets the rows of a half page, which a later press keeps
+        assert_eq!(rows(Page::HalfDown, Some(3), Some(3), 9), 3);
+        assert_eq!(rows(Page::HalfUp, None, Some(3), 9), 3);
+        // Whole page is the rows that fit less two, and a count counts pages
+        assert_eq!(rows(Page::WholeDown, None, Some(3), 9), 7);
+        assert_eq!(rows(Page::WholeUp, Some(2), None, 9), 14);
+        assert_eq!(rows(Page::WholeDown, None, None, 0), 1);
+        assert_eq!(rows(Page::WholeDown, None, None, 2), 1);
+        assert_eq!(rows(Page::WholeDown, Some(usize::MAX), None, 9), usize::MAX);
     }
 }

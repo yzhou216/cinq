@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::back::{PatchEdit, Unlit, parse_address, parse_percent};
+use crate::back::{Full, PatchEdit, Unlit, parse_address, parse_percent};
 
 fn names(workspace: &Workspace) -> Vec<&str> {
     workspace
@@ -107,6 +107,21 @@ fn instrument_is_not_added_after_the_last_address_of_the_last_universe() {
     };
     assert_eq!(names(&added(512)), ["1", "2"]);
     assert_eq!(added(511).patch()[2].address_text(), "32768/512");
+}
+
+#[test]
+fn the_patch_tells_what_leaves_no_room_for_another_instrument() {
+    let moved = |address| {
+        lit(Vec::new()).apply(Command::Patch(PatchEdit::Address(
+            InstrumentId(2),
+            32_768,
+            address,
+        )))
+    };
+    assert_eq!(moved(511).full(), None);
+    assert_eq!(moved(512).full(), Some(Full::Addresses));
+    let last = lit(vec![light(1, &[(u32::MAX, 50.0)])]);
+    assert_eq!(last.full(), Some(Full::Identities));
 }
 
 #[test]

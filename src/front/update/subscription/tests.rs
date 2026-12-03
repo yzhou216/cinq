@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use iced::{Event, event::Status, mouse, window};
 
-use super::{clicked, in_window, side_pressed, wheeled};
+use super::{clicked, events::in_window, side_pressed, wheeled};
 use crate::{
     back::{Audio, CueId, Fault, Lights, Network, Video},
     front::{

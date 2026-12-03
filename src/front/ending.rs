@@ -15,16 +15,17 @@ mod tests;
 
 use std::process;
 
-use super::{config, update};
+use super::{config, update::Settler};
 use crate::held;
 
 /// Makes the signals that end a program, SIGINT, SIGTERM, and SIGHUP on
-/// POSIX systems, end cinq as described above
-pub fn handle() {
+/// POSIX systems, end cinq as described above, once `settler` is told which
+/// keeper to wait for
+pub fn handle(settler: Settler) {
     // Only a handler set before makes this fail, and none is
-    let _ = ctrlc::set_handler(|| {
+    let _ = ctrlc::set_handler(move || {
         config::restore();
-        update::settle_all();
+        settler.settle();
         // Process::exit runs no destructors, and the problems left and the
         // lines of standard error are queued
         held::drain();

@@ -12,7 +12,7 @@ use std::{
     time::Duration,
 };
 
-use super::handle;
+use super::{Settler, handle};
 use crate::{
     held,
     waiting::{LIMIT, within},
@@ -29,7 +29,7 @@ const LINES: usize = 64;
 #[ignore = "body of a child process that a test of ending starts"]
 fn child() {
     if env::var_os(CHILD).is_some() {
-        handle();
+        handle(Settler::default());
         (0..LINES).for_each(|_| held::write(&[b'x'; 4096]));
         println!("queued");
         thread::sleep(LIMIT);

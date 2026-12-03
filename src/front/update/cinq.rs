@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use iced::{Element, Subscription, Task, window};
 
-use super::{Keeper, device, dispatch::passive, focus::held, hints::Above, show};
+use super::{Keeper, Settler, device, dispatch::passive, focus::held, hints::Above, show};
 use crate::{
     back::{Audio, LightReports, Lights, Network, Video},
     front::{App, Cinq, MAIN_SIZE, Message, Problems, Report, config, view, window_settings},
@@ -23,11 +23,13 @@ impl Cinq {
     pub(in crate::front) fn new(
         config: Option<&Path>,
         show: Option<PathBuf>,
+        settler: &Settler,
     ) -> (Self, Task<Message>) {
         let config = config::load(config);
         let audio = Audio::open(config.sound.device.as_deref());
         let (lights, light_reports) = Lights::open();
         let keeper = Keeper::new(show::unsaved_directory());
+        settler.watch(&keeper);
         let reader = keeper.reader();
         let (main, opened) = window::open(window_settings(MAIN_SIZE));
         let cinq = Self {

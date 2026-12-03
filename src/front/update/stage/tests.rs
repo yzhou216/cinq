@@ -178,3 +178,29 @@ fn stage_window_minimized_and_then_closed_is_no_longer_drawn() {
     assert!(closed.minimized.is_empty());
     assert_eq!(closed.drawn_windows(), [main]);
 }
+
+impl Stage {
+    /// Returns the stage with its window open
+    pub(in crate::front) fn in_window(window: window::Id) -> Self {
+        Self {
+            window: Some(window),
+            ..Self::default()
+        }
+    }
+
+    /// Returns the stage that was closed
+    pub(in crate::front) fn closed() -> Self {
+        Self {
+            closed: true,
+            ..Self::default()
+        }
+    }
+
+    /// Returns the stage that holds the keyboard
+    pub(in crate::front) fn holding_keyboard() -> Self {
+        Self {
+            keyboard: true,
+            ..Self::default()
+        }
+    }
+}

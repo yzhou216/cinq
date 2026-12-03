@@ -38,6 +38,6 @@ pub(super) use hints::Hints;
 use link::{edit_config, open_link, open_tutorial};
 pub(super) use rows::{History, Measured, Measures, Rows};
 pub(super) use search::{Search, Searched};
-pub(super) use show::{Keeper, Read, Reader, Saved, Show, settle_all};
+pub(super) use show::{Keeper, Read, Reader, Saved, Settler, Show};
 pub(super) use stage::Stage;
 use threads::{on_own_thread, streamed_from_own_thread};

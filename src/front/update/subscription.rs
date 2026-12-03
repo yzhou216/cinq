@@ -22,8 +22,6 @@ use crate::{
     back::{Heard, TICK, Watch, osc_listen, watch},
     front::{App, Message, Report, config},
 };
-#[cfg(test)]
-use events::in_window;
 use events::{clicked, drawn, focused, in_main, side_pressed, wheeled};
 
 /// Interval at which the files of the show are looked at, for a change

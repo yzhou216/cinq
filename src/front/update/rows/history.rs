@@ -131,16 +131,6 @@ impl App {
         }
     }
 
-    #[cfg(test)]
-    pub(in crate::front::update) fn can_go_back(&self) -> bool {
-        self.back_to().is_some()
-    }
-
-    #[cfg(test)]
-    pub(in crate::front::update) fn can_go_forward(&self) -> bool {
-        self.forward_to().is_some()
-    }
-
     /// Returns the place that going back goes to, which the status bar names
     pub(in crate::front) fn back_to(&self) -> Option<Spot> {
         let here = self.spot();

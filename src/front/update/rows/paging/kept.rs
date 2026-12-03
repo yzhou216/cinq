@@ -22,6 +22,8 @@
 
 mod landing;
 mod staleness;
+#[cfg(test)]
+mod testing;
 
 use iced::{
     Task,
@@ -60,13 +62,6 @@ pub struct Measures {
     serial: u64,
     /// Whether the mouse may have scrolled the rows since the measure kept
     moved: bool,
-}
-
-impl Measures {
-    #[cfg(test)]
-    pub(in crate::front::update) fn serial(&self) -> u64 {
-        self.serial
-    }
 }
 
 /// Shape of the rows that were measured, for the rows and the number of them

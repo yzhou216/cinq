@@ -15,8 +15,8 @@
 use std::collections::BTreeMap;
 
 use crate::back::{
-    Active, Change, CueId, Instrument, InstrumentId, PatchEdit, Workspace,
-    patch::{DARK, SLOTS, next_identity},
+    Active, Change, CueId, Full, Instrument, InstrumentId, PatchEdit, Workspace,
+    patch::{DARK, SLOTS},
 };
 
 /// DMX channels of a universe
@@ -113,11 +113,9 @@ impl Workspace {
             .chain(self.dimmers.keys().copied())
     }
 
-    /// Returns whether an identity is left for another instrument, which
-    /// tells an instrument refused for want of one from one refused for want
-    /// of an address
-    pub fn has_identity_left(&self) -> bool {
-        next_identity(self.taken_instruments()).is_some()
+    /// Returns what leaves no room for another instrument, if anything
+    pub fn full(&self) -> Option<Full> {
+        PatchEdit::added(&self.patch, self.taken_instruments()).err()
     }
 
     pub(in crate::back::workspace) fn with_patch(self, patch: Vec<Instrument>) -> Self {

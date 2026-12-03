@@ -6,6 +6,8 @@
 //! handling of it: deciding what a message of any kind does to a command
 //! typed halfway, and handing commands to the back end
 
+mod halfway;
+
 use std::time::Instant;
 
 use iced::Task;
@@ -15,29 +17,9 @@ use crate::{
     back::Command,
     front::{App, Message, Notices, Report, app::Held},
 };
-
-/// Returns whether `message` reports something that happened without the
-/// operator, which changes nothing that the operator was in the middle of,
-/// and moves no keyboard but for a window taking it, which drops the keys
-/// typed halfway
-pub(super) fn passive(message: &Message) -> bool {
-    match message {
-        // Keys typed halfway went by the bindings before, so a new
-        // configuration drops them, as an operator's message does
-        Message::Report(Report::Reconfigured(_)) => false,
-        Message::Report(_) | Message::ChooserClosed => true,
-        _ => false,
-    }
-}
+pub(super) use halfway::passive;
 
 impl App {
-    /// Returns whether `message` is a command that changes nothing, as one
-    /// for a cue number that no cue has does, which interrupts nothing that
-    /// the operator was doing, as a passive message does
-    fn aimless(&self, message: &Message) -> bool {
-        matches!(message, Message::Remote(_, remote) if self.ignored(remote).is_some())
-    }
-
     pub(super) fn with_task(
         self,
         task: impl FnOnce(&Self) -> Task<Message>,
@@ -89,74 +71,74 @@ impl App {
     /// level typed and no key after a click opens a device.  A link that failed to
     /// open is forgotten once its help page closes.
     pub(super) fn next(self, message: Message) -> (Self, Task<Message>) {
-        let passive = passive(&message) || self.aimless(&message);
-        let typing = passive || matches!(message, Message::Typed { .. });
-        let clicked = matches!(message, Message::Clicked | Message::Wheeled);
-        // Typing into a field keeps its text, which the operator leaves with
-        // anything else, Enter included, but for a command from the network
-        // that moves neither the selection nor the keyboard
-        let in_field = matches!(message, Message::SettingTyped(..) | Message::ClickedIn(..))
-            || matches!(&message, Message::Remote(_, remote) if remote.leaves_field_alone());
-        // Click in the field being typed in, as to mend a typo, leaves nothing
-        let inside = clicked && self.typing.pressed_in_typed();
-        let kept = passive || clicked || in_field;
-        // Field that the keyboard enters or leaves ends the run of edits to its
-        // text, after the text that waited has applied, so that each visit makes
-        // a change of its own to undo, as each stay in insert mode does in Vim
-        let ends = matches!(message, Message::Focus(_) | Message::Clicked)
-            || (matches!(
-                message,
-                Message::Report(Report::Held(Held { any: false, .. }))
-            ) && self.typing.keyboard().held.any);
+        let halfway = self.halfway(&message);
         // Field that the keyboard leaves takes its rejected text with it, so
         // that the status bar tells the reason, which the field no longer does
-        let leaves = !kept || (clicked && !inside && self.typing.typed().is_some());
-        let unapplied = leaves.then(|| self.unapplied()).flatten();
-        let settled = if passive || in_field || inside {
-            self
-        } else {
+        let unapplied = halfway.applies_text().then(|| self.unapplied()).flatten();
+        let ended = self.ends_run(&message);
+        let settled = if halfway.applies_text() {
             self.settled()
+        } else {
+            self
         };
-        let app = if ends {
+        let app = if ended {
             settled.send(Command::EndRun)
         } else {
             settled
         };
         // A key sequence waits through nothing that moves the keyboard to
         // another window, as one that another program took and gave back
-        let waiting = typing && !matches!(message, Message::Report(Report::WindowFocused(_)));
+        let waiting =
+            halfway.typing() && !matches!(message, Message::Report(Report::WindowFocused(_)));
         let app = Self {
             typing: app
                 .typing
-                .lingering(waiting, kept)
+                .lingering(waiting, !halfway.applies_text())
                 .with_pressed_in(match message {
                     Message::ClickedIn(setting) => Some(setting),
                     _ => None,
                 }),
-            notices: app.notices.while_typing(typing),
+            notices: app.notices.while_typing(halfway.typing()),
             ..app
         };
         let shown = app.shown_list();
         let place = app.place();
         let (app, task) = app.handled(message);
         let task = Task::batch([task, app.leaving(place)]);
-        let (app, task) = if app.shown_list() == shown {
-            (app, task)
-        } else {
-            // Cues and outputs have registers of their own, so a copy notice no longer fits
-            let clipped = app
-                .notices
-                .clipped
-                .clone()
-                .filter(|_| app.navigation.outputs_shown() == shown.1);
-            let notices = app.notices.with_clipped(clipped);
-            (Self { notices, ..app }, task.chain(reveal_current_list()))
-        };
+        let (app, task) = app.revealing_list(shown, task);
         let app = Self {
             problems: app.problems.with_link_while(app.typing.help()),
             notices: app.notices.preferring_unapplied(unapplied),
             ..app
         };
         (app, task)
+    }
+
+    /// Returns whether `message` ends the run of edits to the text of a
+    /// field.  Field that the keyboard enters or leaves does, after the text
+    /// that waited has applied, so that each visit makes a change of its own
+    /// to undo, as each stay in insert mode does in Vim.
+    fn ends_run(&self, message: &Message) -> bool {
+        matches!(message, Message::Focus(_) | Message::Clicked)
+            || (matches!(
+                message,
+                Message::Report(Report::Held(Held { any: false, .. }))
+            ) && self.typing.keyboard().held.any)
+    }
+
+    /// Returns the state and `task`, followed by showing the list that the
+    /// message switched to, if it did
+    fn revealing_list(self, shown: (usize, bool), task: Task<Message>) -> (Self, Task<Message>) {
+        if self.shown_list() == shown {
+            return (self, task);
+        }
+        // Cues and outputs have registers of their own, so a copy notice no longer fits
+        let clipped = self
+            .notices
+            .clipped
+            .clone()
+            .filter(|_| self.navigation.outputs_shown() == shown.1);
+        let notices = self.notices.with_clipped(clipped);
+        (Self { notices, ..self }, task.chain(reveal_current_list()))
     }
 }

@@ -182,3 +182,13 @@ fn with_sound(app: App) -> App {
 fn playing() -> App {
     after(with_sound(show(Some(CueId(1)))), [Message::Go])
 }
+
+impl App {
+    pub(in crate::front::update) fn can_go_back(&self) -> bool {
+        self.back_to().is_some()
+    }
+
+    pub(in crate::front::update) fn can_go_forward(&self) -> bool {
+        self.forward_to().is_some()
+    }
+}

@@ -69,14 +69,6 @@ impl Stage {
         Self { due, ..self }
     }
 
-    #[cfg(test)]
-    pub(super) fn in_window(window: window::Id) -> Self {
-        Self {
-            window: Some(window),
-            ..Self::default()
-        }
-    }
-
     pub(super) fn is_window(&self, window: window::Id) -> bool {
         self.window == Some(window)
     }
@@ -138,23 +130,6 @@ impl Stage {
         window::Settings {
             fullscreen: self.cued,
             ..window_settings(STAGE_SIZE)
-        }
-    }
-}
-
-#[cfg(test)]
-impl Stage {
-    pub fn closed() -> Self {
-        Self {
-            closed: true,
-            ..Self::default()
-        }
-    }
-
-    pub fn holding_keyboard() -> Self {
-        Self {
-            keyboard: true,
-            ..Self::default()
         }
     }
 }

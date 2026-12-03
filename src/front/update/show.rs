@@ -34,7 +34,7 @@ use crate::{
     back::Revision,
     front::{App, Message, files::read},
 };
-pub use keeper::{Keeper, Keeping, Reader, settle_all};
+pub use keeper::{Keeper, Keeping, Reader, Settler};
 use names::{EXTENSION, chooser, named, with_extension};
 
 #[derive(Default)]
@@ -57,24 +57,6 @@ pub struct Show {
 }
 
 impl Show {
-    #[cfg(test)]
-    pub(in crate::front) fn in_file(file: impl Into<PathBuf>) -> Self {
-        Self {
-            file: Some(file.into()),
-            ..Self::default()
-        }
-    }
-
-    /// Returns the show as it stands once its cues are those of `workspace`,
-    /// which leaves it with unsaved changes when they differ from the file
-    #[cfg(test)]
-    pub(in crate::front) fn revised_by(self, workspace: &crate::back::Workspace) -> Self {
-        Self {
-            revision: workspace.revision(),
-            ..self
-        }
-    }
-
     pub fn has_file(&self) -> bool {
         self.file.is_some()
     }

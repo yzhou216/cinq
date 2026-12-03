@@ -109,3 +109,22 @@ fn run(task: Task<Message>) -> Vec<Message> {
             .collect(),
     )
 }
+
+impl Show {
+    /// Returns the show saved in `file`, with no changes
+    pub(in crate::front) fn in_file(file: impl Into<PathBuf>) -> Self {
+        Self {
+            file: Some(file.into()),
+            ..Self::default()
+        }
+    }
+
+    /// Returns the show as it stands once its cues are those of `workspace`,
+    /// which leaves it with unsaved changes when they differ from the file
+    pub(in crate::front) fn revised_by(self, workspace: &crate::back::Workspace) -> Self {
+        Self {
+            revision: workspace.revision(),
+            ..self
+        }
+    }
+}

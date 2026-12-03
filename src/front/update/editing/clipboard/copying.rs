@@ -18,13 +18,13 @@ impl App {
     /// that it holds, as a closed fold is yanked whole.  Copying changes no
     /// show, so that show mode leaves it, as Vim yanks in a read-only buffer.
     pub(in crate::front::update) fn with_copied(self, count: usize) -> Self {
-        self.clipped(count, "Copied", false)
+        self.clipped(count, false)
     }
 
     /// Fills the clipboard as [`App::with_copied`] does, and tells what went
-    /// there, by the `verb` that the status bar starts with, and whether a
-    /// `cut` takes the cues out of the show
-    fn clipped(self, count: usize, verb: &str, cut: bool) -> Self {
+    /// there, which the status bar starts with the verb of a copy or, where
+    /// `cut` says so, of a cut
+    fn clipped(self, count: usize, cut: bool) -> Self {
         let Some(first) = self.selected_row() else {
             return self;
         };
@@ -42,7 +42,7 @@ impl App {
             .map(|row| self.workspace.copied(&list.cues[row]))
             .collect();
         let clipped = Clipped {
-            told: format::clipped(verb, &cues),
+            told: format::clipped(if cut { "Cut" } else { "Copied" }, &cues),
             cut,
             silent: false,
         };
@@ -71,9 +71,7 @@ impl App {
         if !self.editable() {
             return self;
         }
-        let app = self
-            .clipped(count, "Cut", true)
-            .taking_away(count, Command::Cut);
+        let app = self.clipped(count, true).taking_away(count, Command::Cut);
         Self {
             notices: Notices {
                 clipped: app.notices.clipped.map(|clipped| Clipped {

@@ -14,7 +14,7 @@ use crate::front::{
     App,
     layout::Tops,
     message::Page,
-    update::rows::paging::{landing, rows, viewport::Shape},
+    update::rows::paging::{landing, viewport::Shape},
 };
 
 pub(super) fn letter(key: &str) -> Key {
@@ -27,23 +27,6 @@ pub(super) fn letter(key: &str) -> Key {
 pub(super) fn typed(app: App, key: &str, count: &[&str]) -> (App, usize) {
     let (app, task) = typing_task(app, &format!("{} Control+{key}", count.join(" ")));
     (app, task.units())
-}
-
-#[test]
-fn rows_of_a_page_follow_the_rows_that_fit_and_the_counts() {
-    // Half a page is half the rows that fit, and at least one
-    assert_eq!(rows(Page::HalfDown, None, None, 9), 4);
-    assert_eq!(rows(Page::HalfUp, None, None, 1), 1);
-    assert_eq!(rows(Page::HalfDown, None, None, 0), 1);
-    // Count sets the rows of a half page, which a later press keeps
-    assert_eq!(rows(Page::HalfDown, Some(3), Some(3), 9), 3);
-    assert_eq!(rows(Page::HalfUp, None, Some(3), 9), 3);
-    // Whole page is the rows that fit less two, and a count counts pages
-    assert_eq!(rows(Page::WholeDown, None, Some(3), 9), 7);
-    assert_eq!(rows(Page::WholeUp, Some(2), None, 9), 14);
-    assert_eq!(rows(Page::WholeDown, None, None, 0), 1);
-    assert_eq!(rows(Page::WholeDown, None, None, 2), 1);
-    assert_eq!(rows(Page::WholeDown, Some(usize::MAX), None, 9), usize::MAX);
 }
 
 #[test]

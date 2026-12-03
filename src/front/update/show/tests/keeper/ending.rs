@@ -29,8 +29,10 @@ const CHILD: &str = "CINQ_KEEPER_ENDING_CHILD";
 #[ignore = "body of a child process that a test of ending starts"]
 fn child() {
     if let Some(directory) = env::var_os(CHILD) {
-        handle();
+        let settler = Settler::default();
+        handle(settler.clone());
         let mut keeper = Keeper::new(Some(PathBuf::from(directory)));
+        settler.watch(&keeper);
         let (started, running) = mpsc::channel();
         keeper.after(move || {
             let _ = started.send(());

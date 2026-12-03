@@ -39,7 +39,7 @@ use iced::{Size, window};
 use crate::back::{Audio, LightReports, Lights, Network, Video};
 use app::{App, Notices, Problems};
 use message::{Caret, Focus, Message, Report, Setting, Spot, Tab};
-use update::{History, Keeper, Search};
+use update::{History, Keeper, Search, Settler};
 
 /// Opens the main window with the show in `show`, or a new show without
 /// one, and runs the interface until the main window closes.  The key
@@ -53,9 +53,10 @@ pub fn run(config_dir: Option<PathBuf>, show: Option<PathBuf>) -> iced::Result {
     }
     let config = config::file(config_dir.as_deref());
     config::guard();
-    ending::handle();
+    let settler = Settler::default();
+    ending::handle(settler.clone());
     let ran = iced::daemon(
-        move || Cinq::new(config.as_deref(), show.clone()),
+        move || Cinq::new(config.as_deref(), show.clone(), &settler),
         Cinq::update,
         Cinq::view,
     )

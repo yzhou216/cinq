@@ -17,6 +17,8 @@
 //! goes, since the labels would no longer lie on their places.
 
 mod labels;
+#[cfg(test)]
+mod testing;
 mod typing;
 
 use iced::{Point, Task};
@@ -45,15 +47,6 @@ pub struct Above {
 }
 
 impl Hints {
-    /// Returns hint mode with `typed` already typed, over no places
-    #[cfg(test)]
-    pub fn after(typed: &str) -> Self {
-        Self {
-            typed: typed.to_owned(),
-            ..Self::default()
-        }
-    }
-
     /// Returns the letters typed so far, which the status bar shows
     pub fn typed(&self) -> &str {
         &self.typed

@@ -22,8 +22,6 @@ pub(in crate::front::update) mod viewport;
 use iced::{Task, advanced::widget::operate, widget::operation};
 
 use crate::front::{App, MAIN_SIZE, Message, Report, layout, message::Page};
-#[cfg(test)]
-pub(in crate::front::update) use geometry::rows;
 pub(in crate::front::update) use geometry::{Landing, help_offset, landing};
 use kept::Measured;
 use viewport::{Shape, Viewport};

@@ -48,7 +48,7 @@ pub use osc::{Destination, Heard, Outgoing, Remote, listen as osc_listen, packet
 pub use output::{
     Channels, DEVICE_CHANNELS, Device, Output, OutputEdit, OutputId, Sends, output_moved_between,
 };
-pub use patch::{Instrument, InstrumentId, PatchEdit, parse_address};
+pub use patch::{Full, Instrument, InstrumentId, PatchEdit, parse_address};
 pub use video::{PICTURE_FILES, Picture, VIDEO_FILES, Video};
 pub use workspace::{
     Active, Change, Command, Draft, Phase, Place, Revision, Turn, Unlit, Workspace, dmx,
