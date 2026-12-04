@@ -97,9 +97,13 @@ impl<'a> Groups<'a> {
     }
 
     /// Returns whether GO fires a cue to play, which it does not for a cue
-    /// with a problem
+    /// with a problem.  A target of the list is found by its row, and only
+    /// one that the list lacks goes to `find`, since a search of every list
+    /// for each cue that a group holds would cost a view of a large show a
+    /// pass over it for each of them.
     fn plays<'t>(&self, cue: &Cue, find: &dyn Fn(CueId) -> Option<&'t Cue>) -> bool {
-        self.problem(cue, find).is_none()
+        self.problem(cue, |id| self.cue(id).or_else(|| find(id)))
+            .is_none()
     }
 
     /// Returns whether the action of a cue has no end, as that of a group

@@ -158,6 +158,11 @@ impl<'a> Groups<'a> {
             .copied()
     }
 
+    /// Returns the cue of an identity in the list, found by its row
+    pub fn cue(&self, id: CueId) -> Option<&'a Cue> {
+        self.list.cues.get(self.position(id)?)
+    }
+
     /// Returns the cues of `ids` together with the cues that each of them
     /// holds, as [`CueList::with_members`] tells
     pub fn with_members(&self, ids: &[CueId]) -> Vec<CueId> {

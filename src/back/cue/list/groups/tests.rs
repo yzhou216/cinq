@@ -139,3 +139,43 @@ fn a_cue_that_the_list_lacks_has_no_group_no_members_and_no_row() {
     assert_eq!(groups.position(none), None);
     assert!(!groups.holds(none, none));
 }
+
+/// Returns a start cue in the group 1 that aims at `target`, and waits as
+/// many seconds as its identity says
+fn starting(id: u32, target: u32) -> Cue {
+    Cue {
+        target: Some(CueId(target)),
+        pre_wait: (id as f32).into(),
+        ..Cue::new(CueId(id), id.to_string(), Kind::Start, "Start")
+            .depth(1)
+            .build()
+    }
+}
+
+#[test]
+fn a_group_finds_the_targets_of_its_cues_in_its_own_list_without_a_search_of_every_list() {
+    let memo = |id: u32| Cue::new(CueId(id), id.to_string(), Kind::Memo, "Memo").build();
+    let group = Cue::new(CueId(1), "1", Kind::Group, "Group").build();
+    let list = CueList::new(
+        "Main",
+        std::iter::once(group)
+            .chain((2..=40).map(|id| starting(id, 50 + id % 3)))
+            // A target of another list plays, and one that is gone does not
+            .chain([starting(41, 900), starting(142, 901)])
+            .chain((50..53).map(memo))
+            .collect(),
+    );
+    let elsewhere = CueList::new("Other", vec![memo(900)]);
+    let asked = std::cell::RefCell::new(Vec::new());
+    let find = |id: CueId| {
+        asked.borrow_mut().push(id);
+        list.cues
+            .iter()
+            .chain(&elsewhere.cues)
+            .find(|cue| cue.id == id)
+    };
+    let action = list.groups().action_of(&list.cues[0], &find);
+    assert_eq!(action, 41.0);
+    // Only the targets that the list lacks go to the search of every list
+    assert_eq!(*asked.borrow(), [CueId(900), CueId(901)]);
+}

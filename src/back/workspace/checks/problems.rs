@@ -11,13 +11,11 @@ use crate::back::{Cue, CueId, Groups, IdMap, Media, Problem, Workspace};
 
 impl Workspace {
     pub fn problem<'a>(&self, cue: &'a Cue) -> Option<Problem<'a>> {
-        cue.problem_with(
-            |id| self.cue(id),
-            |target| {
-                self.list_holding(cue.id)
-                    .is_some_and(|list| list.groups().holds(target.id, cue.id))
-            },
-        )
+        match self.list_holding(cue.id) {
+            Some(list) => list.groups().problem(cue, |id| self.cue(id)),
+            // A cue that no list holds lies in no group
+            None => cue.problem_with(|id| self.cue(id), |_| false),
+        }
     }
 
     /// Returns why `cue` cannot play, as `problem` tells, where `groups` are
@@ -25,12 +23,7 @@ impl Workspace {
     /// and the group that holds `cue`, without a scan of every cue, which a
     /// view of a long list needs for each of its cues.
     pub fn problem_in<'a>(&self, groups: &Groups, cue: &'a Cue) -> Option<Problem<'a>> {
-        groups.problem(cue, |id| {
-            groups
-                .position(id)
-                .and_then(|row| groups.list().cues.get(row))
-                .or_else(|| self.cue(id))
-        })
+        groups.problem(cue, |id| groups.cue(id).or_else(|| self.cue(id)))
     }
 
     /// Returns the cues that cannot play, each with why, as `problem` tells,
@@ -54,12 +47,10 @@ impl Workspace {
                 list.cues
                     .iter()
                     .filter_map(|cue| {
-                        cue.problem_with(
-                            |id| by_id.get(&id).copied(),
-                            |target| groups.holds(target.id, cue.id),
-                        )
-                        .filter(|problem| *problem != Problem::NotLoaded)
-                        .map(|problem| (cue, problem))
+                        groups
+                            .problem(cue, |id| by_id.get(&id).copied())
+                            .filter(|problem| *problem != Problem::NotLoaded)
+                            .map(|problem| (cue, problem))
                     })
                     .collect::<Vec<_>>()
             })
