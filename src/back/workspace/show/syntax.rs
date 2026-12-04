@@ -44,16 +44,19 @@ fn without_known_fields(message: &str) -> &str {
 /// Returns which output the error at byte `start` of `text` lies in, as
 /// `output 2`, where it lies at the head of an `[[output]]` table, as a
 /// field that the table lacks does, so that a show with twenty outputs
-/// names the one
+/// names the one.  The spans that the parser gives each table of the array
+/// tell the head from the lines of the text, whatever a comment after it
+/// says.
 fn table_place(text: &str, start: usize) -> Option<String> {
-    const HEAD: &str = "[[output]]";
-    text.get(start..)?.starts_with(HEAD).then(|| {
-        let before = text.get(..start).unwrap_or_default();
-        // Head may carry a comment after it
-        let earlier = before
-            .lines()
-            .filter(|line| line.trim_start().starts_with(HEAD))
-            .count();
-        format!("output {}", earlier + 1)
-    })
+    let document = toml::de::DeTable::parse(text).ok()?;
+    let (_, outputs) = document
+        .get_ref()
+        .iter()
+        .find(|(key, _)| key.get_ref().as_ref() == "output")?;
+    outputs
+        .get_ref()
+        .as_array()?
+        .iter()
+        .position(|table| table.span().start == start)
+        .map(|index| format!("output {}", index + 1))
 }

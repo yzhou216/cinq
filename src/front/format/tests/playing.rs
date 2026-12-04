@@ -30,7 +30,7 @@ fn a_run_moved_below_silence_is_told_at_silence() {
     let active = ducked.active_of(CueId(1)).expect("the cue plays");
     assert_eq!(active.level, -90.0);
     let cue = ducked.cue(CueId(1)).expect("the cue is there");
-    assert_eq!(activity(active, cue), "0:08.0 left, -inf dB");
+    assert_eq!(activity(active, cue), ["0:08.0 left", "-inf dB"]);
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn a_devamped_run_is_told_by_the_time_it_has_left_instead_of_looping() {
         .fold(fresh(vec![rain, devamp]), Workspace::apply);
     let told = |workspace: &Workspace| {
         let cue = workspace.cue(CueId(1)).expect("the cue is there");
-        activity(workspace.active_of(CueId(1)).expect("the cue plays"), cue)
+        activity(workspace.active_of(CueId(1)).expect("the cue plays"), cue).join(", ")
     };
     assert_eq!(told(&workspace), "looping, +0.0 dB");
     let devamped = [GO, Command::Tick(1.0)]

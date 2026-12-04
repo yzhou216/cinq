@@ -171,19 +171,23 @@ pub(super) fn phase(active: &Active) -> String {
     }
 }
 
-/// Describes an active cue in full for the list of running cues, with the
-/// time left, a pause, and the level first, in the order that the list drops
-/// them from the end when they do not fit, so that a fade loses its word
-/// before the level that shows it
-pub(super) fn activity(active: &Active, cue: &Cue) -> String {
-    let paused = if active.paused { ", paused" } else { "" };
-    let fading = active.fade.map_or("", |_| ", fading");
-    let level = if cue.sounds() {
-        format!(", {} dB", decibels(active.level.max(SILENCE)))
-    } else {
-        String::new()
-    };
-    format!("{}{paused}{level}{fading}", phase(active))
+/// Describes an active cue in full for the list of running cues as parts,
+/// with the time left, a pause, and the level first, in the order that the
+/// list drops them from the end when they do not fit, so that a fade loses
+/// its word before the level that shows it
+pub(super) fn activity(active: &Active, cue: &Cue) -> Vec<String> {
+    let level = cue
+        .sounds()
+        .then(|| format!("{} dB", decibels(active.level.max(SILENCE))));
+    [
+        Some(phase(active)),
+        active.paused.then(|| "paused".to_owned()),
+        level,
+        active.fade.map(|_| "fading".to_owned()),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 pub(super) fn number(cue: &Cue) -> String {

@@ -45,20 +45,30 @@ pub fn command_page(platform: Platform, date: &str) -> String {
     let man = Man::new(command.about(summary))
         .date(date)
         .manual("General Commands Manual");
-    let render = |sections: &[Section], page: &mut Vec<u8>| {
-        sections.iter().try_for_each(|section| section(&man, page))
-    };
-    let mut page = Vec::new();
-    render(&BEFORE_SYNOPSIS, &mut page)
-        .and_then(|()| synopsis.to_writer(&mut page))
-        .and_then(|()| render(&AFTER_SYNOPSIS, &mut page))
-        .and_then(|()| epilogue(platform, &notice).to_writer(&mut page))
-        .expect("writing to memory does not fail");
-    // Each section comes with the same preamble, which defines the
-    // apostrophe, and the page keeps it only once
-    let preamble = Roff::new().render();
-    let body = String::from_utf8(page).expect("the page is UTF-8");
-    format!("{preamble}{}", body.replace(&preamble, ""))
+    let sections = BEFORE_SYNOPSIS
+        .iter()
+        .map(|section| body(|page| section(&man, page)))
+        .chain([body(|page| synopsis.to_writer(page))])
+        .chain(
+            AFTER_SYNOPSIS
+                .iter()
+                .map(|section| body(|page| section(&man, page))),
+        )
+        .chain([body(|page| epilogue(platform, &notice).to_writer(page))]);
+    format!("{}{}", Roff::new().render(), sections.collect::<String>())
+}
+
+/// Returns what `write` renders without the preamble that defines the
+/// apostrophe, which every roff value and section starts with and the page
+/// needs once
+fn body(write: impl FnOnce(&mut dyn Write) -> io::Result<()>) -> String {
+    let mut section = Vec::new();
+    write(&mut section).expect("writing to memory does not fail");
+    String::from_utf8(section)
+        .expect("the page is UTF-8")
+        .strip_prefix(&Roff::new().render())
+        .expect("every rendering starts with the preamble")
+        .to_owned()
 }
 
 /// Returns the SYNOPSIS section of cinq(1), which, unlike the one that

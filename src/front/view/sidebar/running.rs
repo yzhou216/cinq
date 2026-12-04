@@ -16,6 +16,9 @@ use crate::{
     front::Message,
 };
 
+/// Sets off the parts of how a cue runs
+const SEPARATOR: &str = ", ";
+
 /// Thin enough that several running cues fit in the sidebar at once
 const BAR: f32 = 10.0;
 
@@ -51,15 +54,16 @@ pub(super) fn entry(
     )
 }
 
-/// Returns `how` without the trailing parts, each set off by a comma, that do
-/// not fit whole in `columns`, so that a cut never leaves half a level.  The
-/// first part, the time left, is cut at its end when it alone is too wide.
-fn fit(how: &str, columns: usize) -> String {
-    let kept = std::iter::successors(Some(how), |told| {
-        told.rsplit_once(", ").map(|(head, _)| head)
-    })
-    .find(|told| told.width() <= columns);
-    kept.map_or_else(|| shortened(how, columns), str::to_owned)
+/// Returns the longest run of leading `parts` that fits whole in `columns`,
+/// told with commas, so that a cut never leaves half a level.  The first
+/// part, the time left, is cut at its end when it alone is too wide.
+fn fit(parts: &[String], columns: usize) -> String {
+    let told = |count: usize| parts[..count].join(SEPARATOR);
+    (1..=parts.len())
+        .rev()
+        .map(told)
+        .find(|told| told.width() <= columns)
+        .unwrap_or_else(|| shortened(&told(parts.len()), columns))
 }
 
 pub(super) fn active_cue<'a>(
@@ -94,15 +98,20 @@ pub(super) fn active_cue<'a>(
 /// cue table names a target, so that two running fades tell apart.  The
 /// words are left out when they would not fit whole in `columns`, as a cut
 /// name would name no cue.
-fn with_target(how: String, cue: &Cue, target: Option<&Cue>, columns: usize) -> String {
+fn with_target(how: Vec<String>, cue: &Cue, target: Option<&Cue>, columns: usize) -> Vec<String> {
     let verb = match cue.kind {
         Kind::Fade => "fades",
         Kind::Devamp => "devamps",
         _ => return how,
     };
     target
-        .map(|target| format!("{how}, {verb} {}", format::number(target)))
-        .filter(|told| told.width() <= columns)
+        .map(|target| {
+            how.iter()
+                .cloned()
+                .chain([format!("{verb} {}", format::number(target))])
+                .collect::<Vec<_>>()
+        })
+        .filter(|parts| parts.join(SEPARATOR).width() <= columns)
         .unwrap_or(how)
 }
 

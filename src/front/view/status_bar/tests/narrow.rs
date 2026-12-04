@@ -47,3 +47,19 @@ fn the_hints_beside_a_name_never_run_past_any_room() {
         assert!(hints.width() <= room, "{hints:?} in {room} columns");
     });
 }
+
+#[test]
+fn a_notice_that_names_no_cue_is_never_cut_before_a_cue_in_a_name() {
+    let notice = Notice::plain("Deleted the output Hall cue Box").answered(["u: undo".to_owned()]);
+    (0..=60).for_each(|room| {
+        let bar = shown(
+            before([GO]),
+            Some(notice.clone()),
+            false,
+            room,
+            &YIELDING,
+            &[],
+        );
+        assert!(!bar.contains("… cue Box"), "{bar:?} in {room} columns");
+    });
+}
