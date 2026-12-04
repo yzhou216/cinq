@@ -7,6 +7,7 @@
 use std::{sync::atomic::Ordering, time::Duration};
 
 use super::{Mixer, stalled};
+use crate::lock::lock;
 
 impl Mixer {
     pub(in crate::back::audio::sound) fn sample_rate(&self) -> u32 {
@@ -38,11 +39,8 @@ impl Mixer {
         let called = (nanos > 0).then(|| Duration::from_nanos(nanos));
         let stalled = stalled(tells.started.elapsed(), called);
         (tells.lost.load(Ordering::Relaxed) || stalled).then(|| {
-            tells
-                .error
-                .lock()
-                .ok()
-                .and_then(|error| error.clone())
+            lock(&tells.error)
+                .clone()
                 .unwrap_or_else(|| "the device stopped asking for sound".to_owned())
         })
     }

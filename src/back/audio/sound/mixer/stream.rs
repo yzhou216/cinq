@@ -17,6 +17,7 @@ use kira::backend::cpal::cpal::{
 };
 
 use super::mix::Mix;
+use crate::lock::lock;
 
 /// What the thread of a stream tells the mixer
 #[derive(Clone)]
@@ -68,9 +69,7 @@ where
                 called.store(since, Ordering::Relaxed);
             },
             move |reported: cpal::Error| {
-                if let Ok(mut latest) = error.lock() {
-                    *latest = Some(reported.to_string());
-                }
+                *lock(&error) = Some(reported.to_string());
                 if ends(reported.kind()) {
                     lost.store(true, Ordering::Relaxed);
                 }

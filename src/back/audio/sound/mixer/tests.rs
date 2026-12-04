@@ -6,6 +6,7 @@ mod blocks;
 mod devices;
 mod fading;
 mod full;
+mod poisoned;
 mod routing;
 mod samples;
 

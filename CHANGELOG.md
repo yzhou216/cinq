@@ -473,6 +473,10 @@ Major changes and improvements in each release of cinq, newest first.
   the spaces around them, such as `House` and `"House "`, no longer opens, and
   the warning names the cue and the output.  Before, the file opened and the
   two sends folded into one, so that one level was dropped without a word.
+- An audio device that stops playing now gives the reason that the device
+  told, whatever else went wrong in cinq at the time.  Before, a panic of
+  another thread at the wrong moment made the problem read that the device
+  stopped asking for sound.
 
 ## v0.1.8
 
