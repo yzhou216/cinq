@@ -36,6 +36,43 @@ fn child() {
     }
 }
 
+/// Body of the child process that the second test below starts: another
+/// handler is in place by the time cinq asks for its own
+#[test]
+#[ignore = "body of a child process that a test of ending starts"]
+fn child_with_a_handler_already_set() {
+    if env::var_os(CHILD).is_some() {
+        ctrlc::set_handler(|| ()).expect("the first handler of the process");
+        handle(Settler::default());
+        held::drain();
+    }
+}
+
+/// Starts the test binary on the ignored test `name`, which is the body of a
+/// child process, with its standard output and error piped
+fn child_of(name: &str) -> Child {
+    Command::new(env::current_exe().expect("the test binary has a path"))
+        .args(["--exact", name, "--ignored", "--nocapture"])
+        .env(CHILD, "1")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the test binary runs")
+}
+
+#[test]
+fn a_handler_that_cannot_be_set_is_told_on_standard_error() {
+    let output = child_of("front::ending::tests::child_with_a_handler_already_set")
+        .wait_with_output()
+        .expect("the child ends");
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        error.contains("cinq: cannot catch signals"),
+        "standard error holds {error:?}"
+    );
+}
+
 /// Waits for the line that says the child has queued its bytes
 fn queued(child: &mut Child) {
     let output = child.stdout.take().expect("standard output is piped");
@@ -48,19 +85,7 @@ fn queued(child: &mut Child) {
 
 #[test]
 fn a_signal_waits_for_the_standard_error_that_is_queued_and_ends_with_130() {
-    let mut child = Command::new(env::current_exe().expect("the test binary has a path"))
-        .args([
-            "--exact",
-            "front::ending::tests::child",
-            "--ignored",
-            "--nocapture",
-        ])
-        .env(CHILD, "1")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the test binary runs");
+    let mut child = child_of("front::ending::tests::child");
     queued(&mut child);
     let signalled = Command::new("kill")
         .args(["-TERM", &child.id().to_string()])

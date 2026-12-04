@@ -16,14 +16,13 @@ mod tests;
 use std::process;
 
 use super::{config, update::Settler};
-use crate::held;
+use crate::{held, warn};
 
 /// Makes the signals that end a program, SIGINT, SIGTERM, and SIGHUP on
 /// POSIX systems, end cinq as described above, once `settler` is told which
 /// keeper to wait for
 pub fn handle(settler: Settler) {
-    // Only a handler set before makes this fail, and none is
-    let _ = ctrlc::set_handler(move || {
+    let set = ctrlc::set_handler(move || {
         config::restore();
         settler.settle();
         // Process::exit runs no destructors, and the problems left and the
@@ -33,4 +32,11 @@ pub fn handle(settler: Settler) {
         // the crate hands the handler no signal number to add to 128
         process::exit(130);
     });
+    // Without the handler a signal ends cinq at once, and a problems screen
+    // stays on the terminal
+    if let Err(error) = set {
+        warn::once(&format!(
+            "cannot catch signals, so one ends cinq without tidying up: {error}"
+        ));
+    }
 }

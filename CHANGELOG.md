@@ -480,6 +480,9 @@ Major changes and improvements in each release of cinq, newest first.
 - Light output that cannot read the network interfaces from the system now
   says so in the sidebar, with the reason.  Before, it said that there was no
   network interface.
+- cinq says on standard error when it cannot catch the signals that end it, as
+  Control+c.  Before, it said nothing, and such a signal ended cinq at once,
+  without waiting for its files or leaving the problems screen.
 
 ## v0.1.8
 
