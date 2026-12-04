@@ -62,6 +62,7 @@ pub(super) fn dispatch(
                     hand(&queue, (handed, outgoing), shared);
                     workers.insert(destination, (Instant::now(), queue));
                 }
+                // The panic went to standard error through `survived`
                 Err(_) => {
                     shared.pending.done(1);
                 }

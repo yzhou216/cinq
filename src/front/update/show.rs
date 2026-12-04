@@ -109,6 +109,7 @@ impl Read {
     /// so that the kept file and the directory of the show do not depend on
     /// where cinq is later.
     fn new(file: Option<PathBuf>, reader: Option<&Reader>) -> Self {
+        // A path that cannot be made absolute stays as given
         let file = file.map(|file| path::absolute(&file).unwrap_or(file));
         let directory = directory_of(file.as_deref());
         let text = file.as_deref().map_or(Ok(None), read);
@@ -127,7 +128,8 @@ impl Read {
 
 /// Returns the directory that the relative paths of the files of the cues
 /// of the show in `file` go from, which for a new show is the directory
-/// that cinq started in
+/// that cinq started in, or the empty path, which reads as the current
+/// directory, where that cannot be found
 fn directory_of(file: Option<&Path>) -> PathBuf {
     file.and_then(Path::parent)
         .map_or_else(|| env::current_dir().unwrap_or_default(), Path::to_owned)

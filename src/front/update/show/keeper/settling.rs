@@ -34,6 +34,8 @@ impl Settler {
     pub fn settle(&self) {
         let settling = lock(&self.0).upgrade().map(|jobs| settling(&jobs));
         if let Some(settled) = settling {
+            // Closing goes on whether the thread answered, took too long, or
+            // has ended, which leaves nothing to wait for
             let _ = settled.recv_timeout(CLOSING);
         }
     }
@@ -42,6 +44,8 @@ impl Settler {
 /// Has the thread behind `jobs` run `then` once it has made every change
 /// sent before
 pub(super) fn after(jobs: &mpsc::Sender<Job>, then: impl FnOnce() + Send + 'static) {
+    // A thread that has ended has no change left to make, so `then` never
+    // runs, and whoever waits for it finds the way closed
     let _ = jobs.send(Job::After(Box::new(then)));
 }
 
@@ -50,6 +54,7 @@ pub(super) fn after(jobs: &mpsc::Sender<Job>, then: impl FnOnce() + Send + 'stat
 pub(super) fn settling(jobs: &mpsc::Sender<Job>) -> mpsc::Receiver<()> {
     let (done, settled) = mpsc::channel();
     after(jobs, move || {
+        // Waiter that gave up has dropped the receiver
         let _ = done.send(());
     });
     settled

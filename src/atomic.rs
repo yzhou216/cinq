@@ -107,6 +107,7 @@ fn staged(
     let file = target(file);
     let directory = file.parent().unwrap_or(Path::new("."));
     let temporary = created_in(directory)?;
+    // A file that is not there yet has no permissions to keep
     if let Ok(metadata) = fs::metadata(&file) {
         temporary
             .as_file()

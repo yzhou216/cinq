@@ -27,6 +27,7 @@ pub(super) fn config(
     device: &Device,
     channels: u16,
 ) -> Result<(StreamConfig, SampleFormat), Fault> {
+    // Only the hint of a reason uses it, and a device without an ID has none
     let id = device.id().map(|id| id.to_string()).unwrap_or_default();
     let rate = device
         .default_output_config()

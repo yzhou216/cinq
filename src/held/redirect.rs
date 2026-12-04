@@ -75,6 +75,7 @@ impl Redirect {
         // Ends the thread even when something still holds a write end of
         // the pipe of data, such as a process that cinq started meanwhile
         drop(self.stop);
+        // Fails only where the thread panicked, which the panic hook reported
         let _ = self.reader.join();
     }
 
@@ -88,6 +89,8 @@ impl Redirect {
         Ok(())
     }
 
+    /// Points the descriptors back at the terminal, as far as the system
+    /// lets it, since a failure here has no screen left to tell on
     fn restored(&self) {
         let _ = dup2_stderr(&self.error);
         let _ = self.output.as_ref().map(dup2_stdout);

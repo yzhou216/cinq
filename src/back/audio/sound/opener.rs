@@ -95,6 +95,8 @@ impl Opener {
             need,
             hold: lane.clone(),
         };
+        // Thread of the device has gone only after a panic outside its jobs,
+        // and the opening then counts as unanswered
         let _ = lane.send(job);
     }
 
@@ -103,6 +105,7 @@ impl Opener {
     pub(in crate::back::audio) fn probe(&mut self, need: &Need) {
         if self.probing.insert(need.key.clone()) {
             let job = Job::Offers { need: need.clone() };
+            // Fails as in `open`, and the offer is then never made
             let _ = self.lane(&need.key).send(job);
         }
     }

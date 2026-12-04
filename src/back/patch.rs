@@ -134,6 +134,7 @@ impl PatchEdit {
         match self {
             Self::Add => match Self::added(&patch, taken) {
                 Ok(added) => patch.into_iter().chain([added]).collect(),
+                // The front end tells the operator why, from `Workspace::full`
                 Err(_) => patch,
             },
             Self::Remove(id) => patch

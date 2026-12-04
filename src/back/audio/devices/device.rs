@@ -22,6 +22,8 @@ use kira::backend::cpal::cpal::{
 pub fn devices() -> Result<Vec<(String, String)>, String> {
     let default = cpal::default_host();
     let first = listed(&default).map_err(|error| error.to_string())?;
+    // A host that cannot start or list, as JACK without its server, has no
+    // devices to give, which is no failure of the list
     let others = cpal::available_hosts()
         .into_iter()
         .filter(|id| *id != default.id())

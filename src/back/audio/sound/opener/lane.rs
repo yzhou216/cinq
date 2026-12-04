@@ -61,6 +61,7 @@ impl<M: Make> Lane<M> {
                     self.streams.insert(id, stream);
                     mixer.held(Hold { id, jobs: hold })
                 });
+                // Receiver has gone once the opener has, as cinq ends
                 let _ = self.done.send(Answer::Opened {
                     key: need.key,
                     result,
@@ -68,6 +69,7 @@ impl<M: Make> Lane<M> {
             }
             Job::Offers { need } => {
                 let offered = survived(|| self.make.offers(&need)).flatten();
+                // Receiver has gone as above
                 let _ = self.done.send(Answer::Offered {
                     key: need.key,
                     offered,

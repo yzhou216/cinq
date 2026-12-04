@@ -41,6 +41,7 @@ pub struct Keymap {
 /// the interface is taken out of its place for an update.  It never changes,
 /// so every default shares it.
 static VI: LazyLock<Keymap> = LazyLock::new(|| {
+    // A test holds that every key of the table parses, so none drops here
     let bindings = Action::VARIANTS.iter().map(|&action| {
         let keys = vi::keys(action).iter();
         (action, keys.filter_map(|keys| binding(keys).ok()).collect())

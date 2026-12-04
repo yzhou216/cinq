@@ -125,6 +125,7 @@ impl Source {
 /// directory of the platform when there is none.  The directory goes by its
 /// absolute path, which the watcher reports changes by.
 pub fn file(directory: Option<&Path>) -> Option<PathBuf> {
+    // A directory that cannot be made absolute stays as given
     directory
         .map(|directory| path::absolute(directory).unwrap_or_else(|_| directory.to_owned()))
         .or_else(|| dirs::config_dir().map(|directory| directory.join("cinq")))

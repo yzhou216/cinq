@@ -31,6 +31,7 @@ pub(super) fn write<W: Write>(
     let started = thread::Builder::new()
         .name("problems-screen".to_owned())
         .spawn(move || {
+            // Sidebar lists the problems when the terminal cannot be written
             let _ = open().and_then(|mut terminal| terminal.write_all(bytes.as_bytes()));
             // Caller has stopped waiting when the receiver is gone
             let _ = done.send(());

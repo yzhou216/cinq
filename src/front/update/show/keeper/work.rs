@@ -39,6 +39,7 @@ pub(super) fn work(
             .rev()
             .map(|change| change.made(waiting))
             .for_each(|outcome| {
+                // Keeper has gone, and with it the one who wants the news
                 let _ = outcomes.send(outcome);
             });
         // A job that panics leaves the later ones to run, and whoever waits

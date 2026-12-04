@@ -117,6 +117,7 @@ impl Mix {
                         }
                         _ => gains,
                     };
+                    // Full ring drops them here, as `part` says
                     let _ = self.gone.push(Gone::Gains(old));
                 }
                 Command::Remove(id) => {

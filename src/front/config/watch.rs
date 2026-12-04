@@ -72,6 +72,7 @@ pub fn watch(file: PathBuf, rewriter: Rewriter, errors: Errors) -> impl Stream<I
         {
             let problem = format!("is not watched, so changes apply after a restart: {error}");
             let problems = [config.problems, vec![Problem::new(problem)]].concat();
+            // Stream has gone, and with it the one who reads
             let _ = output.send(Config { problems, ..config }).await;
         }
     })
@@ -158,6 +159,7 @@ async fn follow(
             loaded(file).await
         };
         if let Some(config) = reading {
+            // Stream has gone, and the next wait ends the loop at once
             let _ = output.send(config).await;
         }
         let touched = (&mut events)

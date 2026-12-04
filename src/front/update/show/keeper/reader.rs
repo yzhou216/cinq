@@ -55,6 +55,9 @@ impl Reader {
         let directory = directory.to_owned();
         let saved = saved.map(str::to_owned);
         let (reply, answer) = mpsc::channel();
+        // A thread that has ended drops the job and with it `reply`, which
+        // the reader takes for the answer that the keeper has stopped, and
+        // a reader that has gone wants no answer
         let _ = self.jobs.send(Job::After(Box::new(move || {
             let _ = reply.send(read_kept(&kept, &directory, saved.as_deref()));
         })));

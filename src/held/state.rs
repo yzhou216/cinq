@@ -27,7 +27,9 @@ static BUFFER: Mutex<Buffer> = Mutex::new(Buffer::new());
 #[derive(Default)]
 pub(super) struct Held {
     pub(super) holding: bool,
-    /// Descriptors that point at the buffer, when they could
+    /// Descriptors that point at the buffer, or none where they could not be
+    /// set up, which leaves standard error as it was, and a line to tell why
+    /// would spoil the screen that the hold is there to keep
     #[cfg(unix)]
     pub(super) redirect: Option<Redirect>,
 }

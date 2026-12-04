@@ -140,7 +140,8 @@ fn load_path(sender: &UnboundedSender<Vec<Command>>, (path, loads): (PathBuf, Ve
 /// counts as one that cannot read the file, since the panic would end the
 /// load of every file of the show, and the interface would wait for it for
 /// good.  kira and symphonia panic on a WAV whose sample rate is 0, which
-/// this turns into a file that cannot be read.
+/// this turns into a file that cannot be read.  The panic hook has already
+/// written the panic on standard error by the time this returns.
 fn probe(file: &(PathBuf, Kind)) -> Media {
     panic::catch_unwind(|| read(file))
         .unwrap_or_else(|_| Media::Failed("cannot be read".to_owned()))

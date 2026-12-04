@@ -77,6 +77,7 @@ pub(in crate::back::audio) fn served(
             .collect();
         latest.into_iter().rev().for_each(|ask| {
             let sound = made_by(&ask.wanted, ask.level, &open);
+            // Receiver has gone once the preloader has, as cinq ends
             let _ = done.send(((ask.cue, ask.device), ask.wanted, sound));
         });
     });

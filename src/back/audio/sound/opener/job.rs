@@ -46,6 +46,7 @@ pub(in crate::back::audio) struct Hold {
 
 impl Drop for Hold {
     fn drop(&mut self) {
+        // Thread of the device has gone with its streams, which need no close
         let _ = self.jobs.send(Job::Close(self.id));
     }
 }
