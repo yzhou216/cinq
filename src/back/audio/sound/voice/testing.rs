@@ -15,21 +15,36 @@ use super::{
     Voice,
     place::{Play, Target, circles, clipped, each, placed},
 };
-use crate::back::{Active, Clip, audio::reason};
+use crate::back::{
+    Active, Clip,
+    audio::{reason, sound::preload::Opened},
+};
 
 impl Voice {
     /// Opens the file of a run on each target and starts its sound at the
     /// level of the run, as far into its clip as the run has played.  This
     /// waits on the disk, which is why only a test uses it.
     pub(in crate::back::audio) fn open(
-        mut targets: Vec<Target<'_>>,
+        targets: Vec<Target<'_>>,
         file: &Path,
         active: &Active,
         clip: Clip,
     ) -> Result<Self, String> {
+        let from_file = |file: &Path| StreamingSoundData::from_file(file).map_err(reason);
+        Self::open_by(targets, file, from_file, active, clip)
+    }
+
+    /// Opens the file as [`Voice::open`] does, with `make`, which a test
+    /// replaces with one that it can wait on
+    pub(in crate::back::audio) fn open_by(
+        mut targets: Vec<Target<'_>>,
+        file: &Path,
+        make: impl Fn(&Path) -> Result<Opened, String>,
+        active: &Active,
+        clip: Clip,
+    ) -> Result<Self, String> {
         let plays = each(&mut targets, |target| {
-            let data = StreamingSoundData::from_file(file).map_err(reason)?;
-            let data = clipped(data, clip, active.played(), active.level);
+            let data = clipped(make(file)?, clip, active.played(), active.level);
             placed(target, data).map(Some)
         })?;
         Ok(Self::with(plays, active, circles(clip, active.played())))

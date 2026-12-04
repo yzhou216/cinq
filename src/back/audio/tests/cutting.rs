@@ -2,9 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::thread;
-
-use super::voice::{DECODING, audio, fired_promising, sounding, target, video};
+use super::{
+    counted::Decoders,
+    voice::{audio, fired_promising, sounding, target, video},
+};
 use crate::back::{
     Active, Cue, CueId,
     audio::{
@@ -68,9 +69,10 @@ fn sound_on_a_device_that_does_not_play_is_not() {
         .expect("the cue has sound");
     let (mut mixer, mut mix) = Mixer::bench(2, 2, 8000, 16);
     let targets = vec![target("a", &mut mixer)];
-    let voice = Voice::open(targets, &directory.path().join("silence.wav"), active, clip)
+    let (file, decoders) = (directory.path().join("silence.wav"), Decoders::default());
+    let voice = Voice::open_by(targets, &file, |file| decoders.open(file), active, clip)
         .expect("the device takes the sound");
-    thread::sleep(DECODING);
+    decoders.filled();
     (0..3).for_each(|_| mix.render(&mut [0.0_f32; 512]));
     let on = |key: &Key| key.as_deref() == Some("a");
     assert!(voice.cut_short(clip, ends, on));

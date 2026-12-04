@@ -2,72 +2,20 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! A decoder that a test can wait on.  Kira decodes on a thread of its own
-//! that fills a buffer of frames ahead of the sound, so a test that moves the
-//! sound on in steps of fake time must let that thread catch up after each
-//! step, or its sound starves, or reads a command late, as the machine
-//! happens to schedule the thread.
+//! What a test knows of the buffer of a decoder that it counts, which tells
+//! how many frames the decoder owes the sound after each step of fake time
 
 use std::sync::{Arc, Mutex};
 
-use kira::{
-    Frame,
-    sound::{FromFileError, streaming::Decoder},
+use super::{FRAMES, RATE};
+use crate::{
+    back::audio::tests::counted::{Counted, Record},
+    lock::lock,
+    waiting,
 };
 
-use super::{FRAMES, RATE};
-use crate::{lock::lock, waiting};
-
-/// Frames that kira's buffer between the decoder and the sound holds, the
-/// first of which is the one that the sound has played last
-const BUFFER: usize = 16_384;
-
-/// What the thread of the decoder has done
-#[derive(Default)]
-struct Record {
-    /// Frames that it has decoded, which is one a call
-    decoded: usize,
-    /// Whether the thread has ended and let the decoder go
-    ended: bool,
-}
-
-/// Silence of `frames` frames that kira decodes one frame at a time, so that
-/// each frame it buffers is a call to count
-pub(super) struct Silence {
-    rate: u32,
-    frames: usize,
-    record: Arc<Mutex<Record>>,
-}
-
-impl Decoder for Silence {
-    type Error = FromFileError;
-
-    fn sample_rate(&self) -> u32 {
-        self.rate
-    }
-
-    fn num_frames(&self) -> usize {
-        self.frames
-    }
-
-    fn decode(&mut self) -> Result<Vec<Frame>, FromFileError> {
-        lock(&self.record).decoded += 1;
-        Ok(vec![Frame::ZERO])
-    }
-
-    fn seek(&mut self, index: usize) -> Result<usize, FromFileError> {
-        Ok(index)
-    }
-}
-
-impl Drop for Silence {
-    fn drop(&mut self) {
-        lock(&self.record).ended = true;
-    }
-}
-
-/// What a test knows of the buffer of a decoder, which tells how many frames
-/// the decoder owes it
+/// The buffer of one decoder, as far as the steps of a test have taken from
+/// it
 pub(super) struct Decoding {
     record: Arc<Mutex<Record>>,
     /// Frames a second of the sound
@@ -81,17 +29,11 @@ pub(super) struct Decoding {
 impl Decoding {
     /// Returns the decoder for the WAV file `wav` of silence in one channel
     /// that the tests write, and what a test knows of its buffer
-    pub(super) fn of(wav: &[u8]) -> (Silence, Self) {
-        let record = Arc::new(Mutex::new(Record::default()));
-        let rate = u32::from_le_bytes([wav[24], wav[25], wav[26], wav[27]]);
-        let decoder = Silence {
-            rate,
-            frames: wav.len().saturating_sub(44) / 2,
-            record: Arc::clone(&record),
-        };
+    pub(super) fn of(wav: &[u8]) -> (Counted, Self) {
+        let (decoder, record) = Counted::of(wav);
         let decoding = Self {
             record,
-            rate,
+            rate: u32::from_le_bytes([wav[24], wav[25], wav[26], wav[27]]),
             fraction: 0.0,
             popped: 0,
         };
@@ -121,8 +63,7 @@ impl Decoding {
     /// returns what a test knows
     pub(super) fn filled(self) -> Self {
         waiting::until("the decoder filling its buffer", || {
-            let record = lock(&self.record);
-            (record.ended || record.decoded + 1 >= self.popped + BUFFER).then_some(())
+            lock(&self.record).filled(self.popped).then_some(())
         });
         self
     }

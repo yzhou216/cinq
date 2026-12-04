@@ -18,10 +18,9 @@ use std::{
     time::Duration,
 };
 
-use tempfile::TempDir;
-
 use super::{
     ask_on, collecting,
+    counted::{Decoders, Files},
     fakes::{Fake, Gate, patch},
     going::wanted,
     routing::on_both,
@@ -32,7 +31,7 @@ use crate::{
         audio::sound::{
             mixer::{Mix, Mixer},
             opener::Opener,
-            preload::{Opened, Preloader, Wanted, opened},
+            preload::{Opened, Preloader, Wanted},
         },
     },
     waiting,
@@ -41,6 +40,10 @@ use crate::{
 /// How long a test watches for a sound that must not start, which is far
 /// longer than the threads need to open a file of a tenth of a second
 const QUIET: Duration = Duration::from_millis(200);
+
+/// Buffers of a tenth of a second that a test renders to see that a sound is
+/// held, which a sound that plays moves far past its start
+const HELD: usize = 10;
 
 /// Returns audio with a mixer for the default device, which opens each file
 /// with `make`, and the mix that plays it
@@ -57,44 +60,56 @@ fn with(
     (audio, mix)
 }
 
+/// What a test knows of the opens of its files: how many have ended, and the
+/// decoders of the sounds that they made, which it waits on
+#[derive(Clone, Default)]
+struct Opens {
+    ended: Arc<AtomicUsize>,
+    decoders: Decoders,
+}
+
 /// Returns the opening of files that waits for `gate` as a drive that has
 /// gone to sleep does, and counts each open that ends in `done`
 fn gated_make(
     gate: &Gate,
-    done: &Arc<AtomicUsize>,
+    done: &Opens,
 ) -> impl Fn(&Wanted) -> Result<Opened, String> + Send + Sync + 'static {
-    let (gate, done) = (gate.clone(), Arc::clone(done));
+    let (gate, ended, open) = (
+        gate.clone(),
+        Arc::clone(&done.ended),
+        done.decoders.opener(),
+    );
     move |wanted| {
         gate.pass();
-        let made = opened(wanted);
-        done.fetch_add(1, Ordering::SeqCst);
+        let made = open(wanted);
+        ended.fetch_add(1, Ordering::SeqCst);
         made
     }
 }
 
 /// Returns audio on the default device whose files open once `gate` lets
 /// them
-fn hung(gate: &Gate, done: &Arc<AtomicUsize>, workspace: &Workspace) -> (Audio, Mix) {
+fn hung(gate: &Gate, done: &Opens, workspace: &Workspace) -> (Audio, Mix) {
     with(gated_make(gate, done), workspace)
 }
 
 /// Returns what [`on_both`] does, with files that open once `gate` lets
 /// them, and the sound of cue 1 made ready on the first device only, so that
 /// GO starts the first device at once and the second waits for its file
-fn on_a_and_b(gate: &Gate, done: &Arc<AtomicUsize>) -> (Audio, Workspace, Mix, Mix, TempDir) {
-    let (mut audio, workspace, mix_a, mix_b, directory) = on_both();
+fn on_a_and_b(gate: &Gate, done: &Opens) -> (Audio, Workspace, Mix, Mix, Files) {
+    let (mut audio, workspace, mix_a, mix_b, files) = on_both();
     audio.preloader = Preloader::with(gated_make(gate, done));
     audio.preloader.want(vec![ask_on(&wanted(&workspace), "a")]);
     collecting(&mut audio.preloader, |preloader| preloader.ready(CueId(1)))
         .expect("the sound is made ready");
-    done.store(0, Ordering::SeqCst);
-    (audio, workspace, mix_a, mix_b, directory)
+    done.ended.store(0, Ordering::SeqCst);
+    (audio, workspace, mix_a, mix_b, files)
 }
 
 /// Waits until `count` opens have ended
-fn opens(done: &AtomicUsize, count: usize) {
+fn opens(done: &Opens, count: usize) {
     waiting::until("the opens ending", || {
-        (done.load(Ordering::SeqCst) >= count).then_some(())
+        (done.ended.load(Ordering::SeqCst) >= count).then_some(())
     });
 }
 
@@ -124,16 +139,17 @@ fn until_playing(audio: &mut Audio, workspace: Workspace, devices: usize) -> Wor
     workspace
 }
 
-/// Renders `mixes` for as long as [`QUIET`] and returns whether no sound of
-/// cue 1 got past `limit` seconds into its file
+/// Renders `mixes` for [`HELD`] buffers and returns whether no sound of cue 1
+/// got past `limit` seconds into its file, as none does that the run holds,
+/// once the decoders have read ahead
 fn held_before(audio: &Audio, mixes: &mut [&mut Mix], limit: f64) -> bool {
-    waiting::quiet_for(QUIET, || {
+    (0..HELD).all(|_| {
         mixes
             .iter_mut()
             .for_each(|mix| mix.render(&mut [0.0_f32; 800]));
         audio.voices[&CueId(1)]
             .positions()
             .iter()
-            .any(|place| *place > limit)
+            .all(|place| *place <= limit)
     })
 }

@@ -76,12 +76,14 @@ fn a_burst_to_a_host_name_resolves_it_once() {
 
 #[test]
 fn a_message_on_its_way_goes_out_before_the_network_is_dropped() {
-    let socket = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let socket = receiving();
     let network = network();
+    let shared = std::sync::Arc::clone(&network.shared);
     network.send(message(udp_to(&socket), 9));
     drop(network);
-    // Nothing waits for the datagram now, so it has come or it never will
-    socket.set_nonblocking(true).unwrap();
+    // Dropping waits until the message has left, which loopback may take a
+    // moment more to deliver on some systems
+    assert!(!shared.pending.any());
     assert_eq!(datagram(&socket), [9; 4]);
 }
 

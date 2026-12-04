@@ -2,17 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::{
-    sync::{Arc, atomic::AtomicUsize},
-    time::{Duration, Instant},
-};
-
 use super::{
     super::{
         fakes::{Gate, sounds},
         voice::{audio, fired_promising},
     },
-    QUIET, hung, on_a_and_b, opens, stayed_silent,
+    Opens, QUIET, hung, on_a_and_b, opens, stayed_silent,
 };
 use crate::{
     back::{Command, CueId, READY_AHEAD},
@@ -22,7 +17,7 @@ use crate::{
 #[test]
 fn stop_while_the_file_opens_starts_no_sound_once_it_has_opened() {
     let (_directory, workspace) = fired_promising(audio(), 0.5, 0.5);
-    let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::closed(), Opens::default());
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
     gate.holds(1);
@@ -36,7 +31,7 @@ fn stop_while_the_file_opens_starts_no_sound_once_it_has_opened() {
 
 #[test]
 fn stop_while_the_second_device_opens_ends_the_first_and_never_joins_the_second() {
-    let (gate, done) = (Gate::default(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::default(), Opens::default());
     let (mut audio, workspace, mut mix_a, mut mix_b, _directory) = on_a_and_b(&gate, &done);
     gate.close();
     let workspace = (0..3).fold(workspace, |workspace, _| audio.sync(workspace, READY_AHEAD));
@@ -53,19 +48,13 @@ fn stop_while_the_second_device_opens_ends_the_first_and_never_joins_the_second(
 #[test]
 fn panic_while_the_file_opens_starts_no_sound() {
     let (_directory, workspace) = fired_promising(audio(), 2.0, 2.0);
-    let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::closed(), Opens::default());
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
-    let began = Instant::now();
     let workspace = audio.sync(workspace, READY_AHEAD);
-    let first = began.elapsed();
     gate.holds(1);
     let panicked = workspace.apply(Command::Panic).apply(Command::Tick(0.25));
-    let began = Instant::now();
     let panicked = audio.sync(panicked, READY_AHEAD);
-    assert!(
-        first + began.elapsed() < Duration::from_secs(2),
-        "a sync waited"
-    );
+    assert!(!gate.held_here(), "a sync waited for the file");
     gate.release();
     opens(&done, 1);
     let (silent, _) = stayed_silent(&mut audio, panicked);
@@ -75,7 +64,7 @@ fn panic_while_the_file_opens_starts_no_sound() {
 
 #[test]
 fn panic_while_the_second_device_opens_does_not_start_it() {
-    let (gate, done) = (Gate::default(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::default(), Opens::default());
     let (mut audio, workspace, _mix_a, mut mix_b, _directory) = on_a_and_b(&gate, &done);
     gate.close();
     let workspace = (0..3).fold(workspace, |workspace, _| audio.sync(workspace, READY_AHEAD));
@@ -96,7 +85,7 @@ fn panic_while_the_second_device_opens_does_not_start_it() {
 #[test]
 fn panic_that_finishes_before_the_file_opens_starts_no_sound() {
     let (_directory, workspace) = fired_promising(audio(), 2.0, 2.0);
-    let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::closed(), Opens::default());
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
     gate.holds(1);

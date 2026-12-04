@@ -4,12 +4,10 @@
 
 mod clock;
 
-use std::{thread, time::Duration};
-
-use kira::{AudioManager, backend::mock::MockBackend, sound::streaming::StreamingSoundData};
+use kira::{AudioManager, backend::mock::MockBackend};
 use tempfile::TempDir;
 
-use super::{mock_manager, saved, silence};
+use super::{counted::Decoders, mock_manager, saved, silence};
 use crate::{
     back::{
         Command, Cue, CueId, Kind, Media, Workspace,
@@ -21,11 +19,6 @@ use crate::{
     },
     testing::{fresh, loaded},
 };
-
-/// Longest that a test lets the thread of a sound decode it, which takes
-/// far less.  The tests sleep for it because the symphonia decoder of kira is
-/// `pub(crate)` and cannot be wrapped to count its reads.
-pub(super) const DECODING: Duration = Duration::from_millis(300);
 
 /// Time that the sound moves on each time a test lets the backend play
 const BUFFER: f64 = 0.01;
@@ -69,7 +62,9 @@ pub(super) fn fired_promising(cue: Cue, seconds: f32, promised: f32) -> (TempDir
 
 /// Plays the sound of the cue that GO fired in `workspace`, from the file in
 /// `directory`, on the mock backend of kira, and returns the manager that
-/// plays it, with the voice, once the thread of the sound has decoded it
+/// plays it, with the voice, once the thread of the sound has read ahead as
+/// far as it will.  The tests play far less than that, so that the thread
+/// never starves the sound, however the machine schedules it.
 pub(super) fn sounding(
     directory: &TempDir,
     workspace: &Workspace,
@@ -77,13 +72,15 @@ pub(super) fn sounding(
     let mut manager = mock_manager(8000, 80);
     let active = workspace.active_of(CueId(1)).expect("the cue runs");
     let clip = active.sound().expect("the cue has sound");
-    let data = StreamingSoundData::from_file(directory.path().join("silence.wav"))
+    let decoders = Decoders::default();
+    let data = decoders
+        .open(&directory.path().join("silence.wav"))
         .expect("the sound opens");
     let sound = manager
         .play(clipped(data, clip, 0.0, 0.0))
         .expect("the sound plays");
     let voice = Voice::of(sound, active);
-    thread::sleep(DECODING);
+    decoders.filled();
     (manager, voice)
 }
 
@@ -147,7 +144,10 @@ pub(super) fn opened(devices: Vec<(&str, &mut Mixer)>) -> Result<Voice, String> 
         .into_iter()
         .map(|(key, mixer)| target(key, mixer))
         .collect();
-    Voice::open(targets, &file, active, clip)
+    let decoders = Decoders::default();
+    let voice = Voice::open_by(targets, &file, |file| decoders.open(file), active, clip);
+    decoders.filled();
+    voice
 }
 
 #[test]

@@ -10,10 +10,9 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 
-use tempfile::TempDir;
-
 use super::{
     ask_on, collecting,
+    counted::Files,
     fakes::{Gate, MAIN, SUB, sounds},
     going::wanted,
     routing::{after_a_frame, on_both, readied, sent_to, started},
@@ -21,10 +20,7 @@ use super::{
 use crate::{
     back::{
         Audio, Command, CueId, Problem, READY_AHEAD, TICK, Workspace,
-        audio::sound::{
-            mixer::Mix,
-            preload::{Preloader, opened},
-        },
+        audio::sound::{mixer::Mix, preload::Preloader},
         workspace::tests::GO,
     },
     waiting,
@@ -33,13 +29,15 @@ use crate::{
 #[test]
 fn a_sound_that_starts_on_a_device_plays_on_from_where_the_run_is_and_keeps_the_sound_for_its_next_go()
  {
-    let (mut audio, workspace, mut mix_a, _mix_b, _directory) = on_both();
+    let (mut audio, workspace, mut mix_a, _mix_b, files) = on_both();
+    audio.preloader = Preloader::with(files.decoders.opener());
     let workspace = started(&mut audio, workspace, 2);
     // Standby is back on the cue
     let workspace = readied(&mut audio, workspace);
     // A send to one device only ends the sound on the other, and a send
     // to both again starts it on the other alone
     let workspace = audio.sync(sent_to(workspace, &[MAIN]), READY_AHEAD);
+    files.decoders.filled();
     // The sound that stays plays on, as a device takes it
     let led = waiting::until("the sound playing on", || {
         mix_a.render(&mut [0.0_f32; 800]);
@@ -104,17 +102,17 @@ fn a_run_that_the_clock_started_long_before_its_first_tick_starts_every_device_t
 /// Returns what [`on_both`] does, with files that open once `gate` lets them,
 /// as a drive that has gone to sleep holds them until it wakes, and the sound
 /// of cue 1 made ready, so that GO starts it on the first device at once
-pub(super) fn gated(gate: &Gate) -> (Audio, Workspace, Mix, Mix, TempDir) {
-    let (mut audio, workspace, mix_a, mix_b, directory) = on_both();
-    let gate = gate.clone();
+pub(super) fn gated(gate: &Gate) -> (Audio, Workspace, Mix, Mix, Files) {
+    let (mut audio, workspace, mix_a, mix_b, files) = on_both();
+    let (gate, open) = (gate.clone(), files.decoders.opener());
     audio.preloader = Preloader::with(move |wanted| {
         gate.pass();
-        opened(wanted)
+        open(wanted)
     });
     audio.preloader.want(vec![ask_on(&wanted(&workspace), "a")]);
     collecting(&mut audio.preloader, |preloader| preloader.ready(CueId(1)))
         .expect("the sound is made ready");
-    (audio, workspace, mix_a, mix_b, directory)
+    (audio, workspace, mix_a, mix_b, files)
 }
 
 #[test]
@@ -159,14 +157,15 @@ fn a_send_that_returns_while_its_file_hangs_leaves_the_sound_on_the_other_device
 
 #[test]
 fn a_second_device_whose_file_fails_to_open_marks_the_cue_as_one_that_cannot_play() {
-    let (mut audio, workspace, mut mix_a, _mix_b, _directory) = on_both();
+    let (mut audio, workspace, mut mix_a, _mix_b, files) = on_both();
+    let open = files.decoders.opener();
     let gone = Arc::new(AtomicBool::new(false));
     let missing = Arc::clone(&gone);
     audio.preloader = Preloader::with(move |wanted| {
         if missing.load(Ordering::SeqCst) {
             Err("the file is gone".to_owned())
         } else {
-            opened(wanted)
+            open(wanted)
         }
     });
     audio.preloader.want(vec![ask_on(&wanted(&workspace), "a")]);

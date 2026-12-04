@@ -47,8 +47,8 @@ fn released(audio: &mut Audio, workspace: &Workspace, mixes: [&mut Mix; 2], path
 #[cfg(target_os = "linux")]
 #[test]
 fn many_gos_made_ready_ahead_leave_no_file_open_once_the_cue_has_stopped() {
-    let (mut audio, workspace, mut mix_a, mut mix_b, directory) = on_both();
-    let path = directory.path().join("silence.wav");
+    let (mut audio, workspace, mut mix_a, mut mix_b, files) = on_both();
+    let path = files.path().join("silence.wav");
     let workspace = started(&mut audio, workspace, 2);
     // The mixes render in between, as devices do, so that their rings of
     // commands do not fill
@@ -68,8 +68,8 @@ fn many_gos_made_ready_ahead_leave_no_file_open_once_the_cue_has_stopped() {
 #[test]
 fn many_gos_that_wait_on_a_hung_drive_leave_no_thread_or_file_behind_once_it_wakes() {
     let gate = Gate::default();
-    let (mut audio, workspace, mut mix_a, mut mix_b, directory) = on_both();
-    let path = directory.path().join("silence.wav");
+    let (mut audio, workspace, mut mix_a, mut mix_b, files) = on_both();
+    let path = files.path().join("silence.wav");
     let hang = gate.clone();
     audio.preloader = Preloader::with(move |wanted| {
         hang.pass();

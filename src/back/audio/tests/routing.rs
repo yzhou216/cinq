@@ -2,9 +2,8 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use tempfile::TempDir;
-
 use super::{
+    counted::Files,
     fakes::{Fake, Gate, MAIN, SUB, named, sounds},
     voice::{audio, fired_promising},
 };
@@ -23,14 +22,15 @@ use crate::{
 
 /// Returns audio with the devices a and b open, the mixes of their mixers,
 /// and the show in which the sound of one cue plays on both, from Main on a
-/// and Sub on b
-pub(super) fn on_both() -> (Audio, Workspace, Mix, Mix, TempDir) {
+/// and Sub on b, with the files of the show
+pub(super) fn on_both() -> (Audio, Workspace, Mix, Mix, Files) {
     on_both_with(Fake::default())
 }
 
 /// Returns what [`on_both`] does, with devices that open as `fake` does
-pub(super) fn on_both_with(fake: Fake) -> (Audio, Workspace, Mix, Mix, TempDir) {
+pub(super) fn on_both_with(fake: Fake) -> (Audio, Workspace, Mix, Mix, Files) {
     let (directory, workspace) = fired_promising(audio(), 2.0, 2.0);
+    let files = Files::new(directory);
     let workspace = workspace
         .apply(Command::EditOutput(MAIN, OutputEdit::Device(named("a"))))
         .apply(Command::add_output(1, 1))
@@ -42,7 +42,7 @@ pub(super) fn on_both_with(fake: Fake) -> (Audio, Workspace, Mix, Mix, TempDir) 
     let (b, mix_b) = Mixer::bench(2, 2, 8000, 16);
     audio.mixers.insert(Some("a".to_owned()), Ok(a));
     audio.mixers.insert(Some("b".to_owned()), Ok(b));
-    (audio, workspace, mix_a, mix_b, directory)
+    (audio, workspace, mix_a, mix_b, files)
 }
 
 /// Returns `workspace` with the sends of cue 1 changed to `outputs`, each at

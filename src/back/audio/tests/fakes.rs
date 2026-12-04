@@ -10,6 +10,7 @@ use std::{
         Arc, Condvar, Mutex, PoisonError,
         atomic::{AtomicUsize, Ordering},
     },
+    thread::{self, ThreadId},
     time::{Duration, Instant},
 };
 
@@ -28,6 +29,7 @@ use crate::{
             },
         },
     },
+    lock::lock,
     waiting,
 };
 
@@ -68,7 +70,7 @@ pub(super) struct Gate {
     open: Arc<(Mutex<bool>, Condvar)>,
     /// Threads that have found the gate closed, so that a test can tell that
     /// an open is under way
-    held: Arc<AtomicUsize>,
+    held: Arc<Mutex<Vec<ThreadId>>>,
 }
 
 impl Default for Gate {
@@ -81,7 +83,7 @@ impl Gate {
     fn new(open: bool) -> Self {
         Self {
             open: Arc::new((Mutex::new(open), Condvar::new())),
-            held: Arc::new(AtomicUsize::new(0)),
+            held: Arc::default(),
         }
     }
 
@@ -105,16 +107,22 @@ impl Gate {
         let (open, waiting) = &*self.open;
         let guard = open.lock().unwrap_or_else(PoisonError::into_inner);
         if !*guard {
-            self.held.fetch_add(1, Ordering::SeqCst);
+            lock(&self.held).push(thread::current().id());
         }
         let _ = waiting.wait_timeout_while(guard, HANG, |open| !*open);
+    }
+
+    /// Returns whether the calling thread has been held at the gate, which a
+    /// sync that waits on a file is
+    pub(super) fn held_here(&self) -> bool {
+        lock(&self.held).contains(&thread::current().id())
     }
 
     /// Waits until `threads` threads have been held at the gate, so that a
     /// test acts only once the opens it means to interrupt are under way
     pub(super) fn holds(&self, threads: usize) {
         waiting::until("the opens held at the gate", || {
-            (self.held.load(Ordering::SeqCst) >= threads).then_some(())
+            (lock(&self.held).len() >= threads).then_some(())
         });
     }
 }

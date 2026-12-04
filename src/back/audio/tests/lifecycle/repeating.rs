@@ -2,14 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::sync::{Arc, atomic::AtomicUsize};
-
 use super::{
     super::{
         fakes::{Gate, cues, sounds},
         voice::{audio, fired_promising},
     },
-    held_before, hung, on_a_and_b, opens, stayed_silent, until_playing,
+    Opens, held_before, hung, on_a_and_b, opens, stayed_silent, until_playing,
 };
 use crate::{
     back::{Command, CueId, READY_AHEAD, workspace::tests::GO},
@@ -19,7 +17,7 @@ use crate::{
 #[test]
 fn a_second_go_of_the_cue_while_the_file_opens_plays_one_sound() {
     let (_directory, workspace) = fired_promising(audio(), 2.0, 2.0);
-    let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::closed(), Opens::default());
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
     gate.holds(1);
@@ -41,7 +39,7 @@ fn a_second_go_of_the_cue_while_the_file_opens_plays_one_sound() {
 #[test]
 fn a_second_go_after_the_first_run_began_to_sound_replaces_its_sound() {
     let (_directory, workspace) = fired_promising(audio(), 2.0, 2.0);
-    let (gate, done) = (Gate::default(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::default(), Opens::default());
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = until_playing(&mut audio, workspace, 1);
     assert_eq!(sounds(&mut mix), 1);
@@ -64,13 +62,14 @@ fn a_second_go_after_the_first_run_began_to_sound_replaces_its_sound() {
 #[test]
 fn pause_while_the_file_opens_starts_the_sound_held_until_resumed() {
     let (_directory, workspace) = fired_promising(audio(), 2.0, 2.0);
-    let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::closed(), Opens::default());
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
     gate.holds(1);
     let workspace = audio.sync(workspace.apply(Command::Pause(true)), READY_AHEAD);
     gate.release();
     let workspace = until_playing(&mut audio, workspace, 1);
+    done.decoders.filled();
     assert!(
         held_before(&audio, &mut [&mut mix], 0.05),
         "the sound plays on though the run is paused"
@@ -87,7 +86,7 @@ fn pause_while_the_file_opens_starts_the_sound_held_until_resumed() {
 
 #[test]
 fn pause_while_the_second_device_opens_joins_it_held_until_resumed() {
-    let (gate, done) = (Gate::default(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::default(), Opens::default());
     let (mut audio, workspace, mut mix_a, mut mix_b, _directory) = on_a_and_b(&gate, &done);
     gate.close();
     let workspace = (0..3).fold(workspace, |workspace, _| audio.sync(workspace, READY_AHEAD));
@@ -95,6 +94,7 @@ fn pause_while_the_second_device_opens_joins_it_held_until_resumed() {
     let workspace = audio.sync(workspace.apply(Command::Pause(true)), READY_AHEAD);
     gate.release();
     let workspace = until_playing(&mut audio, workspace, 2);
+    done.decoders.filled();
     assert!(
         held_before(&audio, &mut [&mut mix_a, &mut mix_b], 0.05),
         "a sound plays on though the run is paused"

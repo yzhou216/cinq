@@ -13,16 +13,14 @@ use super::{
         fakes::{Gate, sounds},
         voice::{audio, fired_promising},
     },
-    hung, opens, stayed_silent, until_playing, with,
+    Opens, hung, opens, stayed_silent, until_playing, with,
 };
-use crate::back::{
-    Command, CueId, READY_AHEAD, Workspace, audio::sound::preload::opened, workspace::tests::GO,
-};
+use crate::back::{Command, CueId, READY_AHEAD, Workspace, workspace::tests::GO};
 
 #[test]
 fn a_file_that_opens_after_its_cue_has_ended_starts_no_sound() {
     let (_directory, workspace) = fired_promising(audio(), 0.5, 0.5);
-    let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::closed(), Opens::default());
     let (mut audio, mut mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
     gate.holds(1);
@@ -43,16 +41,21 @@ fn a_file_that_opens_after_its_cue_has_ended_starts_no_sound() {
 fn the_show_closing_while_the_file_opens_starts_no_sound_and_the_next_show_plays_its_own() {
     let (_first, first) = fired_promising(audio(), 2.0, 2.0);
     let (_second, second) = fired_promising(audio(), 1.0, 1.0);
-    let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::closed(), Opens::default());
     let opens_begun = Arc::new(AtomicUsize::new(0));
-    let (held, counted, begun) = (gate.clone(), Arc::clone(&done), Arc::clone(&opens_begun));
+    let (held, counted, begun) = (
+        gate.clone(),
+        Arc::clone(&done.ended),
+        Arc::clone(&opens_begun),
+    );
+    let open = done.decoders.opener();
     // Only the first open, which is the first show's, hangs
     let (mut audio, mut mix) = with(
         move |wanted| {
             if begun.fetch_add(1, Ordering::SeqCst) == 0 {
                 held.pass();
             }
-            let made = opened(wanted);
+            let made = open(wanted);
             counted.fetch_add(1, Ordering::SeqCst);
             made
         },
@@ -81,7 +84,7 @@ fn the_show_closing_while_the_file_opens_starts_no_sound_and_the_next_show_plays
 /// or has not let it go on before
 fn loops_after_hang(devamped: bool) -> bool {
     let (_directory, workspace) = vamp(8000, 2.5, (0.5, 1.5), 0.0);
-    let (gate, done) = (Gate::closed(), Arc::new(AtomicUsize::new(0)));
+    let (gate, done) = (Gate::closed(), Opens::default());
     let (mut audio, _mix) = hung(&gate, &done, &workspace);
     let workspace = audio.sync(workspace, READY_AHEAD);
     gate.holds(1);

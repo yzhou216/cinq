@@ -9,10 +9,9 @@
 mod landing;
 mod leftovers;
 
-use tempfile::TempDir;
-
 use super::{
     ask_on, collecting,
+    counted::Files,
     fakes::{Fake, Gate, MAIN, SUB, named},
     going::wanted,
     routing::sent_to,
@@ -24,7 +23,7 @@ use crate::{
         audio::sound::{
             mixer::{Mix, Mixer},
             opener::Opener,
-            preload::{Preloader, opened},
+            preload::Preloader,
         },
         workspace::tests::GO,
     },
@@ -63,11 +62,12 @@ fn loud(seconds: f32) -> Vec<u8> {
 
 /// Returns audio on the devices `a` and `b`, as [`on_both`] has it, for the
 /// show in which GO has fired `cue`, which plays the file of two seconds
-/// in `directory`, and the mixes of the devices
-fn two_devices(cue: Cue, bytes: &[u8]) -> (Audio, Workspace, Mix, Mix, TempDir) {
+/// in its files, and the mixes of the devices
+fn two_devices(cue: Cue, bytes: &[u8]) -> (Audio, Workspace, Mix, Mix, Files) {
     let (directory, _) = saved("silence.wav", bytes);
+    let files = Files::new(directory);
     let workspace = fresh(vec![cue])
-        .directory(directory.path())
+        .directory(files.path())
         .apply(loaded(1, "silence.wav", sound(2.0)))
         .apply(GO)
         .apply(Command::EditOutput(MAIN, OutputEdit::Device(named("a"))))
@@ -79,22 +79,17 @@ fn two_devices(cue: Cue, bytes: &[u8]) -> (Audio, Workspace, Mix, Mix, TempDir) 
     let (b, mix_b) = Mixer::bench(2, 2, 8000, 16);
     audio.mixers.insert(Some("a".to_owned()), Ok(a));
     audio.mixers.insert(Some("b".to_owned()), Ok(b));
-    (
-        audio,
-        sent_to(workspace, &[MAIN, SUB]),
-        mix_a,
-        mix_b,
-        directory,
-    )
+    (audio, sent_to(workspace, &[MAIN, SUB]), mix_a, mix_b, files)
 }
 
-/// Makes the files of the sounds of `audio` open once `gate` lets them, and
-/// makes the sound of cue 1 ready on the device `a`
-fn hung(audio: &mut Audio, workspace: &Workspace, gate: &Gate) {
-    let gate = gate.clone();
+/// Makes the files of the sounds of `audio` open as the counting decoders of
+/// `files`, once `gate` lets them, and makes the sound of cue 1 ready on the
+/// device `a`
+fn hung(audio: &mut Audio, workspace: &Workspace, gate: &Gate, files: &Files) {
+    let (gate, open) = (gate.clone(), files.decoders.opener());
     audio.preloader = Preloader::with(move |wanted| {
         gate.pass();
-        opened(wanted)
+        open(wanted)
     });
     audio.preloader.want(vec![ask_on(&wanted(workspace), "a")]);
     collecting(&mut audio.preloader, |preloader| preloader.ready(CueId(1)))
