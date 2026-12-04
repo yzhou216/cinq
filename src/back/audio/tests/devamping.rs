@@ -2,16 +2,22 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod decoding;
 mod devamped;
 mod looping;
 mod paused;
 mod short;
 
-use std::{thread, time::Duration};
+use std::fs;
 
-use kira::{AudioManager, backend::mock::MockBackend, sound::streaming::StreamingSoundData};
+use kira::{
+    AudioManager,
+    backend::mock::MockBackend,
+    sound::{PlaybackState, streaming::StreamingSoundData},
+};
 use tempfile::TempDir;
 
+use self::decoding::Decoding;
 use super::{mock_manager, saved, silence_at, voice::audio};
 use crate::{
     back::{
@@ -31,11 +37,6 @@ const TICK: f64 = 0.025;
 
 /// Frames in one step, which is one tick at `RATE`
 const FRAMES: usize = 1200;
-
-/// Time that the thread of a sound gets to decode in each step, far more
-/// than it needs.  Kira's streaming decoder runs ahead of the sound, which
-/// the voice of a run has to allow for
-const DECODING: Duration = Duration::from_millis(3);
 
 /// Returns a directory with a file of `seconds` of silence at `rate`, and
 /// the workspace in which GO has fired an audio cue that loops from `from`
@@ -79,42 +80,48 @@ struct Rig {
     manager: AudioManager<MockBackend>,
     workspace: Workspace,
     voice: Voice,
+    decoding: Decoding,
 }
 
 impl Rig {
     /// Starts the sound of cue 1, which runs in `workspace`, as one opened
-    /// where the run is
+    /// where the run is.  Its file holds silence, which a decoder that the
+    /// test can wait on stands in for, so that the thread of the decoder
+    /// never starves the sound on a busy machine.
     fn start(directory: &TempDir, workspace: Workspace) -> Self {
         let mut manager = mock_manager(RATE, FRAMES);
         let active = workspace.active_of(CueId(1)).expect("the cue runs");
         let clip = active.sound().expect("the cue has sound");
-        let data = StreamingSoundData::from_file(directory.path().join("silence.wav"))
-            .expect("the sound opens");
+        let wav = fs::read(directory.path().join("silence.wav")).expect("the file reads");
+        let (decoder, decoding) = Decoding::of(&wav);
+        let data = StreamingSoundData::from_decoder(decoder);
         let sound = manager
             .play(clipped(data, clip, active.played(), 0.0))
             .expect("the sound plays");
         let voice = Voice::of(sound, active);
-        thread::sleep(Duration::from_millis(300));
         Self {
             manager,
             workspace,
             voice,
+            decoding: decoding.filled(),
         }
     }
 
     /// Moves the clock and the sound on one tick and syncs the voice as the
-    /// audio does
+    /// audio does, once the decoder has read ahead again as far as it does
     fn stepped(self) -> (Self, Seen) {
         let Self {
             mut manager,
             workspace,
             voice,
+            decoding,
         } = self;
         let ticked = workspace.apply(Command::Tick(TICK));
         let backend = manager.backend_mut();
         backend.on_start_processing();
         backend.process();
-        thread::sleep(DECODING);
+        let paused = voice.state() == Some(PlaybackState::Paused);
+        let decoding = decoding.played(paused).filled();
         let active = ticked.active_of(CueId(1)).copied();
         let voice = active.iter().fold(voice, Voice::followed);
         let heard = active
@@ -137,6 +144,7 @@ impl Rig {
                 manager,
                 workspace,
                 voice,
+                decoding,
             },
             seen,
         )

@@ -7,7 +7,7 @@
 use std::path::Path;
 
 use kira::sound::{
-    FromFileError,
+    FromFileError, PlaybackState,
     streaming::{StreamingSoundData, StreamingSoundHandle},
 };
 
@@ -55,6 +55,12 @@ impl Voice {
     /// run started latest
     pub(in crate::back::audio) fn position(&self) -> Option<f64> {
         self.plays.last().map(|play| play.sound.position())
+    }
+
+    /// Returns what the last sound does, which is the one that the run
+    /// started latest
+    pub(in crate::back::audio) fn state(&self) -> Option<PlaybackState> {
+        self.plays.last().map(|play| play.sound.state())
     }
 
     /// Returns where in its file each sound is, in the order of the devices
