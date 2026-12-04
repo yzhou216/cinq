@@ -469,6 +469,10 @@ Major changes and improvements in each release of cinq, newest first.
   waiting until the operator leaves the field.  Before, the text applied at
   once, so that a playing cue jumped to a level typed halfway, as the `-2` of
   `-25`.
+- A show file whose cue sends to one output by two names that differ only by
+  the spaces around them, such as `House` and `"House "`, no longer opens, and
+  the warning names the cue and the output.  Before, the file opened and the
+  two sends folded into one, so that one level was dropped without a word.
 
 ## v0.1.8
 

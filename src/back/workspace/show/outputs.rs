@@ -67,13 +67,14 @@ pub(super) fn written(outputs: &[Output]) -> Vec<OutputFile> {
 
 /// Returns `sends`, which the file gives by the names of the outputs, by the
 /// identities of `outputs`, or why a name or a level of the cue with the
-/// identity `cue` is wrong
+/// identity `cue` is wrong, such as two names that count as one output,
+/// of which one level would drop without a word
 pub(super) fn sends_by_id(
     sends: BTreeMap<String, f32>,
     outputs: &[Output],
     cue: u32,
 ) -> Result<Sends, String> {
-    sends
+    let named = sends
         .into_iter()
         .map(|(name, level)| {
             let output = Output::named(outputs, &name).ok_or_else(|| {
@@ -82,9 +83,19 @@ pub(super) fn sends_by_id(
             playable(level, || {
                 format!("the cue with the id {cue} sends to {name}")
             })?;
-            Ok((output.id, level))
+            Ok((output, level))
         })
-        .collect()
+        .collect::<Result<Vec<_>, String>>()?;
+    if let Some((output, _)) = named.iter().duplicates_by(|(output, _)| output.id).next() {
+        return Err(format!(
+            "the cue with the id {cue} sends to the output {} more than once",
+            output.name.trim()
+        ));
+    }
+    Ok(named
+        .into_iter()
+        .map(|(output, level)| (output.id, level))
+        .collect())
 }
 
 /// Returns `sends`, or for a cue marked as having lost its outputs while it

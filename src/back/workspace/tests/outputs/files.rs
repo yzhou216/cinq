@@ -100,3 +100,15 @@ fn an_output_after_one_whose_head_has_a_comment_is_named_by_its_place() {
         Some("line 5, column 1: output 2: missing field `channels`")
     );
 }
+
+#[test]
+fn a_cue_that_sends_twice_to_one_output_by_names_with_spaces_cannot_be_read() {
+    let text = "[[output]]\nname = \"House\"\nchannels = \"1-2\"\n\
+                [[list]]\nname = \"Main\"\n\
+                [[list.cue]]\nid = 1\nkind = \"audio\"\n\
+                [list.cue.sends]\nHouse = -3.0\n\"House \" = -6.0\n";
+    assert_eq!(
+        Workspace::from_show(text, "/").err().as_deref(),
+        Some("the cue with the id 1 sends to the output House more than once")
+    );
+}
