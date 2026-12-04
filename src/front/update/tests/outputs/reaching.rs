@@ -13,7 +13,7 @@ use super::super::{
 use crate::{
     back::{CueId, OutputId, Place},
     front::{
-        App, Message, Report,
+        App, Direction, Message, Report,
         keymap::Action,
         message::{Height, LineKey, Page, Spot},
     },
@@ -111,7 +111,7 @@ fn no_message_for_rows_reaches_the_cue_list_while_the_outputs_show() {
         Message::Paste(Place::Before, 2),
         Message::Delete(2),
         Message::Across(Action::Delete, Action::Next, None),
-        Message::Search { backward: false },
+        Message::Search(Direction::Forward),
         Message::Searching("a".to_owned()),
         Message::SearchKey(LineKey::Older),
         Message::SearchAccepted,

@@ -6,10 +6,6 @@
 //! that take the keys: the keys of a command so far, the text of a setting,
 //! the search line and the search before it, hint mode, the help page, and
 //! what has the keyboard
-//!
-//! The fields are private, so that the rule for how long half-typed input
-//! lives is kept here: a command typed halfway and the text of a setting
-//! survive only the messages that [`Typing::lingering`] lets them.
 
 use super::Keyboard;
 use crate::front::{
@@ -78,17 +74,6 @@ impl Typing {
         &self.keyboard
     }
 
-    /// Returns the typing after a message, which drops the keys of a command
-    /// typed halfway unless the message is one that `waiting` lets them wait
-    /// through, and the text of a setting unless `kept`
-    pub(in crate::front) fn lingering(self, waiting: bool, kept: bool) -> Self {
-        Self {
-            keys: if waiting { self.keys } else { Vec::new() },
-            typed: self.typed.filter(|_| kept),
-            ..self
-        }
-    }
-
     pub(in crate::front) fn with_pressed_in(self, pressed_in: Option<Setting>) -> Self {
         Self { pressed_in, ..self }
     }
@@ -147,6 +132,3 @@ impl Typing {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

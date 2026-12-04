@@ -8,7 +8,7 @@ use std::{ffi::OsString, net::IpAddr, path::PathBuf};
 
 use iced::{mouse, window};
 
-use super::{Focus, Fold, Height, LineKey, Page, Report, Setting, Tab};
+use super::{Direction, Focus, Fold, Height, LineKey, Page, Report, Setting, Tab};
 use crate::{
     back::{CueId, Device, Edit, Kind, OutputId, PatchEdit, Place, Remote},
     front::{
@@ -66,10 +66,8 @@ pub enum Message {
     Back(usize),
     Forward(usize),
     /// Opens the search line, which selects the rows that its text matches,
-    /// searching up the list when `backward`
-    Search {
-        backward: bool,
-    },
+    /// searching up the list when `Backward`
+    Search(Direction),
     Searching(String),
     /// Recalls a search into the search line with a key of Vim's command
     /// line

@@ -8,7 +8,7 @@ use super::{focusing, opened};
 use crate::{
     back::CueId,
     front::{
-        App, Caret, Focus,
+        App, Caret, Direction, Focus,
         update::tests::{field_keys, press},
     },
 };
@@ -102,7 +102,7 @@ fn keys_of_search_help_and_hints_answer_from_the_stage_window_that_the_main_wind
     assert_eq!(typed(Key::Named(Named::F1), true), words);
     assert_eq!(typed(Key::Character("f".into()), true), words);
     assert_eq!(typed(Key::Named(Named::F1), false), None);
-    let (searched, _) = focusing(opened(), true).searching(false);
+    let (searched, _) = focusing(opened(), true).searching(Direction::Forward);
     assert_eq!(searched.notices.remark, words);
 }
 

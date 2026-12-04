@@ -21,7 +21,7 @@ impl Message {
                 | Message::InView(..)
                 | Message::Report(Report::Reached { .. })
                 | Message::Place(..)
-                | Message::Search { .. }
+                | Message::Search(_)
                 | Message::Searching(_)
                 | Message::SearchKey(_)
                 | Message::SearchAccepted

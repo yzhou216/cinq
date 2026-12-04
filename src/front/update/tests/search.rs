@@ -7,7 +7,7 @@ mod closing;
 use super::one_list;
 use crate::{
     back::{Cue, CueId, Kind},
-    front::{App, Message, Report},
+    front::{App, Direction, Message, Report},
 };
 
 /// Returns the interface with `selected` selected in a show of five fade cues
@@ -25,20 +25,20 @@ pub(super) fn stormy(selected: Option<CueId>) -> App {
     one_list(cues, selected)
 }
 
-pub(super) fn opening(app: App, backward: bool) -> App {
-    app.handled(Message::Search { backward }).0
+pub(super) fn opening(app: App, direction: Direction) -> App {
+    app.handled(Message::Search(direction)).0
 }
 
-fn opened_with(selected: Option<CueId>, backward: bool) -> App {
-    opening(stormy(selected), backward)
+fn opened_with(selected: Option<CueId>, direction: Direction) -> App {
+    opening(stormy(selected), direction)
 }
 
 pub(super) fn opened(selected: u32) -> App {
-    opened_with(Some(CueId(selected)), false)
+    opened_with(Some(CueId(selected)), Direction::Forward)
 }
 
 pub(super) fn opened_backward(selected: u32) -> App {
-    opened_with(Some(CueId(selected)), true)
+    opened_with(Some(CueId(selected)), Direction::Backward)
 }
 
 pub(super) fn typed(app: App, text: &str) -> App {
@@ -84,7 +84,7 @@ fn search_up_the_list_selects_the_first_cue_above_the_selection_that_holds_the_t
         opened_backward(2)
             .typing
             .search()
-            .is_some_and(|s| s.backward)
+            .is_some_and(|s| s.direction == Direction::Backward)
     );
 }
 

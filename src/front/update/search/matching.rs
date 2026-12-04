@@ -7,29 +7,37 @@
 //! A row is the texts that a search matches: those that its columns show, but
 //! for the state.
 
+use crate::front::Direction;
+
 #[cfg(test)]
 mod tests;
 
 /// Returns the `count` rows that follow `row` down the list, wrapping around
-/// and ending on `row`, or up the list when `backward`.  Without a row they
-/// begin at the top, or at the bottom going up.
-fn rows_after(row: Option<usize>, count: usize, backward: bool) -> impl Iterator<Item = usize> {
-    let row = row.unwrap_or(if backward { 0 } else { count.saturating_sub(1) });
-    (1..=count).map(move |offset| {
-        if backward {
-            (row + count - offset % count) % count
-        } else {
-            (row + offset) % count
-        }
+/// and ending on `row`, or up the list when `direction` is backward.  Without a
+/// row they begin at the top, or at the bottom going up.
+fn rows_after(
+    row: Option<usize>,
+    count: usize,
+    direction: Direction,
+) -> impl Iterator<Item = usize> {
+    let row = row.unwrap_or(match direction {
+        Direction::Forward => count.saturating_sub(1),
+        Direction::Backward => 0,
+    });
+    (1..=count).map(move |offset| match direction {
+        Direction::Forward => (row + offset) % count,
+        Direction::Backward => (row + count - offset % count) % count,
     })
 }
 
 /// Tells whether a step from row `from` to row `to` went past the end of the
 /// list, which a step to the same row does, as the only match is the one
 /// that it began on.  A step with no row at either end went nowhere.
-pub(super) fn wrapped(from: Option<usize>, to: Option<usize>, backward: bool) -> bool {
-    from.zip(to)
-        .is_some_and(|(from, to)| if backward { to >= from } else { to <= from })
+pub(super) fn wrapped(from: Option<usize>, to: Option<usize>, direction: Direction) -> bool {
+    from.zip(to).is_some_and(|(from, to)| match direction {
+        Direction::Forward => to <= from,
+        Direction::Backward => to >= from,
+    })
 }
 
 /// Returns `text` in lowercase, with the letters that a search takes for
@@ -61,10 +69,10 @@ pub(super) fn found(
     rows: &[Vec<String>],
     text: &str,
     row: Option<usize>,
-    backward: bool,
+    direction: Direction,
 ) -> Option<usize> {
     let needle = folded(text);
-    rows_after(row, rows.len(), backward).find(|&row| matches(&rows[row], &needle))
+    rows_after(row, rows.len(), direction).find(|&row| matches(&rows[row], &needle))
 }
 
 pub(super) fn matching(rows: &[Vec<String>], text: &str) -> usize {

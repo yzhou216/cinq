@@ -10,7 +10,7 @@ use super::{
 };
 use crate::{
     back::CueId,
-    front::{App, Message, update::Searched},
+    front::{App, Direction, Message, update::Searched},
 };
 
 fn stepped(app: App, offset: isize) -> App {
@@ -31,7 +31,9 @@ fn stepping(app: App, offsets: impl IntoIterator<Item = isize>) -> Vec<u32> {
 
 /// Whether a line for a search is open and searches down the list
 fn searching_down(app: App) -> bool {
-    app.typing.search().is_some_and(|search| !search.backward)
+    app.typing
+        .search()
+        .is_some_and(|search| search.direction == Direction::Forward)
 }
 
 #[test]
@@ -65,7 +67,9 @@ fn the_keys_of_next_and_previous_match_name_the_direction_in_a_search_up_the_lis
     assert!(searching_down(typing(up(), "/")));
     let help = typing(up(), "?");
     assert!(
-        help.typing.help() && help.typing.search().is_none() && help.typing.searched().backward
+        help.typing.help()
+            && help.typing.search().is_none()
+            && help.typing.searched().direction == Direction::Backward
     );
 }
 
@@ -90,12 +94,13 @@ fn next_and_previous_match_keys_step_with_the_count() {
 #[test]
 fn empty_line_accepted_repeats_the_last_search_in_the_direction_of_the_line() {
     let accepted = searched(opened(1), "storm");
-    let (again, _) = opening(accepted, false).handled(Message::SearchAccepted);
+    let (again, _) = opening(accepted, Direction::Forward).handled(Message::SearchAccepted);
     assert!(again.typing.search().is_none());
     assert_eq!(landed(again), Some(1));
-    let (up, _) = opening(searched(opened(1), "storm"), true).handled(Message::SearchAccepted);
+    let (up, _) =
+        opening(searched(opened(1), "storm"), Direction::Backward).handled(Message::SearchAccepted);
     assert_eq!(up.navigation.selected(), Some(CueId(1)));
-    assert!(up.typing.searched().backward);
+    assert_eq!(up.typing.searched().direction, Direction::Backward);
 }
 
 #[test]

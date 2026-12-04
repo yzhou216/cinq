@@ -21,7 +21,7 @@ use iced::{
     },
 };
 
-use crate::front::layout;
+use crate::front::{Direction, layout};
 
 /// Field of the window, in the order of the window
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,10 +35,10 @@ pub(in crate::front::update) fn unfocus<T: Send + 'static>() -> Task<T> {
 }
 
 /// Moves the keyboard to the field after the one that has it, or before it
-/// when `backward`, or to the first or last where none has it, and takes it
-/// from every field when it moves past the last or the first
-pub(in crate::front::update) fn move_focus<T: Send + 'static>(backward: bool) -> Task<T> {
-    operate(Reading::new(layout::INSPECTOR)).then(move |slots| match chosen(&slots, backward) {
+/// when `direction` is backward, or to the first or last where none has it,
+/// and takes it from every field when it moves past the last or the first
+pub(in crate::front::update) fn move_focus<T: Send + 'static>(direction: Direction) -> Task<T> {
+    operate(Reading::new(layout::INSPECTOR)).then(move |slots| match chosen(&slots, direction) {
         Some(target) => operate::<T>(Giving { visited: 0, target }),
         None => Task::none(),
     })
@@ -48,7 +48,7 @@ pub(in crate::front::update) fn move_focus<T: Send + 'static>(backward: bool) ->
 /// in the order of this module, where the fields of the inspector come first,
 /// or the count of the fields where the next stop is no field, which gives the
 /// keys back to the list
-fn chosen(slots: &[Slot], backward: bool) -> Option<usize> {
+fn chosen(slots: &[Slot], direction: Direction) -> Option<usize> {
     let (inspector, window): (Vec<usize>, Vec<usize>) =
         (0..slots.len()).partition(|&at| slots[at].inspector);
     let order: Vec<usize> = inspector.into_iter().chain(window).collect();
@@ -62,7 +62,11 @@ fn chosen(slots: &[Slot], backward: bool) -> Option<usize> {
         .iter()
         .position(|&at| slots[at].focused)
         .unwrap_or(order.len());
-    let next = (here + if backward { stops - 1 } else { 1 }) % stops;
+    let step = match direction {
+        Direction::Forward => 1,
+        Direction::Backward => stops - 1,
+    };
+    let next = (here + step) % stops;
     Some(order.get(next).copied().unwrap_or(slots.len()))
 }
 

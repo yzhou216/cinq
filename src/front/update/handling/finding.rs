@@ -11,7 +11,7 @@ use super::{App, Message};
 impl App {
     pub(super) fn searched_by(self, message: Message) -> (Self, Task<Message>) {
         match message {
-            Message::Search { backward } => self.searching(backward),
+            Message::Search(direction) => self.searching(direction),
             Message::Searching(text) => self.search_typed(text),
             Message::SearchKey(key) => self.search_edited(key),
             Message::SearchAccepted => self.search_accepted(),

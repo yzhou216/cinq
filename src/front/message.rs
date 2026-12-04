@@ -6,6 +6,7 @@
 //! and the keys send, and the reports of the clock, of the configuration
 //! file's watch, and of the work done on threads of its own
 
+mod direction;
 mod field;
 mod line;
 pub(super) mod reasons;
@@ -17,6 +18,7 @@ mod spot;
 mod tab;
 mod variants;
 
+pub use direction::Direction;
 pub use field::{Caret, Focus, Setting};
 pub use line::LineKey;
 pub use report::Report;

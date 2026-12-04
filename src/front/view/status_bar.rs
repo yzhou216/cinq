@@ -34,11 +34,14 @@ use super::{
     LINE, SEARCH, SPACING, columns_in, columns_width, format, giving_way, keep_keys, line_height,
     line_keys, no_match, theme, warnings,
 };
-use crate::front::{App, Message, Search, keymap::Action};
+use crate::front::{App, Direction, Message, Search, keymap::Action};
 
 /// Mark of the search line, `?` for a search that goes up the list, as in Vim
-fn mark(backward: bool) -> &'static str {
-    if backward { "?" } else { "/" }
+fn mark(direction: Direction) -> &'static str {
+    match direction {
+        Direction::Forward => "/",
+        Direction::Backward => "?",
+    }
 }
 
 /// Fewest columns that the search line keeps for itself, which the hints
@@ -118,7 +121,7 @@ fn search_columns(text: &str, warned: bool, outputs: bool) -> usize {
     } else {
         0
     };
-    (mark(false).width() + text.width() + told).max(SEARCH_ROOM)
+    (mark(Direction::Forward).width() + text.width() + told).max(SEARCH_ROOM)
 }
 
 /// Search line: its mark, the text typed, and a note that no cue matches
@@ -131,7 +134,7 @@ fn search_line<'a>(app: &'a App, search: &'a Search) -> Element<'a, Message> {
         .on_submit(Message::SearchAccepted)
         .padding(0)
         .style(theme::line);
-    let line = row![text(mark(search.backward)), field]
+    let line = row![text(mark(search.direction)), field]
         .push(search.warned.then(|| {
             container(
                 text(no_match(app.navigation.outputs_shown()))

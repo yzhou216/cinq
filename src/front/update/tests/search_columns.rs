@@ -5,7 +5,7 @@
 use super::{after, one_list, output_editing::on, output_rows::at, search::searched};
 use crate::{
     back::{Advance, Channels, Command, Cue, CueId, Device, Kind, OutputEdit, OutputId},
-    front::{App, Message},
+    front::{App, Direction, Message},
     testing::{loaded, sound},
 };
 
@@ -37,7 +37,7 @@ fn listed() -> App {
             .apply(loaded(1, "storm/rumble.ogg", sound(12.0))),
         ..app
     }
-    .handled(Message::Search { backward: false })
+    .handled(Message::Search(Direction::Forward))
     .0
 }
 
@@ -89,7 +89,7 @@ fn outputs() -> App {
         ));
     after(
         App { workspace, ..app },
-        [Message::Search { backward: false }],
+        [Message::Search(Direction::Forward)],
     )
 }
 

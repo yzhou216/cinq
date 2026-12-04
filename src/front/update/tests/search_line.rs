@@ -10,7 +10,7 @@ use super::{
 };
 use crate::{
     back::CueId,
-    front::{App, Message, message::LineKey, update::Searched},
+    front::{App, Direction, Message, message::LineKey, update::Searched},
 };
 
 fn keyed(app: App, keys: &[LineKey]) -> App {
@@ -24,7 +24,7 @@ fn text(app: &App) -> Option<&str> {
 
 /// Accepts each of `words` as a search in turn, then opens the line again
 fn after_searching(words: &[&str]) -> App {
-    let open = |app: App| app.handled(Message::Search { backward: false }).0;
+    let open = |app: App| app.handled(Message::Search(Direction::Forward)).0;
     let app = words.iter().fold(stormy(Some(CueId(2))), |app, word| {
         searched(open(app), word)
     });
@@ -77,7 +77,7 @@ fn typing_after_a_recall_starts_the_recall_afresh() {
 #[test]
 fn history_keeps_each_search_once_the_newest_last_and_at_most_fifty() {
     let many = (0..60).fold(Searched::default(), |searched, number| {
-        searched.accepting(format!("cue{number}"), false)
+        searched.accepting(format!("cue{number}"), Direction::Forward)
     });
     let history = &many.history;
     assert_eq!(history.len(), 50);

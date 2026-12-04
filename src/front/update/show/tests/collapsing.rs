@@ -5,7 +5,10 @@
 use super::*;
 use crate::{
     back::Cue,
-    front::{Message, message::Fold},
+    front::{
+        Message,
+        message::{Direction, Fold},
+    },
     testing::fresh,
 };
 
@@ -42,7 +45,7 @@ fn a_show_opens_with_its_groups_collapsed_and_saved() {
 
 /// Returns the opened show with a search for rain typed, which opens the group
 fn searching_rain() -> App {
-    let (app, _) = opened_closed().handled(Message::Search { backward: false });
+    let (app, _) = opened_closed().handled(Message::Search(Direction::Forward));
     app.handled(Message::Searching("rain".to_owned())).0
 }
 

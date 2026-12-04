@@ -7,15 +7,15 @@ use super::{
     search::{opening, searched, typed},
     *,
 };
-use crate::front::message::Fold;
+use crate::front::{Direction, message::Fold};
 
-fn closing(from: u32, backward: bool) -> App {
-    opening(folded(collapsed(from), Fold::CloseAll), backward)
+fn closing(from: u32, direction: Direction) -> App {
+    opening(folded(collapsed(from), Fold::CloseAll), direction)
 }
 
 #[test]
 fn cancelled_search_closes_what_it_opened() {
-    let found = typed(closing(7, true), "gust");
+    let found = typed(closing(7, Direction::Backward), "gust");
     assert_eq!(selected(&found), Some(5));
     assert!(!closed(&found, 2) && !closed(&found, 4));
     let cancelled = found.search_cancelled();
@@ -25,8 +25,8 @@ fn cancelled_search_closes_what_it_opened() {
 
 #[test]
 fn control_c_and_escape_close_what_the_preview_opened() {
-    let found = typed(closing(7, true), "gust");
-    let (control_c, _) = typed(closing(7, true), "gust").handled(Message::Cancel);
+    let found = typed(closing(7, Direction::Backward), "gust");
+    let (control_c, _) = typed(closing(7, Direction::Backward), "gust").handled(Message::Cancel);
     let (escape, _) = found.handled(Message::Panic);
     for cancelled in [control_c, escape] {
         assert!(cancelled.typing.search().is_none());
@@ -37,7 +37,7 @@ fn control_c_and_escape_close_what_the_preview_opened() {
 
 #[test]
 fn only_the_groups_that_hide_the_match_stay_open_while_typing() {
-    let deep = typed(closing(1, false), "gust");
+    let deep = typed(closing(1, Direction::Forward), "gust");
     assert!(!closed(&deep, 2) && !closed(&deep, 4));
     let shallow = typed(deep, "thunder");
     assert_eq!(selected(&shallow), Some(3));
@@ -52,7 +52,7 @@ fn only_the_groups_that_hide_the_match_stay_open_while_typing() {
 
 #[test]
 fn a_group_that_was_open_before_the_search_stays_open() {
-    let open = opening(folded(collapsed(1), Fold::OpenAll), false);
+    let open = opening(folded(collapsed(1), Fold::OpenAll), Direction::Forward);
     let found = typed(open, "gust");
     assert_eq!(selected(&found), Some(5));
     let cancelled = found.search_cancelled();
@@ -61,14 +61,14 @@ fn a_group_that_was_open_before_the_search_stays_open() {
 
 #[test]
 fn accepting_the_search_keeps_the_groups_of_the_match_open() {
-    let accepted = searched(closing(1, false), "gust");
+    let accepted = searched(closing(1, Direction::Forward), "gust");
     assert_eq!(selected(&accepted), Some(5));
     assert!(!closed(&accepted, 2) && !closed(&accepted, 4));
 }
 
 #[test]
 fn the_keys_of_the_next_match_keep_the_groups_they_open() {
-    let accepted = searched(closing(1, false), "r");
+    let accepted = searched(closing(1, Direction::Forward), "r");
     assert_eq!(selected(&accepted), Some(2));
     let next = accepted.handled(Message::SearchStep(1)).0;
     assert_eq!(selected(&next), Some(3));

@@ -13,7 +13,7 @@ use super::{after, show};
 use crate::{
     back::{CueId, Place},
     front::{
-        App, Message,
+        App, Direction, Message,
         app::{Held, Keyboard},
         fixtures::Field,
     },
@@ -96,7 +96,7 @@ fn a_go_that_moves_the_selection_takes_the_keyboard_from_its_field() {
 
 #[test]
 fn the_selection_that_follows_the_search_line_leaves_it_the_keyboard() {
-    let searching = after(held(), [Message::Search { backward: false }]);
+    let searching = after(held(), [Message::Search(Direction::Forward)]);
     assert_eq!(
         acted(searching, Message::Searching("7".to_owned())),
         (true, true)

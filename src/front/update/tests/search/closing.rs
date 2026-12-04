@@ -5,7 +5,7 @@
 use iced::keyboard::{Key, key::Named};
 
 use super::{super::press, *};
-use crate::front::view;
+use crate::front::{Direction, view};
 
 #[test]
 fn enter_accepts_the_search_and_closes_the_line() {
@@ -18,9 +18,9 @@ fn enter_accepts_the_search_and_closes_the_line() {
         ),
         (Some(CueId(4)), "storm")
     );
-    assert!(!accepted.typing.searched().backward);
-    let (backward, _) = typed(opened_backward(2), "storm").handled(Message::SearchAccepted);
-    assert!(backward.typing.searched().backward);
+    assert_eq!(accepted.typing.searched().direction, Direction::Forward);
+    let (up, _) = typed(opened_backward(2), "storm").handled(Message::SearchAccepted);
+    assert_eq!(up.typing.searched().direction, Direction::Backward);
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn search_with_no_match_leaves_the_selection_where_it_began_and_tells_so() {
         (Some(CueId(2)), "")
     );
     assert_eq!(
-        typed(typed(opened_with(None, false), "w"), "wz")
+        typed(typed(opened_with(None, Direction::Forward), "w"), "wz")
             .navigation
             .selected(),
         None

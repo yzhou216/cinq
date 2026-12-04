@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::front::{Message, message::Fold};
+use crate::front::{
+    Message,
+    message::{Direction, Fold},
+};
 
 #[test]
 fn folding_actions_send_the_fold_they_name_whatever_the_count() {
@@ -50,10 +53,10 @@ fn deleting_and_moving_take_the_count_and_the_menu_keys_send_nothing() {
 fn searching_backward_asks_the_search_line_to_run_backward() {
     assert!(matches!(
         Action::SearchBackward.message(None),
-        Message::Search { backward: true }
+        Message::Search(Direction::Backward)
     ));
     assert!(matches!(
         Action::Search.message(None),
-        Message::Search { backward: false }
+        Message::Search(Direction::Forward)
     ));
 }

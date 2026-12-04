@@ -33,16 +33,15 @@ mod stepping;
 use iced::{Task, widget::operation};
 
 use super::{focus::unfocus, keys::MAIN_WINDOW};
-use crate::front::{App, Message, layout};
+use crate::front::{App, Direction, Message, layout};
 pub(in crate::front) use state::{Search, Searched};
 
 /// What the status bar tells when a search goes past the end of the list and
 /// goes on from the other end, as Vim tells when the search hits the bottom
-fn continued(backward: bool) -> &'static str {
-    if backward {
-        "Search continued at the bottom"
-    } else {
-        "Search continued at the top"
+fn continued(direction: Direction) -> &'static str {
+    match direction {
+        Direction::Forward => "Search continued at the top",
+        Direction::Backward => "Search continued at the bottom",
     }
 }
 
@@ -51,7 +50,7 @@ impl App {
     /// the keyboard while the stage window has it, since the keys typed
     /// there would never reach the field, so that the status bar says that
     /// the main window takes the key.
-    pub(in crate::front) fn searching(self, backward: bool) -> (Self, Task<Message>) {
+    pub(in crate::front) fn searching(self, direction: Direction) -> (Self, Task<Message>) {
         if self.stage.has_keyboard() {
             return (
                 Self {
@@ -61,7 +60,7 @@ impl App {
                 Task::none(),
             );
         }
-        let search = Search::opened_at(self.spot(), backward);
+        let search = Search::opened_at(self.spot(), direction);
         (
             Self {
                 typing: self.typing.with_search(Some(search)),

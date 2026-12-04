@@ -7,7 +7,7 @@ use iced::Rectangle;
 use iced_runtime::{Action, task::into_stream};
 
 use super::{super::focus_order::move_focus, *};
-use crate::front::fixtures::Field;
+use crate::front::{Direction, fixtures::Field};
 
 /// Visits one widget per entry of `fields`, as iced does for each window in
 /// turn, each with the identity it names, and returns what a [`Holding`] finds
@@ -115,7 +115,7 @@ fn last(messages: &[Message]) -> Option<Held> {
 
 #[test]
 fn the_answer_after_tab_is_for_the_field_that_tab_reached() {
-    let tab = || move_focus::<Message>(false);
+    let tab = || move_focus::<Message>(Direction::Forward);
     let reached = last(&Window::new().run(tab().chain(held()))).unwrap();
     assert!(reached.any && reached.file);
     // Asked beside the move instead, each answer stays one Tab behind

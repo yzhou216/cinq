@@ -31,7 +31,7 @@ use super::{
 };
 use crate::{
     back::{Command, Workspace},
-    front::{App, app::Notices, keymap::Action, notice::Notice, texts::NO_MATCH},
+    front::{App, Direction, app::Notices, keymap::Action, notice::Notice, texts::NO_MATCH},
     testing::memo,
 };
 use fixtures::{
@@ -140,7 +140,10 @@ fn hints_give_way_to_the_text_of_the_search_line_and_its_note() {
 
 #[test]
 fn the_search_line_starts_with_a_slash_or_a_question_mark_for_a_search_up() {
-    assert_eq!((mark(false), mark(true)), ("/", "?"));
+    assert_eq!(
+        (mark(Direction::Forward), mark(Direction::Backward)),
+        ("/", "?")
+    );
 }
 
 #[test]

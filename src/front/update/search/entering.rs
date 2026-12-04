@@ -24,11 +24,11 @@ impl App {
         if text.is_empty() && search.text.is_empty() {
             return self.search_cancelled().revealed_unfocused();
         }
-        let (began, backward) = (search.began, search.backward);
+        let (began, direction) = (search.began, search.direction);
         let row = self.position_of(began);
-        let matched = found(&self.row_texts(), &text, row, backward);
+        let matched = found(&self.row_texts(), &text, row, direction);
         let missed = !text.is_empty() && matched.is_none();
-        let went_round = wrapped(row, matched, backward);
+        let went_round = wrapped(row, matched, direction);
         let app = Self {
             typing: self.typing.with_search_changed(|search| Search {
                 text,
@@ -39,7 +39,7 @@ impl App {
             }),
             notices: self
                 .notices
-                .with_remark(went_round.then(|| continued(backward))),
+                .with_remark(went_round.then(|| continued(direction))),
             ..self
         };
         app.search_reclosed()
@@ -58,7 +58,7 @@ impl App {
         };
         if search.text.is_empty() {
             let searched = Searched {
-                backward: search.backward,
+                direction: search.direction,
                 ..self.typing.searched().clone()
             };
             let (app, task) = Self {
@@ -77,9 +77,9 @@ impl App {
             .typing
             .searched()
             .clone()
-            .accepting(search.text.clone(), search.backward);
-        let went_round = wrapped(self.position_of(began), self.position(), searched.backward);
-        let remark = went_round.then(|| continued(searched.backward));
+            .accepting(search.text.clone(), search.direction);
+        let went_round = wrapped(self.position_of(began), self.position(), searched.direction);
+        let remark = went_round.then(|| continued(searched.direction));
         // Moves of the preview were no jumps, so the jump is the one from
         // where the search began to the match
         Self {

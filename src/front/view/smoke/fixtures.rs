@@ -11,7 +11,7 @@ use strum::VariantArray;
 
 use crate::{
     back::{Command, Cue, CueId, Fault, InstrumentId, Kind, OutputId, PatchEdit, Workspace},
-    front::{App, Problems, app::Navigation, update::Hints},
+    front::{App, Direction, Problems, app::Navigation, update::Hints},
     testing::{fresh, loaded, silent, sound},
 };
 
@@ -89,7 +89,7 @@ pub(super) fn running(app: App) -> App {
 /// Opens the search line with `text` typed, which the line tells does not
 /// match when `missed`
 pub(super) fn searching(app: App, text: &str, missed: bool) -> App {
-    let (app, _) = app.searching(false);
+    let (app, _) = app.searching(Direction::Forward);
     app.typing_changed(|typing| {
         typing.with_search_changed(|mut search| {
             search.text = text.to_owned();

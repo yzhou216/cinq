@@ -107,7 +107,7 @@ fn family(message: &Message) -> Family {
         | Message::Across(..)
         | Message::Undo(..)
         | Message::Redo(..) => Family::Changing,
-        Message::Search { .. }
+        Message::Search(_)
         | Message::Searching(..)
         | Message::SearchKey(..)
         | Message::SearchAccepted

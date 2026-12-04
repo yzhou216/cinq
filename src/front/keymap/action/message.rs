@@ -9,7 +9,7 @@ use crate::{
     back::Place,
     front::{
         Caret, Focus, Message,
-        message::{Fold, Height, Page},
+        message::{Direction, Fold, Height, Page},
     },
 };
 
@@ -49,8 +49,8 @@ impl Action {
             Action::PreviousTab => Message::StepTab(-step),
             Action::Back => Message::Back(times),
             Action::Forward => Message::Forward(times),
-            Action::Search => Message::Search { backward: false },
-            Action::SearchBackward => Message::Search { backward: true },
+            Action::Search => Message::Search(Direction::Forward),
+            Action::SearchBackward => Message::Search(Direction::Backward),
             Action::NextMatch => Message::SearchStep(step),
             Action::PreviousMatch => Message::SearchStep(-step),
             Action::Edit => Message::Focus(Focus::Name(Caret::End)),

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::front::{Message, app::Navigation};
+use crate::front::{Direction, Message, app::Navigation};
 
 #[test]
 fn opening_another_show_clears_the_places_to_go_back_to() {
@@ -29,7 +29,7 @@ fn opening_another_show_resets_the_rows_of_a_half_page_that_a_count_set() {
 
 #[test]
 fn opening_a_show_closes_the_search_line() {
-    let (searching, _) = storm().searching(true);
+    let (searching, _) = storm().searching(Direction::Backward);
     assert!(searching.typing.search().is_some());
     let app = searching.opened(found(Some(CALM), Some(SHOW), None));
     assert!(app.typing.search().is_none());

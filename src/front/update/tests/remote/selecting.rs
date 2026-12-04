@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::front::Direction;
 
 #[test]
 fn playhead_moves_standby_and_selects_the_cue_in_its_list() {
@@ -90,7 +91,7 @@ fn cue_number_that_no_cue_has_leaves_typed_keys_be_and_hint_mode_only_for_a_new_
 
 #[test]
 fn command_that_moves_the_selection_closes_the_search_line_it_unfocuses() {
-    let searching = |id| super::search::opening(playable(Some(CueId(id))), false);
+    let searching = |id| super::search::opening(playable(Some(CueId(id))), Direction::Forward);
     let moved = remote(searching(1), Remote::Go);
     assert_eq!(moved.navigation.selected(), Some(CueId(2)));
     assert!(moved.typing.search().is_none());

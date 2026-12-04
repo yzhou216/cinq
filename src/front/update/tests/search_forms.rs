@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     back::{Cue, CueId, Kind},
-    front::App,
+    front::{App, Direction},
 };
 
 /// Returns the cue list of the names, numbered from one, with the first
@@ -27,7 +27,7 @@ fn named(names: &[&str]) -> App {
             .build()
         })
         .collect();
-    opening(one_list(cues, Some(CueId(1))), false)
+    opening(one_list(cues, Some(CueId(1))), Direction::Forward)
 }
 
 fn lands(names: &[&str], text: &str) -> Option<u32> {
@@ -59,7 +59,10 @@ fn a_name_over_several_lines_is_found_as_the_one_line_that_the_list_shows() {
 
 #[test]
 fn a_search_in_a_list_of_no_cues_tells_that_no_cue_matches() {
-    let app = typed(opening(one_list(Vec::new(), None), false), "storm");
+    let app = typed(
+        opening(one_list(Vec::new(), None), Direction::Forward),
+        "storm",
+    );
     assert!(app.typing.search().is_some_and(|search| search.warned));
     assert_eq!(landed(app), None);
 }

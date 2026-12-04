@@ -14,7 +14,7 @@ use super::{
 };
 use crate::{
     back::CueId,
-    front::{App, Message, message::Focus},
+    front::{App, Direction, Message, message::Focus},
 };
 
 #[test]
@@ -84,7 +84,7 @@ fn the_keys_of_next_and_previous_match_are_jumps() {
 
 #[test]
 fn an_empty_line_accepted_repeats_the_search_as_a_jump() {
-    let again = opening(searched(opened(1), "storm"), false)
+    let again = opening(searched(opened(1), "storm"), Direction::Forward)
         .handled(Message::SearchAccepted)
         .0;
     assert_eq!(again.navigation.selected(), Some(CueId(1)));

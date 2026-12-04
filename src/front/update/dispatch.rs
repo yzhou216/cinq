@@ -90,14 +90,21 @@ impl App {
         // another window, as one that another program took and gave back
         let waiting =
             halfway.typing() && !matches!(message, Message::Report(Report::WindowFocused(_)));
+        let typing = if waiting {
+            app.typing
+        } else {
+            app.typing.with_keys(Vec::new())
+        };
+        let typing = if halfway.applies_text() {
+            typing.with_typed(None)
+        } else {
+            typing
+        };
         let app = Self {
-            typing: app
-                .typing
-                .lingering(waiting, !halfway.applies_text())
-                .with_pressed_in(match message {
-                    Message::ClickedIn(setting) => Some(setting),
-                    _ => None,
-                }),
+            typing: typing.with_pressed_in(match message {
+                Message::ClickedIn(setting) => Some(setting),
+                _ => None,
+            }),
             notices: app.notices.while_typing(halfway.typing()),
             ..app
         };

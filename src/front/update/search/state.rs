@@ -5,12 +5,15 @@
 //! State of a search, the line while it is open and the search accepted last
 
 use super::line::Recall;
-use crate::{back::CueId, front::Spot};
+use crate::{
+    back::CueId,
+    front::{Direction, Spot},
+};
 
 pub(in crate::front) struct Search {
     pub text: String,
-    /// Whether the search goes up the list, as Vim's `?` does
-    pub backward: bool,
+    /// Way through the list, which is up it for Vim's `?`
+    pub direction: Direction,
     /// Selection as it was when the line opened, where cancelling the search
     /// puts it back and where the search looks first
     pub(super) began: Spot,
@@ -30,17 +33,17 @@ pub(in crate::front) struct Search {
 #[derive(Default, Clone)]
 pub(in crate::front) struct Searched {
     pub text: String,
-    pub backward: bool,
+    pub direction: Direction,
     /// Searches accepted before, oldest first, which the keys of recall go
     /// through.  Nothing clears them.
     pub history: Vec<String>,
 }
 
 impl Search {
-    pub(super) fn opened_at(began: Spot, backward: bool) -> Self {
+    pub(super) fn opened_at(began: Spot, direction: Direction) -> Self {
         Self {
             text: String::new(),
-            backward,
+            direction,
             began,
             missed: false,
             warned: false,

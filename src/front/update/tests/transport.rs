@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
-use crate::front::{app::Keyboard, update::Stage};
+use crate::front::{Direction, app::Keyboard, update::Stage};
 
 /// Returns the places where the keys reach the update, with cue 1 playing
 /// and standby on cue 2: the cue list, show mode, the help page, hint mode,
@@ -59,7 +59,7 @@ fn the_space_bar_fires_go_from_every_place() {
 fn escape_panics_from_every_place() {
     places()
         .into_iter()
-        .chain([("search line", playing().searching(false).0)])
+        .chain([("search line", playing().searching(Direction::Forward).0)])
         .for_each(|(place, app)| {
             assert!(!fading(&app), "{place}");
             let (panicked, _) = app.typed(press(Key::Named(Named::Escape)), false);

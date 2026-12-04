@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::{super::after, at, cue_list_kept, outputs};
-use crate::front::{Message, update::search::Searched};
+use crate::front::{Direction, Message, update::search::Searched};
 
 fn searching(text: &str) -> [Message; 2] {
     [
-        Message::Search { backward: false },
+        Message::Search(Direction::Forward),
         Message::Searching(text.to_owned()),
     ]
 }

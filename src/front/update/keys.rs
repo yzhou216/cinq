@@ -20,7 +20,7 @@ use super::focus::{move_focus, reveal_focused, select_focused, unfocus};
 use crate::{
     back::Kind,
     front::{
-        App, Caret, Focus, Message, Tab,
+        App, Caret, Direction, Focus, Message, Tab,
         keymap::{Action, KeyPress, Press},
         layout,
     },
@@ -163,8 +163,14 @@ impl App {
                 in_field(layout::NAME, caret),
             ),
             Focus::Name(_) => (self, Task::none()),
-            Focus::Next => (self.without_search(), reached(move_focus(false))),
-            Focus::Previous => (self.without_search(), reached(move_focus(true))),
+            Focus::Next => (
+                self.without_search(),
+                reached(move_focus(Direction::Forward)),
+            ),
+            Focus::Previous => (
+                self.without_search(),
+                reached(move_focus(Direction::Backward)),
+            ),
             Focus::Cues => (self, unfocus()),
         }
     }

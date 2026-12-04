@@ -7,7 +7,7 @@ use super::{
     taken, texts,
 };
 use crate::front::{
-    App,
+    App, Direction,
     app::Notices,
     keymap::{Action, Keymap, Press, desk},
 };
@@ -139,7 +139,7 @@ fn the_bar_shows_keys_typed_so_far_joined_without_the_space_that_is_go() {
 #[test]
 fn the_search_line_of_a_keymap_with_no_key_to_cancel_names_the_key_that_leaves() {
     let hints = |text: &str| {
-        let (app, _) = opened_with(desk(""), false, false).searching(false);
+        let (app, _) = opened_with(desk(""), false, false).searching(Direction::Forward);
         let app = app.typing_changed(|typing| {
             typing.with_search_changed(|mut search| {
                 search.text = text.to_owned();
@@ -150,6 +150,6 @@ fn the_search_line_of_a_keymap_with_no_key_to_cancel_names_the_key_that_leaves()
     };
     assert!(hints("").contains(&"Backspace: leave".to_owned()));
     assert!(hints("kno").contains(&"Enter: find".to_owned()));
-    let (vi, _) = opened(false, false).searching(false);
+    let (vi, _) = opened(false, false).searching(Direction::Forward);
     assert!(has_hint(&vi, "Control+c: cancel"));
 }

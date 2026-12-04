@@ -13,7 +13,7 @@
 use iced::{Task, widget::operation};
 
 use super::{Search, Searched};
-use crate::front::{App, Message, layout, message::LineKey};
+use crate::front::{App, Direction, Message, layout, message::LineKey};
 
 /// Most searches that the history keeps
 const HISTORY: usize = 50;
@@ -32,7 +32,7 @@ impl Searched {
     /// Returns the search accepted last with `text` and its direction, and
     /// `text` the newest in the history, once, without the oldest past
     /// [`HISTORY`]
-    pub(in crate::front::update) fn accepting(self, text: String, backward: bool) -> Self {
+    pub(in crate::front::update) fn accepting(self, text: String, direction: Direction) -> Self {
         let history: Vec<String> = self
             .history
             .into_iter()
@@ -42,7 +42,7 @@ impl Searched {
         let past = history.len().saturating_sub(HISTORY);
         Self {
             text,
-            backward,
+            direction,
             history: history.into_iter().skip(past).collect(),
         }
     }
@@ -55,7 +55,7 @@ impl App {
         let Some(search) = self.typing.search() else {
             return (self, Task::none());
         };
-        let Some((text, recall)) = self.recalled(search, key == LineKey::Older) else {
+        let Some((text, recall)) = self.recalled(search, key) else {
             return (self, Task::none());
         };
         // Search recalled that reads as the text typed still takes its place
@@ -79,21 +79,20 @@ impl App {
     /// Returns the text of the nearest older or newer search that starts
     /// with the text typed, with where it is in the history, or the text
     /// typed when there is no newer one
-    fn recalled(&self, search: &Search, older: bool) -> Option<(String, Option<Recall>)> {
+    fn recalled(&self, search: &Search, key: LineKey) -> Option<(String, Option<Recall>)> {
         let history = &self.typing.searched().history;
         let Recall { typed, at } = search.recall.clone().unwrap_or(Recall {
             typed: search.text.clone(),
             at: history.len(),
         });
         let starts = |index: &usize| history[*index].starts_with(&typed);
-        let found = if older {
-            (0..at).rev().find(starts)
-        } else {
-            (at + 1..history.len()).find(starts)
+        let found = match key {
+            LineKey::Older => (0..at).rev().find(starts),
+            LineKey::Newer => (at + 1..history.len()).find(starts),
         };
         match found {
             Some(at) => Some((history[at].clone(), Some(Recall { typed, at }))),
-            None if !older && search.recall.is_some() => Some((typed, None)),
+            None if key == LineKey::Newer && search.recall.is_some() => Some((typed, None)),
             None => None,
         }
     }
