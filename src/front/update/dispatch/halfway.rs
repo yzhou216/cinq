@@ -30,9 +30,10 @@ pub(super) enum Halfway {
     /// A key, which goes on with the keys of a command typed halfway, and
     /// applies the text of a field first
     Key,
-    /// Typing into a field, or a click in it as to mend a typo, or a
-    /// command from the network that moves neither the selection nor the
-    /// keyboard: the text stays, and applies once the operator leaves
+    /// Typing into a field, or a click in it as to mend a typo, a command
+    /// from the network that moves neither the selection nor the keyboard,
+    /// or a new configuration: the text stays, and applies once the
+    /// operator leaves
     Within,
     /// Anything else, which drops the keys of a command and applies the
     /// text of a field before it acts
@@ -61,6 +62,9 @@ impl App {
         let inside = matches!(message, Message::Clicked | Message::Wheeled)
             && self.typing.pressed_in_typed();
         match message {
+            // Keys typed halfway went by the bindings before, while the text
+            // of a field is the operator's and waits for them to leave it
+            Message::Report(Report::Reconfigured(_)) => Halfway::Within,
             _ if passive(message) || self.aimless(message) => Halfway::Aside,
             Message::Typed { .. } => Halfway::Key,
             Message::SettingTyped(..) | Message::ClickedIn(..) => Halfway::Within,

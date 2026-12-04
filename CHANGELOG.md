@@ -465,6 +465,10 @@ Major changes and improvements in each release of cinq, newest first.
 - A video file whose edit list starts at the far end of time no longer ends
   cinq in a debug build, or gives wrong times in a release build.  It now
   plays or fails as any damaged file does.
+- A change of `config.toml` while a field is being typed in leaves its text
+  waiting until the operator leaves the field.  Before, the text applied at
+  once, so that a playing cue jumped to a level typed halfway, as the `-2` of
+  `-25`.
 
 ## v0.1.8
 

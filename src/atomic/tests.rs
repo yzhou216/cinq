@@ -14,7 +14,7 @@ use std::{
 
 use tempfile::TempDir;
 
-use super::{Durability::Cached, renamed_in_order, staged, write, write_ordered};
+use super::{Durability::Cached, next_serial, renamed_in_order, staged, write, write_ordered};
 
 #[cfg(unix)]
 #[test]
@@ -152,4 +152,10 @@ fn write_creates_the_directory_that_is_not_there() -> io::Result<()> {
     write(&file, "text", Cached)?;
     assert_eq!(fs::read_to_string(&file)?, "text");
     Ok(())
+}
+
+#[test]
+fn each_save_that_begins_gets_a_larger_serial() {
+    let serials: Vec<u64> = (0..3).map(|_| next_serial()).collect();
+    assert!(serials.windows(2).all(|pair| pair[0] < pair[1]));
 }
