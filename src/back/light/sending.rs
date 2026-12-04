@@ -57,7 +57,7 @@ pub(super) fn run(
     levels: &mpsc::Receiver<Universes>,
     reports: &Reporter,
     bind: impl Fn() -> io::Result<UdpSocket>,
-    list: impl Fn() -> Vec<Interface>,
+    list: impl Fn() -> io::Result<Vec<Interface>>,
     retry: Duration,
     refresh: Duration,
 ) {
@@ -97,7 +97,7 @@ pub(super) fn run(
             let ending = frame.ending(&leaving);
             let (listed, last) = frame.listed(&latest, announced);
             let sends: Sends = steady.into_iter().chain(ending).chain(listed).collect();
-            let round = Round::of(interfaces.len(), due, &sends);
+            let round = Round::of(listing.count(), due, &sends);
             (listing, round, last)
         });
         // A round that panicked leaves the list to be read again

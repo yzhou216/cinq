@@ -5,7 +5,7 @@
 //! Sockets that stand for the nodes of the network, and what they hear
 
 use std::{
-    iter,
+    io, iter,
     net::{Ipv4Addr, UdpSocket},
 };
 
@@ -50,17 +50,19 @@ impl Console {
     }
 
     /// Returns a list of the one interface that reaches the sockets
-    pub(super) fn interfaces(&self) -> impl Fn() -> Vec<Interface> + Send + 'static + use<> {
+    pub(super) fn interfaces(
+        &self,
+    ) -> impl Fn() -> io::Result<Vec<Interface>> + Send + 'static + use<> {
         let port = |socket: &UdpSocket| socket.local_addr().unwrap().port();
         let (artnet_port, sacn_port) = (port(&self.artnet), port(&self.sacn));
         move || {
-            vec![Interface {
+            Ok(vec![Interface {
                 address: Ipv4Addr::LOCALHOST,
                 broadcast: None,
                 loopback: true,
                 artnet_port,
                 sacn_port,
-            }]
+            }])
         }
     }
 

@@ -5,7 +5,7 @@
 //! The thread under test, with the channels around it
 
 use std::{
-    iter,
+    io, iter,
     sync::mpsc,
     thread::{self, JoinHandle},
     time::Duration,
@@ -27,7 +27,7 @@ pub(super) struct Running {
 
 impl Running {
     pub(super) fn start(
-        list: impl Fn() -> Vec<Interface> + Send + 'static,
+        list: impl Fn() -> io::Result<Vec<Interface>> + Send + 'static,
         refresh: Duration,
     ) -> Self {
         let (levels, received) = mpsc::channel();

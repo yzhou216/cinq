@@ -25,7 +25,7 @@ fn interfaces_are_read_again_only_once_a_second() {
     let reads = Cell::new(0);
     let read = || {
         reads.set(reads.get() + 1);
-        vec![reads.get()]
+        Ok(vec![reads.get()])
     };
     let at = |seconds: f32| start + Duration::from_secs_f32(seconds);
     let listing = [0.0, 0.025, 0.5, 0.999]
@@ -38,24 +38,42 @@ fn interfaces_are_read_again_only_once_a_second() {
     assert_eq!((reads.get(), listing.items()), (2, [2].as_slice()));
 }
 
+#[test]
+fn interfaces_that_the_system_would_not_list_are_kept_as_the_reason() {
+    let listing = Listing::<u8>::new().at(Instant::now(), || {
+        Err(io::ErrorKind::PermissionDenied.into())
+    });
+    assert_eq!(listing.items(), [].as_slice());
+    assert_eq!(
+        listing.count().map_err(io::Error::kind),
+        Err(io::ErrorKind::PermissionDenied)
+    );
+}
+
 fn refused() -> io::Result<usize> {
     Err(io::ErrorKind::NetworkUnreachable.into())
 }
 
 #[test]
 fn a_round_is_out_idle_or_stuck_in_words() {
+    let denied = io::Error::from(io::ErrorKind::PermissionDenied);
     [
-        // One packet out is out whatever the others do
-        (Round::of(2, true, &[refused(), Ok(512)]), Round::Out),
-        // Nothing due tells nothing
-        (Round::of(0, false, &[]), Round::Idle),
-        (Round::of(2, false, &[refused()]), Round::Idle),
+        // A list that the system would not give is no list that was empty
         (
-            Round::of(0, true, &[]),
+            Round::of(Err(&denied), true, &[]),
+            Round::Stuck("cannot list the network interfaces: permission denied".to_owned()),
+        ),
+        // One packet out is out whatever the others do
+        (Round::of(Ok(2), true, &[refused(), Ok(512)]), Round::Out),
+        // Nothing due tells nothing
+        (Round::of(Ok(0), false, &[]), Round::Idle),
+        (Round::of(Ok(2), false, &[refused()]), Round::Idle),
+        (
+            Round::of(Ok(0), true, &[]),
             Round::Stuck("no network interface".to_owned()),
         ),
         (
-            Round::of(1, true, &[refused(), refused()]),
+            Round::of(Ok(1), true, &[refused(), refused()]),
             Round::Stuck("not sent: network unreachable".to_owned()),
         ),
     ]
@@ -98,7 +116,7 @@ fn a_round_that_panics_costs_that_round_and_not_the_thread() {
         let read = || {
             reads.set(reads.get() + 1);
             assert!(reads.get() > 1, "the interface list failed");
-            Vec::new()
+            Ok(Vec::new())
         };
         let bind = || UdpSocket::bind(("127.0.0.1", 0));
         let retry = Duration::from_millis(20);

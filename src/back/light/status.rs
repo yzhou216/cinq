@@ -20,15 +20,27 @@ pub(super) enum Round {
 }
 
 impl Round {
-    /// Returns what a round told, given the interfaces that the computer
-    /// had, whether anything was due, and how each send went.  A round
-    /// that got one packet out is out, since a node that one interface
-    /// reaches hears the lights, whatever the others do.
-    pub(super) fn of(interfaces: usize, due: bool, sends: &[io::Result<usize>]) -> Self {
+    /// Returns what a round told, given how many interfaces the computer
+    /// had or why the system gave no list, whether anything was due, and how
+    /// each send went.  A round that got one packet out is out, since a
+    /// node that one interface reaches hears the lights, whatever the others
+    /// do.
+    pub(super) fn of(
+        interfaces: Result<usize, &io::Error>,
+        due: bool,
+        sends: &[io::Result<usize>],
+    ) -> Self {
         if !due {
             return Self::Idle;
         }
-        if interfaces == 0 {
+        let count = match interfaces {
+            Ok(count) => count,
+            Err(error) => {
+                let words = warn::words(error);
+                return Self::Stuck(format!("cannot list the network interfaces: {words}"));
+            }
+        };
+        if count == 0 {
             return Self::Stuck("no network interface".to_owned());
         }
         match (

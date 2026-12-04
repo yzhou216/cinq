@@ -92,7 +92,7 @@ fn universe_that_leaves_goes_out_as_zeros_then_as_a_terminated_stream_then_stops
 
 #[test]
 fn thread_without_an_interface_tells_that_once() {
-    let mut running = Running::start(Vec::new, LONG);
+    let mut running = Running::start(|| Ok(Vec::new()), LONG);
     running.send(&[(1, levels())]);
     let problem = Some("no network interface".to_owned());
     assert_eq!(running.report(), problem);
@@ -102,8 +102,17 @@ fn thread_without_an_interface_tells_that_once() {
 }
 
 #[test]
+fn thread_that_cannot_list_the_interfaces_tells_why() {
+    let mut running = Running::start(|| Err(std::io::ErrorKind::PermissionDenied.into()), LONG);
+    running.send(&[(1, levels())]);
+    let problem = Some("cannot list the network interfaces: permission denied".to_owned());
+    assert_eq!(running.report(), problem);
+    running.ended();
+}
+
+#[test]
 fn thread_ends_when_the_sender_is_dropped_idle_or_sending() {
-    Running::start(Vec::new, LONG).ended();
+    Running::start(|| Ok(Vec::new()), LONG).ended();
     let console = Console::open();
     let running = Running::start(console.interfaces(), LONG);
     running.send(&[(1, levels())]);

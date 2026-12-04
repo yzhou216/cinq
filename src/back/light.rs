@@ -130,19 +130,22 @@ impl Interface {
     }
 }
 
-fn interfaces() -> Vec<Interface> {
-    if_addrs::get_if_addrs()
-        .unwrap_or_default()
-        .into_iter()
-        .filter_map(|interface| match interface.addr {
-            IfAddr::V4(ref address) => Some(Interface {
-                address: address.ip,
-                broadcast: address.broadcast,
-                loopback: interface.is_loopback(),
-                artnet_port: artnet::PORT,
-                sacn_port: sacn::PORT,
-            }),
-            IfAddr::V6(_) => None,
-        })
-        .collect()
+/// Returns the IPv4 interfaces of the computer, or why the system gave no
+/// list
+fn interfaces() -> io::Result<Vec<Interface>> {
+    if_addrs::get_if_addrs().map(|found| {
+        found
+            .into_iter()
+            .filter_map(|interface| match interface.addr {
+                IfAddr::V4(ref address) => Some(Interface {
+                    address: address.ip,
+                    broadcast: address.broadcast,
+                    loopback: interface.is_loopback(),
+                    artnet_port: artnet::PORT,
+                    sacn_port: sacn::PORT,
+                }),
+                IfAddr::V6(_) => None,
+            })
+            .collect()
+    })
 }
