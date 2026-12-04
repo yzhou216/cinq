@@ -12,13 +12,13 @@ use super::{
     active::Fade,
     group_runs::{started_by, waiting_for_ends},
 };
-use crate::back::{Active, Cue, CueId, CueList, Workspace, cue::widen};
+use crate::back::{Active, Cue, CueId, CueList, Workspace};
 
 impl Workspace {
     /// Returns the cues that the next GO of `list` fires, each with its
     /// delay after the GO: the chain from standby, without the cues that
     /// cannot play
-    pub fn next_go<'a>(&'a self, list: &'a CueList) -> impl Iterator<Item = (&'a Cue, f32)> {
+    pub fn next_go<'a>(&'a self, list: &'a CueList) -> impl Iterator<Item = (&'a Cue, f64)> {
         list.standby
             .into_iter()
             .flat_map(move |standby| self.chain_from(list, standby))
@@ -30,7 +30,7 @@ impl Workspace {
         &'a self,
         list: &'a CueList,
         start: CueId,
-    ) -> impl Iterator<Item = (&'a Cue, f32)> {
+    ) -> impl Iterator<Item = (&'a Cue, f64)> {
         list.chain(start, &|id| self.cue(id))
             .filter(move |(cue, _)| self.problem(cue).is_none())
     }
@@ -89,7 +89,7 @@ impl Workspace {
     /// that it waits for.
     fn chain_runs(&self, cues: &CueList, start: CueId) -> Vec<Active> {
         let groups = cues.groups();
-        let chain: Vec<(&Cue, f32, u32)> = self
+        let chain: Vec<(&Cue, f64, u32)> = self
             .chain_from(cues, start)
             .zip(self.next_run..)
             .map(|((cue, delay), run)| (cue, delay, run))
@@ -99,8 +99,8 @@ impl Workspace {
             .into_iter()
             .zip(started_by(&groups, &runs))
             .map(|((cue, delay, run), after)| {
-                let span = Active::new(cue, run, after, widen(delay)).spanning(
-                    widen(groups.action_of(cue, &|id| self.cue(id))),
+                let span = Active::new(cue, run, after, delay).spanning(
+                    groups.action_of(cue, &|id| self.cue(id)),
                     groups.endless(cue),
                 );
                 (cue, span)

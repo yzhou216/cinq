@@ -69,7 +69,7 @@ pub(super) fn wait(seconds: f64) -> String {
 /// the last of those of the cues that it holds ends, which a cue that never
 /// ends makes a hold, and is none for a group that holds no cue.
 pub(super) fn action(workspace: &Workspace, groups: &Groups, cue: &Cue) -> String {
-    let length = clock(groups.action_of(cue, &|id| workspace.cue(id)).into());
+    let length = clock(groups.action_of(cue, &|id| workspace.cue(id)));
     match (cue.kind, &cue.media) {
         (Kind::Audio | Kind::Video, Media::Loaded { .. }) if cue.loops() => {
             format!("{length} loop")

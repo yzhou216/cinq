@@ -49,7 +49,7 @@ impl Workspace {
     /// Returns the cues that a start cue on `target` fires, which are the
     /// chain of the target and those that its start cues fire in turn, each
     /// with the seconds until it fires
-    pub fn firing(&self, target: CueId) -> Vec<(&Cue, f32)> {
+    pub fn firing(&self, target: CueId) -> Vec<(&Cue, f64)> {
         self.reached(self.chain_of(target).collect())
     }
 
@@ -105,7 +105,7 @@ impl Workspace {
 
     /// Returns the chain that a start cue on `target` fires, without the
     /// cues that cannot play
-    fn chain_of(&self, target: CueId) -> impl Iterator<Item = (&Cue, f32)> {
+    fn chain_of(&self, target: CueId) -> impl Iterator<Item = (&Cue, f64)> {
         self.list_holding(target)
             .into_iter()
             .flat_map(move |list| self.chain_from(list, target))

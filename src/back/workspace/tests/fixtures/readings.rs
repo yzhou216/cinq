@@ -53,7 +53,7 @@ pub(in crate::back::workspace::tests) fn problems(
 
 /// Returns each cue that may fire without the operator, with the seconds
 /// until it does
-pub(in crate::back::workspace::tests) fn ahead(workspace: &Workspace) -> Vec<(u32, f32)> {
+pub(in crate::back::workspace::tests) fn ahead(workspace: &Workspace) -> Vec<(u32, f64)> {
     workspace
         .ahead()
         .into_iter()

@@ -7,13 +7,6 @@
 #[cfg(test)]
 mod tests;
 
-/// Returns the sum of two times, held at the longest time that `f32` can
-/// hold, so that waits that add past its range stay finite and no cue waits
-/// forever
-pub(in crate::back::cue) fn sum(first: f32, second: f32) -> f32 {
-    (first + second).min(f32::MAX)
-}
-
 /// Returns a time typed in single precision as double precision, as the
 /// decimal of the fewest places that single precision reads as the same
 /// time, so that 0.7 is 0.7 and not 0.69999999.  A time on the cue list then
@@ -21,6 +14,11 @@ pub(in crate::back::cue) fn sum(first: f32, second: f32) -> f32 {
 /// hair before it.  A time that no decimal of up to nine places gives back
 /// widens as it is.  The checks of every cue widen their times on each
 /// frame, so the decimal comes from arithmetic rather than from text.
+///
+/// Each typed time widens once, as it leaves its cue, and the times of a
+/// chain add in double precision, so that 0.1 and 0.6 make 0.7.  The text
+/// of a [`Seconds`] reads as a finite time, and a sum of such times in
+/// double precision cannot overflow, so that no wait adds up to forever.
 pub(in crate::back) fn widen(time: f32) -> f64 {
     let wide = f64::from(time);
     (0..10)

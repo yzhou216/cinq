@@ -26,7 +26,7 @@ fn chain_delay_stays_finite_where_the_waits_add_past_the_range_of_f32() {
         ..continuing(1)
     };
     let workspace = workspace(vec![huge, audio(2)]);
-    let delays: Vec<f32> = workspace
+    let delays: Vec<f64> = workspace
         .next_go(&workspace.lists()[0])
         .map(|(_, delay)| delay)
         .collect();

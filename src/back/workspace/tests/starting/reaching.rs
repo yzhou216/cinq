@@ -4,7 +4,7 @@
 
 use super::*;
 
-fn reached_from_first_two(workspace: &Workspace) -> Vec<(u32, f32)> {
+fn reached_from_first_two(workspace: &Workspace) -> Vec<(u32, f64)> {
     let fired = [1, 2].map(|id| (workspace.cue(CueId(id)).unwrap(), 0.0));
     workspace
         .reached(fired.to_vec())

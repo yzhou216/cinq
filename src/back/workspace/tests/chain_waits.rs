@@ -26,3 +26,20 @@ fn time_until_a_chained_cue_acts_never_goes_up() {
     let waits: Vec<f64> = waits.into_iter().flatten().collect();
     assert_eq!(waits, [5.0, 4.0, 3.0, 2.0, 1.0]);
 }
+
+#[test]
+fn a_cue_down_a_chain_by_a_time_typed_starts_at_that_time() {
+    let fired = workspace(vec![continuing_after(1, 0.7), audio(2)]).apply(GO);
+    assert_eq!(wait_of(&fired, 2), Some(0.7));
+}
+
+#[test]
+fn a_cue_down_a_chain_of_two_waits_starts_at_their_typed_sum() {
+    let fired = workspace(vec![
+        continuing_after(1, 0.1),
+        continuing_after(2, 0.6),
+        audio(3),
+    ])
+    .apply(GO);
+    assert_eq!(wait_of(&fired, 3), Some(0.7));
+}

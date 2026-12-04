@@ -104,7 +104,7 @@ impl CueList {
         &self,
         start: CueId,
         find: &dyn Fn(CueId) -> Option<&'t Cue>,
-    ) -> std::vec::IntoIter<(&Cue, f32)> {
+    ) -> std::vec::IntoIter<(&Cue, f64)> {
         self.groups().chain(start, find).into_iter()
     }
 }

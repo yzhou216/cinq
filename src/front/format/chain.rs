@@ -27,7 +27,7 @@ pub fn chain(workspace: &Workspace, list: &CueList, standby: &Cue, failing: &[Ou
         return format!("GO fires nothing: {}", reasons.format(", "));
     }
     let described = cues.enumerate().map(|(index, (cue, delay))| {
-        let delay = (index > 0).then(|| format!("+{}", span(delay.into())));
+        let delay = (index > 0).then(|| format!("+{}", span(delay)));
         let skipped = workspace
             .problem(cue)
             .map(|problem| format!("skipped: {problem}"));

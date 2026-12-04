@@ -16,7 +16,7 @@ use crate::{back::cue::clip::Loop, testing::sound};
 
 /// Returns the delay between a cue firing and it firing the next cue of a
 /// list that holds no group
-fn next_delay(cue: &Cue) -> Option<f32> {
+fn next_delay(cue: &Cue) -> Option<f64> {
     CueList::new("Main", Vec::new())
         .groups()
         .delay_after(cue, &|_| None)

@@ -6,7 +6,7 @@ use itertools::Itertools;
 
 use super::*;
 
-type Fired<'a> = Vec<(&'a Cue, f32)>;
+type Fired<'a> = Vec<(&'a Cue, f64)>;
 
 /// Source of the same pseudo-random numbers for the same seed
 struct Dice(u64);
@@ -96,13 +96,18 @@ fn reached<'a>(workspace: &'a Workspace, fired: Fired<'a>) -> Fired<'a> {
 
 fn reached_once<'a>(
     workspace: &'a Workspace,
-    fired: &[(&'a Cue, f32)],
-    news: &[(&'a Cue, f32)],
+    fired: &[(&'a Cue, f64)],
+    news: &[(&'a Cue, f64)],
 ) -> Option<(Fired<'a>, Fired<'a>)> {
-    let found: Vec<(&Cue, f32)> = news
+    let found: Vec<(&Cue, f64)> = news
         .iter()
         .filter(|(cue, _)| cue.kind == Kind::Start)
-        .filter_map(|&(cue, delay)| Some((workspace.target(cue)?, delay + cue.pre_wait.value())))
+        .filter_map(|&(cue, delay)| {
+            Some((
+                workspace.target(cue)?,
+                delay + f64::from(cue.pre_wait.value()),
+            ))
+        })
         .filter(|(target, _)| !workspace.active_of(target.id).is_some_and(|run| run.paused))
         .flat_map(|(target, acts)| {
             chain_of(workspace, target.id)
@@ -115,7 +120,7 @@ fn reached_once<'a>(
                 .all(|(old, sooner)| old.id != cue.id || delay < sooner)
         })
         .collect();
-    let started: Vec<(&Cue, f32)> = found
+    let started: Vec<(&Cue, f64)> = found
         .iter()
         .unique_by(|(cue, _)| cue.id)
         .map(|&(cue, _)| {
@@ -123,7 +128,7 @@ fn reached_once<'a>(
                 .iter()
                 .filter(|(other, _)| other.id == cue.id)
                 .map(|&(_, delay)| delay)
-                .fold(f32::INFINITY, f32::min);
+                .fold(f64::INFINITY, f64::min);
             (cue, soonest)
         })
         .collect();
@@ -151,7 +156,7 @@ fn ahead_before(workspace: &Workspace) -> Fired<'_> {
             let cue = workspace
                 .cue(active.id)
                 .filter(|cue| cue.kind == Kind::Start)?;
-            Some((cue, (-active.elapsed) as f32))
+            Some((cue, -active.elapsed))
         })
         .collect();
     let next = workspace
@@ -164,7 +169,7 @@ fn ahead_before(workspace: &Workspace) -> Fired<'_> {
         .collect()
 }
 
-fn readings(fired: Fired<'_>) -> Vec<(u32, f32)> {
+fn readings(fired: Fired<'_>) -> Vec<(u32, f64)> {
     fired
         .into_iter()
         .map(|(cue, delay)| (cue.id.0, delay))

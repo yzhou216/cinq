@@ -9,18 +9,18 @@ use std::collections::{HashMap, HashSet};
 
 use itertools::Itertools;
 
-use crate::back::{Cue, CueId, CueList, Groups, Kind, Workspace};
+use crate::back::{Cue, CueId, CueList, Groups, Kind, Workspace, cue::widen};
 
 /// Cues, each with the seconds until it fires
-type Fired<'a> = Vec<(&'a Cue, f32)>;
+type Fired<'a> = Vec<(&'a Cue, f64)>;
 
 /// Soonest delay of each cue in `fired`
-fn soonest(fired: &[(&Cue, f32)]) -> HashMap<CueId, f32> {
+fn soonest(fired: &[(&Cue, f64)]) -> HashMap<CueId, f64> {
     fired
         .iter()
         .map(|&(cue, delay)| (cue.id, delay))
         .into_grouping_map()
-        .fold(f32::INFINITY, |sooner, _, delay| sooner.min(delay))
+        .fold(f64::INFINITY, |sooner, _, delay| sooner.min(delay))
 }
 
 /// Workspace with what a search of start cues looks up worked out once: the
@@ -114,12 +114,12 @@ impl<'a> Reach<'a> {
     /// Returns the cues that the start cues among `news` reach, each with
     /// its soonest delay, or none once they reach nothing new or sooner than
     /// the cues that `best` tells the delay of
-    fn round(&self, best: &HashMap<CueId, f32>, news: &[(&'a Cue, f32)]) -> Option<Fired<'a>> {
-        let targets: Vec<(&Cue, f32)> = news
+    fn round(&self, best: &HashMap<CueId, f64>, news: &[(&'a Cue, f64)]) -> Option<Fired<'a>> {
+        let targets: Vec<(&Cue, f64)> = news
             .iter()
             .filter(|(cue, _)| cue.kind == Kind::Start)
             .filter_map(|&(cue, delay)| {
-                Some((self.cue(cue.target?)?, delay + cue.pre_wait.value()))
+                Some((self.cue(cue.target?)?, delay + widen(cue.pre_wait.value())))
             })
             .filter(|(target, _)| !self.paused.contains(&target.id))
             .collect();
@@ -161,7 +161,7 @@ impl Workspace {
     /// up, so that a chain of any length takes no more stack and each start
     /// cue is expanded once for each delay that it has.  Each round takes
     /// time in proportion to the cues that it reaches.
-    pub fn reached<'a>(&'a self, fired: Vec<(&'a Cue, f32)>) -> Vec<(&'a Cue, f32)> {
+    pub fn reached<'a>(&'a self, fired: Vec<(&'a Cue, f64)>) -> Vec<(&'a Cue, f64)> {
         Reach::of(self).reached(fired)
     }
 
@@ -170,7 +170,7 @@ impl Workspace {
     /// of a list, through its start cues as well, each with the seconds
     /// until it fires, from now or from that GO, so that the audio and video
     /// outputs can make them ready ahead
-    pub(in crate::back) fn ahead(&self) -> Vec<(&Cue, f32)> {
+    pub(in crate::back) fn ahead(&self) -> Vec<(&Cue, f64)> {
         let reach = Reach::of(self);
         let starting = self
             .active
@@ -178,7 +178,7 @@ impl Workspace {
             .filter(|active| !active.started)
             .filter_map(|active| {
                 let cue = reach.cue(active.id).filter(|cue| cue.kind == Kind::Start)?;
-                Some((cue, (-active.elapsed) as f32))
+                Some((cue, -active.elapsed))
             })
             .collect();
         let next = self.lists.iter().enumerate().flat_map(|(index, list)| {
