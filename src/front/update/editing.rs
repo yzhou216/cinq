@@ -20,8 +20,8 @@ pub(super) use clipboard::{EMPTY, Register};
 pub(super) use stopping::Stopping;
 
 use crate::{
-    back::{Command, CueId, Kind, PICTURE_FILES, Place, SOUND_FILES, VIDEO_FILES},
-    front::{App, Message, Tab},
+    back::{Command, CueId, Kind, PICTURE_FILES, SOUND_FILES, VIDEO_FILES},
+    front::{App, Message, Side, Tab},
 };
 
 impl App {
@@ -29,12 +29,12 @@ impl App {
     /// one paste adds, and selects the last of them, as Vim leaves its
     /// cursor on the last line that `3o` inserts.  The inspector shows its
     /// Basics tab, which holds the File field that a new cue needs first.
-    pub(super) fn with_new_cue(self, place: fn(CueId) -> Place, count: usize) -> Self {
+    pub(super) fn with_new_cue(self, side: Side, count: usize) -> Self {
         let first = self.workspace.next_cue_id();
         let add = Command::Add {
             list: self.navigation.list(),
             kind: self.new_kind,
-            at: self.selected_here().map_or(Place::End, place),
+            at: side.place(self.selected_here()),
             count: count.min(PASTE_LIMIT),
         };
         let app = self.send(add);

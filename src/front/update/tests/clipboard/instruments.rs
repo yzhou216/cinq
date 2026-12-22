@@ -54,7 +54,7 @@ fn pasted_app(from: &[&str], lit: &[u32], names: &[&str]) -> App {
         navigation: copied.navigation.with_selected(None),
         ..copied
     };
-    after(elsewhere, [Message::Paste(Place::After, 1)])
+    after(elsewhere, [Message::Paste(Side::Below, 1)])
 }
 
 fn lights(app: &App) -> Vec<(u32, f32)> {
@@ -117,7 +117,7 @@ fn a_cut_light_cue_pasted_back_does_not_set_an_instrument_that_took_the_identity
             Message::Cut(1),
             Message::Patch(PatchEdit::Remove(InstrumentId(2))),
             Message::Patch(PatchEdit::Add),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     assert_eq!(pasted.workspace.patch()[1].to_string(), "2");

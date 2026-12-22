@@ -23,7 +23,7 @@ fn a_change_of_the_first_output_tells_it_in_the_notice_of_the_change() {
         noticed(&moved),
         "Cues without sends play on House R, moved House L"
     );
-    let added = after(on(1), [Message::Add(Place::Before, 1)]);
+    let added = after(on(1), [Message::Add(Side::Above, 1)]);
     assert_eq!(
         noticed(&added),
         "Cues without sends play on Output 1, added Output 1"
@@ -35,7 +35,7 @@ fn a_change_of_the_first_output_tells_it_in_the_notice_of_the_change() {
     );
     let calm = after(on(3), [Message::Move(1)]);
     assert_eq!(noticed(&calm), "Moved the output Sub");
-    let counted = after(on(3), [Message::Add(Place::After, 3)]);
+    let counted = after(on(3), [Message::Add(Side::Below, 3)]);
     assert_eq!(noticed(&counted), "Added 3 outputs");
 }
 
@@ -57,7 +57,7 @@ fn a_paste_by_keys_is_told_as_a_paste_and_an_add_as_an_add() {
     assert_eq!(told(&typed(on(3), "ddp")), "pasted the output Sub");
     assert_eq!(told(&typed(on(3), "yy2p")), "pasted 2 outputs");
     assert_eq!(
-        told(&after(on(3), [Message::Add(Place::After, 1)])),
+        told(&after(on(3), [Message::Add(Side::Below, 1)])),
         "added the output Output 1"
     );
 }

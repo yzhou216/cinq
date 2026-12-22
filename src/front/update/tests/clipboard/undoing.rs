@@ -25,7 +25,7 @@ fn elsewhere() -> App {
 
 #[test]
 fn a_paste_that_show_mode_refuses_tells_nothing_of_cues_pasted() {
-    let app = after(locked(elsewhere()), [Message::Paste(Place::After, 1)]);
+    let app = after(locked(elsewhere()), [Message::Paste(Side::Below, 1)]);
     assert!(rows(&app).is_empty());
     assert_eq!(on_clipboard(&app), None);
 }
@@ -40,7 +40,7 @@ fn undoing_a_paste_at_the_end_selects_the_last_cue_left() {
         navigation: app.navigation.with_selected(None),
         ..app
     };
-    let pasted = after(app, [Message::Paste(Place::After, 2)]);
+    let pasted = after(app, [Message::Paste(Side::Below, 2)]);
     assert_eq!(rows(&pasted)[12..], [22, 23]);
     let undone = after(pasted, [Message::Undo(1)]);
     assert_eq!(rows(&undone).len(), 12);
@@ -51,7 +51,7 @@ fn undoing_a_paste_at_the_end_selects_the_last_cue_left() {
 fn undoing_a_paste_from_the_other_list_goes_back_to_the_cue_it_went_below() {
     let pasted = after(
         show(Some(CueId(4))),
-        [Message::Copy(1), Message::Paste(Place::After, 1)],
+        [Message::Copy(1), Message::Paste(Side::Below, 1)],
     );
     let away = after(pasted, [Message::SwitchList(1)]);
     assert_eq!(away.navigation.list(), 1);
@@ -76,7 +76,7 @@ fn redoing_a_cut_selects_the_cue_that_takes_its_place() {
 fn redoing_a_paste_selects_the_first_cue_pasted_again() {
     let pasted = after(
         show(Some(CueId(4))),
-        [Message::Copy(2), Message::Paste(Place::After, 1)],
+        [Message::Copy(2), Message::Paste(Side::Below, 1)],
     );
     let redone = after(pasted, [Message::Undo(1), Message::Redo(1)]);
     assert_eq!(rows(&redone)[3..7], [4, 22, 23, 5]);
@@ -100,7 +100,7 @@ fn cutting_every_cue_of_a_list_and_pasting_them_back_puts_the_first_on_standby()
     );
     assert!(app.workspace.lists()[1].cues.is_empty());
     assert_eq!(app.navigation.selected(), None);
-    let pasted = after(app, [Message::Paste(Place::After, 1)]);
+    let pasted = after(app, [Message::Paste(Side::Below, 1)]);
     let list = &pasted.workspace.lists()[1];
     assert_eq!(list.cues.len(), 2);
     assert_eq!(list.standby, list.cues.first().map(|cue| cue.id));
@@ -118,7 +118,7 @@ fn a_fade_pasted_after_its_target_was_cut_tells_that_it_lost_the_target() {
             Message::Cut(1),
             Message::Select(CueId(2)),
             Message::Copy(1),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     assert_eq!(crate::testing::targets(&app.workspace)[1], (4, None));

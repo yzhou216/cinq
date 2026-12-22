@@ -4,8 +4,8 @@
 
 use super::{after, show, typing};
 use crate::{
-    back::{CueId, Place},
-    front::{App, Message, Spot, Tab},
+    back::CueId,
+    front::{App, Message, Side, Spot, Tab},
 };
 
 pub(super) fn cue(id: u32) -> Option<CueId> {
@@ -92,7 +92,7 @@ fn moving_by_rows_editing_and_looking_elsewhere_record_nothing() {
         show(cue(5)),
         [
             Message::Step(2),
-            Message::Add(Place::After, 1),
+            Message::Add(Side::Below, 1),
             Message::Move(1),
             Message::Delete(1),
             Message::Undo(1),

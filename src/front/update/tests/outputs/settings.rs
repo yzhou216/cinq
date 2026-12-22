@@ -6,8 +6,8 @@ use std::time::Instant;
 
 use super::super::{after, output_editing::names, show, typed_setting};
 use crate::{
-    back::{CueId, OutputId, Place},
-    front::{App, Focus, Message, Report, Setting},
+    back::{CueId, OutputId},
+    front::{App, Focus, Message, Report, Setting, Side},
 };
 
 fn outputs_shown() -> App {
@@ -120,7 +120,7 @@ fn editing_a_send_keeps_the_sends_to_outputs_that_have_gone() {
     let (main, sub, cue) = (OutputId(1), OutputId(2), CueId(1));
     let app = after(
         show(None),
-        [Message::ShowOutputs, Message::Add(Place::After, 1)],
+        [Message::ShowOutputs, Message::Add(Side::Below, 1)],
     );
     let app = typed_setting(app, Setting::Send(cue, sub), "-3");
     let app = after(app, [Message::Delete(1)]);

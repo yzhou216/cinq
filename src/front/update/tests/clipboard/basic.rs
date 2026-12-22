@@ -8,7 +8,7 @@ use super::*;
 fn copied_cue_pastes_below_the_selection_and_becomes_the_selection() {
     let app = after(
         show(Some(CueId(4))),
-        [Message::Copy(1), Message::Paste(Place::After, 1)],
+        [Message::Copy(1), Message::Paste(Side::Below, 1)],
     );
     assert_eq!(rows(&app)[..6], [1, 2, 3, 4, 22, 5]);
     assert_eq!(app.navigation.selected(), Some(CueId(22)));
@@ -24,7 +24,7 @@ fn copy_with_a_count_takes_the_cues_below_and_paste_above_keeps_their_order() {
         [
             Message::Copy(2),
             Message::Select(CueId(8)),
-            Message::Paste(Place::Before, 1),
+            Message::Paste(Side::Above, 1),
         ],
     );
     assert_eq!(rows(&app)[5..11], [6, 7, 22, 23, 8, 9]);
@@ -35,7 +35,7 @@ fn copy_with_a_count_takes_the_cues_below_and_paste_above_keeps_their_order() {
 fn paste_with_a_count_pastes_that_many_times_in_one_change() {
     let app = after(
         show(Some(CueId(4))),
-        [Message::Copy(2), Message::Paste(Place::After, 3)],
+        [Message::Copy(2), Message::Paste(Side::Below, 3)],
     );
     assert_eq!(rows(&app).len(), 12 + 6);
     let undone = after(app, [Message::Undo(1)]);
@@ -49,7 +49,7 @@ fn cut_then_paste_moves_a_cue_and_keeps_its_number() {
     assert_eq!(app.navigation.selected(), Some(CueId(3)));
     let moved = after(
         app,
-        [Message::Select(CueId(5)), Message::Paste(Place::After, 1)],
+        [Message::Select(CueId(5)), Message::Paste(Side::Below, 1)],
     );
     assert_eq!(rows(&moved)[..6], [1, 3, 4, 5, 2, 6]);
     assert_eq!(moved.workspace.cue(CueId(2)).unwrap().number, "2");
@@ -64,9 +64,9 @@ fn delete_leaves_the_clipboard_alone_and_undo_does_not_touch_it() {
             Message::Select(CueId(6)),
             Message::Delete(1),
             Message::Undo(1),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
             Message::Undo(1),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     // Undoing the first paste returns the selection to cue 6, which it was
@@ -76,7 +76,7 @@ fn delete_leaves_the_clipboard_alone_and_undo_does_not_touch_it() {
 
 #[test]
 fn pasting_with_an_empty_clipboard_changes_nothing_and_says_that_it_is_empty() {
-    let app = after(show(Some(CueId(4))), [Message::Paste(Place::After, 1)]);
+    let app = after(show(Some(CueId(4))), [Message::Paste(Side::Below, 1)]);
     assert_eq!(rows(&app).len(), 12);
     assert_eq!(app.navigation.selected(), Some(CueId(4)));
     assert!(app.workspace.latest_change().is_none());
@@ -86,7 +86,7 @@ fn pasting_with_an_empty_clipboard_changes_nothing_and_says_that_it_is_empty() {
     assert_eq!(moved.notices.remark, None);
     let pasted = after(
         show(Some(CueId(4))),
-        [Message::Copy(1), Message::Paste(Place::After, 1)],
+        [Message::Copy(1), Message::Paste(Side::Below, 1)],
     );
     assert_eq!(pasted.notices.remark, None);
 }
@@ -101,6 +101,6 @@ fn copying_nothing_leaves_the_clipboard_as_it_was() {
         navigation: app.navigation.with_selected(None),
         ..app
     };
-    let app = after(app, [Message::Copy(1), Message::Paste(Place::After, 1)]);
+    let app = after(app, [Message::Copy(1), Message::Paste(Side::Below, 1)]);
     assert_eq!(app.workspace.lists()[1].cues.len(), 3);
 }

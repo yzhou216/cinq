@@ -14,7 +14,7 @@ use super::editing::LIMIT;
 use crate::{
     back::{Command, Identity, Output},
     front::{
-        App, format,
+        App, Side, format,
         update::{
             Clipped,
             editing::{Clipboard, EMPTY, Register},
@@ -100,7 +100,7 @@ impl App {
     /// Pastes the register `count` times in a row below the selected output,
     /// or above it, and selects the first output pasted, as far as
     /// [`LIMIT`] allows.  An empty register pastes nothing and tells so.
-    pub(super) fn with_pasted_outputs(self, above: bool, count: usize) -> Self {
+    pub(super) fn with_pasted_outputs(self, side: Side, count: usize) -> Self {
         if !self.editable() {
             return self;
         }
@@ -120,7 +120,7 @@ impl App {
         } else {
             Identity::Fresh
         };
-        let at = self.insertion(above);
+        let at = self.insertion(side);
         let anchor = self.navigation.output();
         let app = self.send(Command::PasteOutputs {
             at,

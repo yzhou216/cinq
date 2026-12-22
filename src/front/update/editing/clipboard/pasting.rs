@@ -8,14 +8,14 @@ use std::collections::{BTreeMap, HashSet};
 
 use super::{Clipped, EMPTY, PASTE_LIMIT, instruments::by_name};
 use crate::{
-    back::{Command, Cue, CueId, Identity, InstrumentId, Output, Place, Sends},
-    front::{App, format},
+    back::{Command, Cue, CueId, Identity, InstrumentId, Output, Sends},
+    front::{App, Side, format},
 };
 
 impl App {
-    /// Pastes the clipboard `count` times in a row next to the selection,
-    /// on the side that `place` picks, or at the end of the list without a
-    /// selection, and selects the first cue pasted, as far as
+    /// Pastes the clipboard `count` times in a row on `side` of the
+    /// selection, or at the end of the list without a selection, and selects
+    /// the first cue pasted, as far as
     /// [`PASTE_LIMIT`] allows.  An empty clipboard pastes nothing and tells
     /// so.  Another show keeps no target of the cues but those that are
     /// copied with it, which the paste points at their new copies.  There,
@@ -26,11 +26,7 @@ impl App {
     /// without a level whose instrument has no namesake, and none that
     /// another instrument shares a name with, there or in the first show.
     /// The notice counts the sends, targets, and levels dropped.
-    pub(in crate::front::update) fn with_pasted(
-        self,
-        place: fn(CueId) -> Place,
-        count: usize,
-    ) -> Self {
+    pub(in crate::front::update) fn with_pasted(self, side: Side, count: usize) -> Self {
         let copies = &self.clipboard.cues;
         let elsewhere = self.clipboard.show != self.show.id();
         let identity = if elsewhere {
@@ -68,7 +64,7 @@ impl App {
         let paste = Command::Paste {
             list: self.navigation.list(),
             cues,
-            at: self.selected_here().map_or(Place::End, place),
+            at: side.place(self.selected_here()),
             identity,
         };
         let app = self.send(paste).showing(first, None);

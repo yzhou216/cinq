@@ -5,12 +5,9 @@
 //! Message that an action sends, with the count typed before its keys
 
 use super::Action;
-use crate::{
-    back::Place,
-    front::{
-        Caret, Focus, Message,
-        message::{Direction, Fold, Height, Page},
-    },
+use crate::front::{
+    Caret, Focus, Message,
+    message::{Direction, Fold, Height, Page, Side},
 };
 
 impl Action {
@@ -60,12 +57,12 @@ impl Action {
             Action::PreviousField => Message::Focus(Focus::Previous),
             Action::Hint => Message::Hint,
             Action::Pick | Action::CloseMenu => Message::Nothing,
-            Action::AddBelow => Message::Add(Place::After, times),
-            Action::AddAbove => Message::Add(Place::Before, times),
+            Action::AddBelow => Message::Add(Side::Below, times),
+            Action::AddAbove => Message::Add(Side::Above, times),
             Action::Cut => Message::Cut(times),
             Action::Copy => Message::Copy(times),
-            Action::PasteBelow => Message::Paste(Place::After, times),
-            Action::PasteAbove => Message::Paste(Place::Before, times),
+            Action::PasteBelow => Message::Paste(Side::Below, times),
+            Action::PasteAbove => Message::Paste(Side::Above, times),
             Action::Delete => Message::Delete(times),
             Action::MoveDown => Message::Move(step),
             Action::MoveUp => Message::Move(-step),

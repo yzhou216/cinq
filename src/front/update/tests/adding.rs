@@ -46,7 +46,7 @@ fn count_without_a_selection_adds_at_the_end() {
 
 #[test]
 fn add_stops_at_a_thousand_cues() {
-    let (app, _) = show(Some(CueId(4))).handled(Message::Add(Place::After, usize::MAX));
+    let (app, _) = show(Some(CueId(4))).handled(Message::Add(Side::Below, usize::MAX));
     assert_eq!(rows(&app).len(), 12 + 1000);
 }
 
@@ -84,9 +84,9 @@ fn the_show_mode_check_box_flips_both_ways_since_show_mode_never_locks_it() {
 
 #[test]
 fn an_added_cue_shows_the_basics_tab_but_a_refused_add_keeps_the_tab() {
-    let (added, _) = on_levels(Some(CueId(4))).handled(Message::Add(Place::After, 1));
+    let (added, _) = on_levels(Some(CueId(4))).handled(Message::Add(Side::Below, 1));
     assert_eq!(added.navigation.tab(), Tab::Basics);
-    let (refused, _) = locked(on_levels(Some(CueId(4)))).handled(Message::Add(Place::After, 1));
+    let (refused, _) = locked(on_levels(Some(CueId(4)))).handled(Message::Add(Side::Below, 1));
     assert_eq!(refused.navigation.tab(), Tab::Levels);
 }
 

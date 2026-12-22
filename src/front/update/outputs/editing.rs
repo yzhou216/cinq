@@ -11,7 +11,7 @@
 
 use crate::{
     back::{Command, CueId, Edit, Output, OutputId, Sends},
-    front::App,
+    front::{App, Side},
 };
 
 /// Most outputs that one add or one paste adds, which keeps a count typed by
@@ -23,11 +23,11 @@ impl App {
     /// Adds `count` outputs in a row below the selected one, or above it,
     /// and selects the last of them, as Vim leaves its cursor on the last
     /// line that `3o` inserts
-    pub(super) fn with_new_outputs(self, above: bool, count: usize) -> Self {
+    pub(super) fn with_new_outputs(self, side: Side, count: usize) -> Self {
         if !self.editable() {
             return self;
         }
-        let at = self.insertion(above);
+        let at = self.insertion(side);
         let count = count.clamp(1, LIMIT);
         let anchor = self.navigation.output();
         let app = self.send(Command::AddOutput { at, count, anchor });
@@ -37,9 +37,11 @@ impl App {
 
     /// Returns the row where outputs go below the selected output, or above
     /// it, or past the last without a selection
-    pub(super) fn insertion(&self, above: bool) -> usize {
-        self.output_row()
-            .map_or(usize::MAX, |row| if above { row } else { row + 1 })
+    pub(super) fn insertion(&self, side: Side) -> usize {
+        self.output_row().map_or(usize::MAX, |row| match side {
+            Side::Above => row,
+            Side::Below => row + 1,
+        })
     }
 
     pub(super) fn with_output_moved(self, by: isize) -> Self {

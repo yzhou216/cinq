@@ -26,7 +26,7 @@ fn pasted(app: App) -> Vec<String> {
             Message::ShowMode(false),
             Message::Select(CueId(1)),
             Message::Delete(12),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     app.workspace.lists()[0]

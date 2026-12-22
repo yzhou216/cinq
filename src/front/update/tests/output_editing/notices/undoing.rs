@@ -31,7 +31,7 @@ fn undo_and_redo_select_the_output_that_the_change_touched() {
 fn undo_of_a_change_to_a_cue_leaves_the_outputs_for_the_cue_list_as_a_jump() {
     let shown = after(
         show(cue(2)),
-        [Message::Add(Place::After, 1), Message::ShowOutputs],
+        [Message::Add(Side::Below, 1), Message::ShowOutputs],
     );
     assert!(shown.navigation.outputs_shown());
     let undone = typed(shown, "u");
@@ -100,10 +100,10 @@ fn undo_and_redo_show_the_place_that_a_patch_or_output_change_touched() {
 fn a_count_that_reaches_a_change_to_the_outputs_shows_them_as_one_change_does() {
     let made = after(
         show(cue(2)),
-        [Message::ShowOutputs, Message::Add(Place::After, 1)],
+        [Message::ShowOutputs, Message::Add(Side::Below, 1)],
     )
     .showing_cues();
-    let made = after(made, [Message::Add(Place::After, 1)]);
+    let made = after(made, [Message::Add(Side::Below, 1)]);
     let undone = after(made, [Message::Undo(2)]);
     assert!(undone.navigation.outputs_shown());
     assert_eq!(undone.workspace.cues().count(), 14);

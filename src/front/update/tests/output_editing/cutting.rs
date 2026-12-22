@@ -5,13 +5,10 @@
 use iced::keyboard::{Key, Modifiers, key::Named};
 
 use super::{ALL, locked, names, on, on_clipboard, typed, without};
-use crate::{
-    back::Place,
-    front::{
-        Message,
-        keymap::Action,
-        update::tests::{after, chord, output_rows::at},
-    },
+use crate::front::{
+    Message, Side,
+    keymap::Action,
+    update::tests::{after, chord, output_rows::at},
 };
 
 #[test]
@@ -22,7 +19,7 @@ fn o_and_capital_o_add_an_output_below_or_above_and_a_count_adds_that_many() {
         names(&below)[..4],
         ["House L", "House R", "Output 1", "Sub"]
     );
-    let above = after(on(2), [Message::Add(Place::Before, 1)]);
+    let above = after(on(2), [Message::Add(Side::Above, 1)]);
     assert_eq!(at(&above), 2);
     assert_eq!(names(&above)[..3], ["House L", "Output 1", "House R"]);
     // Last of those added is the one selected, as with cues

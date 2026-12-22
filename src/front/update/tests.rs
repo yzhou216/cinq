@@ -73,9 +73,9 @@ use iced::{
 };
 
 use crate::{
-    back::{Cue, CueId, CueList, Place, Workspace},
+    back::{Cue, CueId, CueList, Workspace},
     front::{
-        App, Message, Report, Setting, Tab,
+        App, Message, Report, Setting, Side, Tab,
         app::{Held, Navigation},
         format,
         keymap::{Press, sequence},

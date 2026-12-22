@@ -11,10 +11,7 @@ use super::{
     history::{cue, place},
     show, typed_setting,
 };
-use crate::{
-    back::Place,
-    front::{App, Focus, Message, Setting},
-};
+use crate::front::{App, Focus, Message, Setting, Side};
 
 /// Names of the ten outputs of [`outputs`], from House L to Booth
 pub(super) const ALL: [&str; 10] = [
@@ -37,7 +34,7 @@ pub(super) fn outputs() -> App {
     let added = after(
         show(cue(3)),
         std::iter::once(Message::ShowOutputs)
-            .chain((1..ALL.len()).map(|_| Message::Add(Place::After, 1))),
+            .chain((1..ALL.len()).map(|_| Message::Add(Side::Below, 1))),
     );
     let named = ALL.iter().enumerate().fold(added, |app, (row, name)| {
         let id = app.workspace.outputs()[row].id;

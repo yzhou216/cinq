@@ -11,9 +11,9 @@ use super::super::{
     show,
 };
 use crate::{
-    back::{CueId, OutputId, Place},
+    back::{CueId, OutputId},
     front::{
-        App, Direction, Message, Report,
+        App, Direction, Message, Report, Side,
         keymap::Action,
         message::{Height, LineKey, Page, Spot},
     },
@@ -40,8 +40,8 @@ fn keys_of_cues_add_move_and_delete_outputs_while_they_show() {
         show(None),
         [
             Message::ShowOutputs,
-            Message::Add(Place::After, 1),
-            Message::Add(Place::Before, 1),
+            Message::Add(Side::Below, 1),
+            Message::Add(Side::Above, 1),
         ],
     );
     assert_eq!(names(&added), ["Main", "Output 2", "Output 1"]);
@@ -104,11 +104,11 @@ fn no_message_for_rows_reaches_the_cue_list_while_the_outputs_show() {
         Message::StandbySelected,
         Message::StepTab(1),
         Message::ShowTab(2),
-        Message::Add(Place::After, 2),
+        Message::Add(Side::Below, 2),
         Message::Move(1),
         Message::Copy(2),
         Message::Cut(2),
-        Message::Paste(Place::Before, 2),
+        Message::Paste(Side::Above, 2),
         Message::Delete(2),
         Message::Across(Action::Delete, Action::Next, None),
         Message::Search(Direction::Forward),

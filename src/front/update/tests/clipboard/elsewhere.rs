@@ -43,7 +43,7 @@ fn pasted_app(names: &[&str]) -> App {
         navigation: copied.navigation.with_selected(None),
         ..copied
     };
-    after(elsewhere, [Message::Paste(Place::After, 1)])
+    after(elsewhere, [Message::Paste(Side::Below, 1)])
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn a_paste_drops_the_levels_of_instruments_that_the_other_patch_lacks() {
         navigation: copied.navigation.with_selected(None),
         ..copied
     };
-    let pasted = after(elsewhere, [Message::Paste(Place::After, 1)]);
+    let pasted = after(elsewhere, [Message::Paste(Side::Below, 1)]);
     assert_eq!(
         on_clipboard(&pasted),
         Some(("Pasted 1 cue, dropped 1 level", true))
@@ -123,7 +123,7 @@ fn a_paste_finds_the_output_whose_name_differs_only_by_spaces_around_it() {
         navigation: copied.navigation.with_selected(None),
         ..copied
     };
-    let pasted = after(elsewhere, [Message::Paste(Place::After, 1)]);
+    let pasted = after(elsewhere, [Message::Paste(Side::Below, 1)]);
     assert_eq!(
         pasted.workspace.lists()[0].cues[0].sends,
         Some([(OutputId(1), -3.0)].into())

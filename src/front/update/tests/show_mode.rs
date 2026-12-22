@@ -40,16 +40,16 @@ fn state(app: &App) -> String {
 #[test]
 fn show_mode_refuses_every_message_that_edits_the_cues() {
     let messages = [
-        Message::Add(Place::After, 1),
-        Message::Add(Place::After, 3),
-        Message::Add(Place::Before, 2),
+        Message::Add(Side::Below, 1),
+        Message::Add(Side::Below, 3),
+        Message::Add(Side::Above, 2),
         Message::Move(1),
         Message::Move(-1),
         Message::Indent(1),
         Message::Outdent(1),
         Message::Cut(2),
-        Message::Paste(Place::After, 1),
-        Message::Paste(Place::Before, 2),
+        Message::Paste(Side::Below, 1),
+        Message::Paste(Side::Above, 2),
         Message::Delete(2),
         Message::Undo(1),
         Message::Redo(1),

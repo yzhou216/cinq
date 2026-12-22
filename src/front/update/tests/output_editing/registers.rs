@@ -4,9 +4,9 @@
 
 use super::{ALL, locked, names, on, on_clipboard, typed};
 use crate::{
-    back::{CueId, Edit, OutputId, Place, Sends},
+    back::{CueId, Edit, OutputId, Sends},
     front::{
-        App, Message,
+        App, Message, Side,
         update::{
             editing::{Clipboard, Register},
             tests::{after, history::cue, output_rows::at, sequence, show},
@@ -37,7 +37,7 @@ fn a_cut_output_pasted_back_takes_back_its_identity_as_dd_p_returns_a_line() {
     );
     let above = after(
         typed(sending_to_sub(), "dd"),
-        [Message::Paste(Place::Before, 1)],
+        [Message::Paste(Side::Above, 1)],
     );
     assert_eq!(names(&above), ALL);
 }
@@ -62,7 +62,7 @@ fn a_copy_pasted_is_an_output_of_its_own_with_a_free_name() {
     assert_eq!(sends, [(OutputId(3), -4.0)]);
     let twice = typed(typed(on(3), "yy"), "2p");
     assert_eq!(names(&twice)[2..6], ["Sub", "Sub 2", "Sub 3", "Monitor"]);
-    let above = after(typed(on(3), "yy"), [Message::Paste(Place::Before, 1)]);
+    let above = after(typed(on(3), "yy"), [Message::Paste(Side::Above, 1)]);
     assert_eq!(names(&above)[2..4], ["Sub 2", "Sub"]);
 }
 
@@ -97,7 +97,7 @@ fn outputs_have_a_register_apart_from_cues() {
     );
     let back = after(
         cues,
-        [Message::StepList(-1), Message::Paste(Place::After, 1)],
+        [Message::StepList(-1), Message::Paste(Side::Below, 1)],
     );
     assert_eq!(back.workspace.cues().count(), 15, "the cue is pasted");
     let empty = after(
@@ -105,7 +105,7 @@ fn outputs_have_a_register_apart_from_cues() {
         [
             Message::Copy(1),
             Message::ShowOutputs,
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     assert_eq!(empty.workspace.outputs().len(), 1);

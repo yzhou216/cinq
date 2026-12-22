@@ -8,9 +8,9 @@ use std::{ffi::OsString, net::IpAddr, path::PathBuf};
 
 use iced::{mouse, window};
 
-use super::{Direction, Focus, Fold, Height, LineKey, Page, Report, Setting, Tab};
+use super::{Direction, Focus, Fold, Height, LineKey, Page, Report, Setting, Side, Tab};
 use crate::{
-    back::{CueId, Device, Edit, Kind, OutputId, PatchEdit, Place, Remote},
+    back::{CueId, Device, Edit, Kind, OutputId, PatchEdit, Remote},
     front::{
         keymap::{Action, Press},
         update::Read,
@@ -110,9 +110,9 @@ pub enum Message {
     /// Sets the kind of the cues that [`Self::Add`] makes, as a pick in the
     /// New cue list of the toolbar does
     NewKind(Kind),
-    /// Adds a number of cues in a row next to the selection, on the side that
-    /// the function picks, as one change
-    Add(fn(CueId) -> Place, usize),
+    /// Adds a number of cues in a row on a side of the selection, as one
+    /// change
+    Add(Side, usize),
     /// Moves the selected cue by a number of places, downwards when
     /// positive
     Move(isize),
@@ -127,9 +127,8 @@ pub enum Message {
     /// Copies a number of cues from the selection down to the clipboard and
     /// deletes them
     Cut(usize),
-    /// Pastes the clipboard a number of times next to the selection, on the
-    /// side that the function picks
-    Paste(fn(CueId) -> Place, usize),
+    /// Pastes the clipboard a number of times on a side of the selection
+    Paste(Side, usize),
     /// Deletes a number of cues from the selection down
     Delete(usize),
     /// Applies the operator `Cut`, `Copy`, `Delete`, `Indent`, or `Outdent`

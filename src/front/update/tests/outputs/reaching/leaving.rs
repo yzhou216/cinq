@@ -31,7 +31,7 @@ fn going_back_from_the_outputs_returns_to_the_cue_list_that_showed_before() {
 fn warning_about_an_output_shows_the_outputs_with_it_selected() {
     let added = after(
         show(None),
-        [Message::ShowOutputs, Message::Add(Place::After, 1)],
+        [Message::ShowOutputs, Message::Add(Side::Below, 1)],
     );
     let back = after(added, [Message::StepList(-1)]);
     assert!(!back.navigation.outputs_shown());

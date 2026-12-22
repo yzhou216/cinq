@@ -8,8 +8,8 @@ use super::{
     show, typing,
 };
 use crate::{
-    back::{OutputId, Place},
-    front::{App, Message, Tab},
+    back::OutputId,
+    front::{App, Message, Side, Tab},
 };
 
 fn output(id: u32) -> Option<OutputId> {
@@ -23,8 +23,8 @@ fn with_outputs() -> App {
         show(cue(5)),
         [
             Message::ShowOutputs,
-            Message::Add(Place::After, 1),
-            Message::Add(Place::After, 1),
+            Message::Add(Side::Below, 1),
+            Message::Add(Side::Below, 1),
         ],
     )
 }

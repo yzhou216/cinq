@@ -16,8 +16,8 @@ use strum::VariantArray;
 
 use super::{SPACING, button, char_width, check_and_leave, dropdown, keep_keys};
 use crate::{
-    back::{Kind, Place},
-    front::{App, Message},
+    back::Kind,
+    front::{App, Message, Side},
 };
 
 /// Columns of the font that the controls take on one line, with a few to
@@ -44,7 +44,7 @@ fn outputs(app: &App, window: f32) -> Element<'_, Message> {
         vec![
             show_mode(app),
             button("Add output")
-                .on_press_maybe(app.editable().then_some(Message::Add(Place::After, 1)))
+                .on_press_maybe(app.editable().then_some(Message::Add(Side::Below, 1)))
                 .into(),
             button("Delete output")
                 .on_press_maybe(
@@ -71,7 +71,7 @@ fn cues(app: &App, window: f32) -> Element<'_, Message> {
             show_mode(app),
             new_cue(app),
             button("Add cue")
-                .on_press_maybe(app.editable().then_some(Message::Add(Place::After, 1)))
+                .on_press_maybe(app.editable().then_some(Message::Add(Side::Below, 1)))
                 .into(),
             button("Delete cue")
                 .on_press_maybe((app.editable() && selected_here).then_some(Message::Delete(1)))

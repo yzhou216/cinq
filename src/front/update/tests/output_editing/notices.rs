@@ -8,9 +8,9 @@ mod undoing;
 
 use super::{ALL, locked, names, on, on_clipboard, typed, without};
 use crate::{
-    back::{PatchEdit, Place},
+    back::PatchEdit,
     front::{
-        App, Caret, Focus, Message, Setting, Tab,
+        App, Caret, Focus, Message, Setting, Side, Tab,
         keymap::Action,
         update::tests::{
             after,

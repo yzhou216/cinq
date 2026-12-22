@@ -7,16 +7,22 @@
 //!
 //! This is the first stop of a message after [`App::next`], and the one that
 //! may return a task.  [`family`] names every message, with no arm for the
-//! rest, so that a new message has no place to go until it is given a
-//! family.  A message of a family whose guard does not hold goes to
+//! rest, so the compiler rejects a new message until it is given a family.
+//! Every report goes to the match in [`reported`], which names every kind of
+//! report, with no arm for the rest, so the compiler rejects a new report
+//! until that match applies it.  The compiler does not check that the
+//! method of a family has an arm for each message of the family: a message
+//! without one there, or whose arm's guard does not hold, goes to
 //! [`App::settled_by`], which only changes state, as does every message of
-//! no other family.
+//! no other family, and which leaves the state as it is for a message that
+//! none of its arms takes.
 
 mod changing;
 mod finding;
 mod moving;
 mod outside;
 mod playing;
+mod reported;
 mod showing;
 mod windows;
 
@@ -25,8 +31,8 @@ use iced::Task;
 use super::{App, Message, Report};
 use crate::back::Command;
 
-/// Part of the interface that a message acts on, which names the method
-/// that applies it
+/// Part of the interface that a message acts on, or the reports of what
+/// happened without the operator, which names the method that applies it
 enum Family {
     Keys,
     Moving,
@@ -36,6 +42,7 @@ enum Family {
     Windows,
     Playing,
     Showing,
+    Reported,
     Settled,
 }
 
@@ -61,6 +68,7 @@ impl App {
             Family::Windows => self.windowed_by(message),
             Family::Playing => self.playing_by(message),
             Family::Showing => self.shown_by(message),
+            Family::Reported => self.reported_by(message),
             Family::Settled => (self.settled_by(message), Task::none()),
         }
     }
@@ -84,7 +92,6 @@ fn family(message: &Message) -> Family {
         | Message::Step(..)
         | Message::Row(..)
         | Message::Page(..)
-        | Message::Report(Report::Drawn(..))
         | Message::Wheeled
         | Message::Scroll(..)
         | Message::InView(..)
@@ -124,16 +131,11 @@ fn family(message: &Message) -> Family {
         | Message::ListAudioDevices
         | Message::EditConfig(..)
         | Message::OpenLink(..)
-        | Message::OpenTutorial
-        | Message::Report(Report::Recheck) => Family::Outside,
-        Message::Report(Report::Resized(..)) | Message::Closed(..) | Message::ToggleFullscreen => {
-            Family::Windows
-        }
+        | Message::OpenTutorial => Family::Outside,
+        Message::Closed(..) | Message::ToggleFullscreen => Family::Windows,
         Message::Go | Message::Panic | Message::Remote(..) => Family::Playing,
-        Message::Hint
-        | Message::Report(Report::Hinted(..))
-        | Message::ShowOutputs
-        | Message::InspectOutput(..) => Family::Showing,
+        Message::Hint | Message::ShowOutputs | Message::InspectOutput(..) => Family::Showing,
+        Message::Report(..) => Family::Reported,
         Message::PauseAll
         | Message::ResumeAll
         | Message::Stop(..)
@@ -155,7 +157,6 @@ fn family(message: &Message) -> Family {
         | Message::SettingTyped(..)
         | Message::OutputDevice(..)
         | Message::Clicked
-        | Message::ClickedIn(..)
-        | Message::Report(..) => Family::Settled,
+        | Message::ClickedIn(..) => Family::Settled,
     }
 }

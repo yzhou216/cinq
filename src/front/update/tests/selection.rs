@@ -4,8 +4,8 @@
 
 use super::show;
 use crate::{
-    back::{CueId, Place},
-    front::{App, Message},
+    back::CueId,
+    front::{App, Message, Side},
     testing::cue_count,
 };
 
@@ -35,19 +35,19 @@ fn undoing_an_addition_or_a_paste_selects_the_cue_that_was_selected_when_it_was_
     };
     let undo = |message| selected_after(vec![message, Message::Undo(1)]);
     // Below and above, as `o u`, `O u`, `p u`, and `P u` of Vim end
-    assert_eq!(undo(Message::Add(Place::After, 1)), Some(CueId(4)));
-    assert_eq!(undo(Message::Add(Place::Before, 1)), Some(CueId(4)));
-    assert_eq!(undo(Message::Paste(Place::After, 1)), Some(CueId(4)));
-    assert_eq!(undo(Message::Paste(Place::Before, 1)), Some(CueId(4)));
+    assert_eq!(undo(Message::Add(Side::Below, 1)), Some(CueId(4)));
+    assert_eq!(undo(Message::Add(Side::Above, 1)), Some(CueId(4)));
+    assert_eq!(undo(Message::Paste(Side::Below, 1)), Some(CueId(4)));
+    assert_eq!(undo(Message::Paste(Side::Above, 1)), Some(CueId(4)));
     // Paste of several cues, and the selection moved before the undo
     let moved = selected_after(vec![
-        Message::Paste(Place::After, 3),
+        Message::Paste(Side::Below, 3),
         Message::Select(CueId(9)),
         Message::Undo(1),
     ]);
     assert_eq!(moved, Some(CueId(4)));
     let redone = selected_after(vec![
-        Message::Add(Place::After, 1),
+        Message::Add(Side::Below, 1),
         Message::Undo(1),
         Message::Redo(1),
     ]);
@@ -56,7 +56,7 @@ fn undoing_an_addition_or_a_paste_selects_the_cue_that_was_selected_when_it_was_
 
 #[test]
 fn redoing_a_counted_addition_puts_all_its_cues_back_with_the_first_selected() {
-    let (added, _) = show(Some(CueId(4))).handled(Message::Add(Place::After, 3));
+    let (added, _) = show(Some(CueId(4))).handled(Message::Add(Side::Below, 3));
     let (redone, _) = added.handled(Message::Undo(1)).0.handled(Message::Redo(1));
     assert_eq!(cue_count(&redone.workspace), 15);
     assert_eq!(redone.navigation.selected(), Some(CueId(22)));

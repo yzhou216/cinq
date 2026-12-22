@@ -4,8 +4,8 @@
 
 use super::{after, output_editing::names, show, typed_setting};
 use crate::{
-    back::{CueId, OutputId, Place},
-    front::{App, Focus, Message, Setting},
+    back::{CueId, OutputId},
+    front::{App, Focus, Message, Setting, Side},
 };
 
 const MAIN: OutputId = OutputId(1);
@@ -14,7 +14,7 @@ const MAIN: OutputId = OutputId(1);
 fn two() -> App {
     after(
         show(None),
-        [Message::ShowOutputs, Message::Add(Place::After, 1)],
+        [Message::ShowOutputs, Message::Add(Side::Below, 1)],
     )
 }
 

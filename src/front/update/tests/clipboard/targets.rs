@@ -24,7 +24,7 @@ fn a_fade_cut_with_its_target_targets_the_new_copy_where_it_is_pasted() {
         [
             Message::Cut(2),
             Message::Select(CueId(3)),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     assert_eq!(targets(&app), [(3, None), (1, None), (2, Some(1))]);
@@ -37,7 +37,7 @@ fn a_fade_copied_with_its_target_targets_the_new_copy_and_the_old_one_stays() {
         [
             Message::Copy(2),
             Message::Select(CueId(3)),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     let expected = [(1, None), (2, Some(1)), (3, None), (4, None), (5, Some(4))];
@@ -51,7 +51,7 @@ fn each_paste_of_a_count_targets_the_copy_of_its_own_round() {
         [
             Message::Copy(2),
             Message::Select(CueId(3)),
-            Message::Paste(Place::After, 2),
+            Message::Paste(Side::Below, 2),
         ],
     );
     assert_eq!(
@@ -67,7 +67,7 @@ fn a_fade_copied_without_its_target_keeps_it_while_it_is_there() {
         [
             Message::Select(CueId(2)),
             Message::Copy(1),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     assert_eq!(targets(&app)[2], (4, Some(1)));
@@ -79,7 +79,7 @@ fn a_fade_cut_or_copied_over_a_motion_remaps_its_target_as_a_count_does() {
     let pasted = |operator| {
         after(
             operators::across(fading(), operator, Next, None),
-            [Message::Select(CueId(3)), Message::Paste(Place::After, 1)],
+            [Message::Select(CueId(3)), Message::Paste(Side::Below, 1)],
         )
     };
     assert_eq!(targets(&pasted(Cut)), [(3, None), (1, None), (2, Some(1))]);
@@ -95,7 +95,7 @@ fn a_cue_cut_and_pasted_elsewhere_keeps_the_fade_that_targets_it_and_is_selected
         [
             Message::Cut(1),
             Message::Select(CueId(3)),
-            Message::Paste(Place::After, 1),
+            Message::Paste(Side::Below, 1),
         ],
     );
     assert_eq!(targets(&app), [(2, Some(1)), (3, None), (1, None)]);

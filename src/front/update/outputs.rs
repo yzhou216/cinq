@@ -18,8 +18,8 @@ use iced::Task;
 
 use crate::{
     back::{
-        Channels, Command, CueId, Edit, OutputEdit, PatchEdit, Place, parse_address, parse_level,
-        parse_percent, parse_send,
+        Channels, Command, Edit, OutputEdit, PatchEdit, parse_address, parse_level, parse_percent,
+        parse_send,
     },
     front::{App, Message, Setting, message::reasons},
 };
@@ -54,13 +54,12 @@ impl App {
     /// of outputs, and every other such message does nothing, since the cue
     /// list is out of sight
     pub(super) fn in_outputs(self, message: Message) -> (Self, Task<Message>) {
-        let above = |place: fn(CueId) -> Place| matches!(place(CueId(0)), Place::Before(_));
         let app = match message {
-            Message::Add(place, count) => self.with_new_outputs(above(place), count),
+            Message::Add(side, count) => self.with_new_outputs(side, count),
             Message::Move(by) => self.with_output_moved(by),
             Message::Copy(count) => self.copied_outputs(count),
             Message::Cut(count) => self.cut_outputs(count),
-            Message::Paste(place, count) => self.with_pasted_outputs(above(place), count),
+            Message::Paste(side, count) => self.with_pasted_outputs(side, count),
             Message::Delete(count) => self.without_outputs(count),
             Message::Across(operator, motion, count) => self.across(operator, motion, count),
             Message::Undo(count) => self.counting(|app| app.undone_outputs(count)),

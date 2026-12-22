@@ -11,9 +11,9 @@ use iced_runtime::{Action, task::into_stream};
 
 use super::{after, show};
 use crate::{
-    back::{CueId, Place},
+    back::CueId,
     front::{
-        App, Direction, Message,
+        App, Direction, Message, Side,
         app::{Held, Keyboard},
         fixtures::Field,
     },
@@ -78,11 +78,11 @@ fn a_cue_moved_under_its_field_is_still_the_selected_one_and_the_field_keeps_the
 #[test]
 fn a_delete_a_paste_or_an_undo_that_changes_the_cue_takes_the_keyboard_from_its_field() {
     let copied = after(held(), [Message::Copy(1)]);
-    let added = after(held(), [Message::Add(Place::After, 1)]);
+    let added = after(held(), [Message::Add(Side::Below, 1)]);
     assert_eq!(
         [
             acted(held(), Message::Delete(1)),
-            acted(copied, Message::Paste(Place::After, 1)),
+            acted(copied, Message::Paste(Side::Below, 1)),
             acted(added, Message::Undo(1)),
         ],
         [(true, false); 3]
