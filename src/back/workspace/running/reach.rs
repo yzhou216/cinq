@@ -170,7 +170,7 @@ impl Workspace {
     /// of a list, through its start cues as well, each with the seconds
     /// until it fires, from now or from that GO, so that the audio and video
     /// outputs can make them ready ahead
-    pub(in crate::back) fn ahead(&self) -> Vec<(&Cue, f64)> {
+    pub fn ahead(&self) -> Vec<(&Cue, f64)> {
         let reach = Reach::of(self);
         let starting = self
             .active

@@ -53,6 +53,16 @@ use crate::{
     waiting,
 };
 
+impl Audio {
+    /// Returns `workspace` once the sound has caught up with it, with the
+    /// cues that may fire next worked out from it, as the interface has the
+    /// sound catch up
+    pub(super) fn sync(&mut self, workspace: Workspace, ahead: f64) -> Workspace {
+        let failures = self.catch_up(&workspace, &workspace.ahead(), ahead);
+        failures.into_iter().fold(workspace, Workspace::apply)
+    }
+}
+
 /// Returns the manager of kira on its mock backend, which plays one buffer of
 /// `frames` frames at `rate` frames a second each time a test lets it
 fn mock_manager(rate: u32, frames: usize) -> AudioManager<MockBackend> {
@@ -69,7 +79,7 @@ fn upcoming_cues(workspace: &Workspace) -> Vec<u32> {
 }
 
 fn cues_within(workspace: &Workspace, ahead: f64) -> Vec<u32> {
-    upcoming(workspace, ahead, |_| vec![None])
+    upcoming(workspace, &workspace.ahead(), ahead, |_| vec![None])
         .into_iter()
         .map(|ask| ask.cue.0)
         .collect()

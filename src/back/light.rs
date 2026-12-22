@@ -5,7 +5,7 @@
 //! Light output, where the back end has side effects
 //!
 //! [`Lights::sync`] runs after every change to the workspace, as
-//! [`super::Audio::sync`] does, and hands the DMX levels of the light patch
+//! [`super::Audio::catch_up`] does, and hands the DMX levels of the light patch
 //! to a thread of its own whenever they change.  The thread sends each
 //! universe as Art-Net to the broadcast address of every network that the
 //! computer is on, and as sACN to the multicast group of the universe on

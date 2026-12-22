@@ -4,7 +4,7 @@
 
 //! Sound output, where the back end has side effects
 //!
-//! [`Audio::sync`] runs after every change to the workspace.  The workspace
+//! [`Audio::catch_up`] runs after every change to the workspace.  The workspace
 //! stays the only record of what should be heard, so a sound that cannot
 //! start, or that stops before its file ends, goes back to it as a file that
 //! cannot be played.  A thread of its own makes ready the sounds that runs
@@ -51,8 +51,8 @@ use sound::{
     voice::Voice,
 };
 
-/// Seconds before a sound starts that it is made ready, unless the
-/// configuration file sets another number
+/// Seconds before a sound or a picture starts that it is made ready, unless
+/// the configuration file sets another number
 pub const READY_AHEAD: f64 = 10.0;
 
 pub struct Audio {

@@ -86,7 +86,7 @@ pub struct Sound {
     /// Audio device that sound plays on, which the file names by its ID
     /// alone
     pub device: Device,
-    /// Seconds before a sound starts that it is made ready
+    /// Seconds before a sound or a picture starts that it is made ready
     pub ready_ahead: f64,
 }
 

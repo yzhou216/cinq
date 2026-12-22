@@ -6,8 +6,6 @@
 
 mod ticking;
 
-use std::path::PathBuf;
-
 use super::{
     active::Fade,
     group_runs::{started_by, waiting_for_ends},
@@ -33,14 +31,6 @@ impl Workspace {
     ) -> impl Iterator<Item = (&'a Cue, f64)> {
         list.chain(start, &|id| self.cue(id))
             .filter(move |(cue, _)| self.problem(cue).is_none())
-    }
-
-    /// Returns the cues of [`Workspace::ahead`] that name a file, each with
-    /// its file, which the video output makes ready ahead
-    pub(in crate::back) fn upcoming(&self) -> impl Iterator<Item = (&Cue, PathBuf)> {
-        self.ahead()
-            .into_iter()
-            .filter_map(|(cue, _)| Some((cue, self.path(cue)?)))
     }
 
     /// Fires the standby cue of `list` together with its chain, then moves

@@ -13,7 +13,7 @@ use iced::{Element, Subscription, Task, window};
 
 use super::{Keeper, Settler, device, dispatch::passive, focus::held, hints::Above, show};
 use crate::{
-    back::{Audio, LightReports, Lights, Network, Video},
+    back::{Audio, LightReports, Lights, Network, Video, Workspace},
     front::{App, Cinq, MAIN_SIZE, Message, Problems, Report, config, view, window_settings},
     survive,
 };
@@ -94,22 +94,28 @@ impl Cinq {
 
     /// Returns `app` after the outputs have caught up with it.  The video
     /// output goes first, so that a run whose picture cannot play has its
-    /// sound stopped in the same update.  A `routed` message, a reading of
-    /// the configuration file or a choice of an audio device, routes the
-    /// sound to the device chosen.  Hint mode ends unless the sidebar still
-    /// holds what it held `above`.  The files that cues have read are listed
-    /// anew where the show has changed them.
+    /// sound stopped in the same update, and the cues that may fire next,
+    /// worked out once after it, go to both outputs to make ready.  A
+    /// `routed` message, a reading of the configuration file or a choice of
+    /// an audio device, routes the sound to the device chosen.  Hint mode
+    /// ends unless the sidebar still holds what it held `above`.  The files
+    /// that cues have read are listed anew where the show has changed them.
     fn synced(&mut self, app: App, routed: bool, above: Option<&Above>) -> App {
         if routed {
             self.audio.route(&app.config.sound.device);
         }
+        let ahead = app.config.sound.ready_ahead;
         let (workspace, pictures) = self.video.sync(app.workspace);
+        let next = workspace.ahead();
+        self.video.make_ready(&workspace, &next, ahead);
         let due = self.video.next_due(&workspace);
-        let workspace = self.audio.sync(workspace, app.config.sound.ready_ahead);
+        let failures = self.audio.catch_up(&workspace, &next, ahead);
+        let workspace = failures.into_iter().fold(workspace, Workspace::apply);
         self.lights.sync(&workspace);
         let (workspace, messages) = workspace.drained();
         self.network.send(messages);
         let kept = self.keeper.keep(&app.show, &workspace);
+        let destinations = workspace.destinations();
         App {
             stage: app.stage.with_pictures(&workspace, pictures).with_due(due),
             // Checks first: once they stop, the problems read after them are
@@ -125,8 +131,8 @@ impl Cinq {
                 audio: self.audio.problems(),
                 light: self.lights.problem().map(str::to_owned),
                 crashed: survive::failed(),
-                network: self.network.problems(&workspace.destinations()),
-                network_failed: self.network.failed(&workspace.destinations()),
+                network: self.network.problems(&destinations),
+                network_failed: self.network.failed(&destinations),
                 ..app.problems
             },
             workspace,

@@ -9,7 +9,7 @@ use super::{
     movie::{movie, picture_number},
     patiently,
     player::{pictures_after_the_end, shown},
-    showing_cues,
+    readied, showing_cues,
 };
 use crate::back::{
     Clip, Command, Cue, CueId, Kind, Shown, Video,
@@ -127,13 +127,17 @@ fn run_devamped_in_its_pre_wait_shows_the_pass_from_the_end_of_the_loop() {
         .pre_wait(5.0)
         .build();
     let mut video = Video::default();
-    let (waiting, _) = video.sync(showing_cues(&path, vec![vamp, devamp_cue(2, 1)]));
+    let waiting = readied(
+        &mut video,
+        showing_cues(&path, vec![vamp, devamp_cue(2, 1)]),
+    );
     assert_eq!(video.ready.len(), 1);
-    // The run takes the player made ready before the devamp cue acts on it,
-    // so that the player has to move on to the clip that has been let go
+    // The run takes the player made ready before the devamp cue acts on it
+    // once its pre-wait is over, so that the player has to move on to the
+    // clip that has been let go
     let devamped = waiting.apply(GO).apply(GO);
-    let (playing, _) = video.sync(devamped);
-    assert_eq!((video.ready.len(), video.runs.len()), (0, 1));
+    let playing = readied(&mut video, devamped);
+    assert_eq!((video.ready.len(), video.runs.len()), (1, 0));
     let (_, seen) = patiently(
         (playing.apply(Command::Tick(5.79)), Vec::new()),
         |(workspace, seen): (_, Vec<usize>)| {

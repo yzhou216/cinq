@@ -9,6 +9,7 @@ use std::{collections::HashMap, time::Duration};
 use super::{
     Audio, Device, Fault, Mixer, Opener, OutputId, Patch, Preloader, Probes, RETRY, TICK, Workspace,
 };
+use crate::back::{Command, Cue};
 
 impl Audio {
     /// Plays the outputs on the default device on `default`, which is the
@@ -82,11 +83,18 @@ impl Audio {
         self.preloader.hurrying().then_some(TICK).or(slow)
     }
 
-    /// Makes the sound match the workspace, and returns the workspace with
-    /// the files whose sound could not start.  The sounds that runs may
-    /// start soon are made ready once those that start now have taken
-    /// theirs, unless there is no audio device to hear them on.
-    pub fn sync(&mut self, workspace: Workspace, ahead: f64) -> Workspace {
+    /// Makes the sound match `workspace`, and returns the commands that fail
+    /// the files whose sound could not start.  The sounds that runs may start
+    /// within `ahead` seconds, those of `next`, the cues that
+    /// [`Workspace::ahead`] finds, among them, are made ready once those that
+    /// start now have taken theirs, unless there is no audio device to hear
+    /// them on.
+    pub fn catch_up(
+        &mut self,
+        workspace: &Workspace,
+        next: &[(&Cue, f64)],
+        ahead: f64,
+    ) -> Vec<Command> {
         self.patched(Patch::of(workspace.outputs(), &self.default));
         self.arrived();
         self.revived();
@@ -95,11 +103,11 @@ impl Audio {
             .values_mut()
             .filter_map(|mixer| mixer.as_mut().ok())
             .for_each(Mixer::collect);
-        let failures = self.play(&workspace);
+        let failures = self.play(workspace);
         if self.mixers.values().any(Result::is_ok) {
-            let upcoming = self.upcoming_on(&workspace, ahead);
+            let upcoming = self.upcoming_on(workspace, next, ahead);
             self.preloader.want(upcoming);
         }
-        failures.into_iter().fold(workspace, Workspace::apply)
+        failures
     }
 }

@@ -24,7 +24,7 @@ fn a_cue_made_ready_for_two_devices_asks_for_a_sound_on_each() {
         cue: Some(CueId(1)),
     });
     let devices: Vec<_> = audio
-        .upcoming_on(&workspace, READY_AHEAD)
+        .upcoming_on(&workspace, &workspace.ahead(), READY_AHEAD)
         .into_iter()
         .map(|ask| (ask.cue, ask.device))
         .collect();

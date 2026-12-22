@@ -28,8 +28,8 @@ It ships one keymap, *vi*, as *KEYMAPS* describes it.
 A configuration file in TOML keeps it or declares keymaps of its own under
 *keymaps*,
 binds actions to other keys, sets the audio device that outputs play on by
-default, how far ahead *cinq* makes sounds ready, and the address on which it
-takes OSC commands.
+default, how far ahead *cinq* makes sounds and pictures ready, and the address
+on which it takes OSC commands.
 *cinq* reads the file when it starts and again whenever it changes, so that the
 keys, the help page that lists them, and the other settings follow each change
 as soon as it is saved.
@@ -301,8 +301,9 @@ _tutorial.pdf_
 	other networks.
 
 *ready_ahead*
-	Number of seconds, 0 or more and whole or fractional, before a sound starts
-	that *cinq* makes it ready, so that GO opens no sound file itself.
+	Number of seconds, 0 or more and whole or fractional, before a sound or a
+	picture starts that *cinq* makes it ready, so that GO opens no sound file
+	itself and a picture shows as soon as its run starts.
 	*cinq* makes ready the sounds that start within that time, of the runs
 	that GO has fired and have yet to sound, of what the next GO of each list
 	would fire, and of what the start cues among them would fire, counting
@@ -322,6 +323,16 @@ _tutorial.pdf_
 	Each sound made ready holds its file open and a decoder thread that wakes
 	about every millisecond, for each device of its cue, so a small system may
 	do better with fewer seconds.
+	The pictures of video and picture cues are made ready in the same way and
+	within the same time, and follow a long chain as its sounds do, but at
+	most 8 at a time, the soonest, apart from those that start at the instant
+	of GO, which always are, so that a slide show of hundreds of pictures
+	holds only a few of them decoded.
+	A picture that is not ready when its run starts, as one past the 8 or past
+	the time, decodes then and shows a moment later.
+	Each picture made ready holds what it has decoded, one picture for a
+	picture cue and up to six for a video cue, about 8 MB each at 1920x1080
+	and four times that at 3840x2160.
 	It is 10 unless the file sets another number.
 
 # KEYMAPS
@@ -1759,7 +1770,8 @@ next = "ArrowDown"
 previous = "ArrowUp"
 ```
 
-Make ready the sounds that start within 2.5 seconds, on a small system:
+Make ready the sounds and pictures that start within 2.5 seconds, on a small
+system:
 
 ```
 ready_ahead = 2.5

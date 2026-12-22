@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod ahead;
 mod boxes;
 mod damaged;
 mod decoding;
 mod devamp;
+mod fired;
 mod fragmented;
 mod layouts;
 pub(in crate::back) mod movie;
@@ -30,7 +32,7 @@ use super::{
 };
 use crate::{
     back::{
-        Clip, Cue, CueId, Kind, Load, Picture, Video, Workspace, cue::clip::Loop,
+        Clip, Cue, CueId, Kind, Load, Picture, READY_AHEAD, Video, Workspace, cue::clip::Loop,
         workspace::tests::GO,
     },
     testing::{fresh, load_files},
@@ -50,6 +52,15 @@ fn showing_cues(path: &Path, cues: Vec<Cue>) -> Workspace {
     let workspace = fresh(cues).directory(directory);
     let loads = load_files(Load::all(&workspace, workspace.unloaded()));
     loads.into_iter().fold(workspace, Workspace::apply)
+}
+
+/// Returns `workspace` once `video` has caught up with it and made ready
+/// the pictures that the next GO of each list may start, as the interface
+/// has it do
+fn readied(video: &mut Video, workspace: Workspace) -> Workspace {
+    let (workspace, _) = video.sync(workspace);
+    video.make_ready(&workspace, &workspace.ahead(), READY_AHEAD);
+    workspace
 }
 
 /// Calls `step` on `state` until it reports that it is done, and returns the

@@ -5,24 +5,27 @@
 //! Video output, where the back end has side effects
 //!
 //! [`Video::sync`] runs after every change to the workspace, as
-//! [`super::Audio::sync`] does.  Each run of a video or picture cue gets a
-//! [`Player`] when GO fires it, and each sync hands on the newest picture
-//! that the clock of the run has reached, so that the picture holds still
-//! while the run is paused.  The sound follows the clock of the audio
+//! [`super::Audio::catch_up`] does.  Each run of a video or picture cue gets a
+//! [`Player`] once its picture shows, and each sync hands on the newest
+//! picture that the clock of the run has reached, so that the picture holds
+//! still while the run is paused.  The sound follows the clock of the audio
 //! device instead, from which the clock of the show drifts over a long
 //! video, as cinq-show(5) tells.
 //!
-//! The pictures that the next GO of each list may start are made ready
-//! ahead, as their sounds are, since decoding has to start at the sync
-//! sample before the start of a clip, a few seconds before it in many
-//! files, and a large picture file takes a moment to decode.  The
-//! workspace stays the only record of what should be seen, so a picture
-//! that cannot play goes back to it as a file that cannot be played.
+//! The pictures that may show within the seconds that `ready_ahead` sets,
+//! of the runs that have yet to show and of what the next GO of each list
+//! may start, are made ready ahead, as their sounds are, since decoding has
+//! to start at the sync sample before the start of a clip, a few seconds
+//! before it in many files, and a large picture file takes a moment to
+//! decode.  [`ahead`] tells which, and how many at most.  The workspace
+//! stays the only record of what should be seen, so a picture that cannot
+//! play goes back to it as a file that cannot be played.
 //!
 //! Video files hold H.264 in MP4, which [`track`] reads and [`decoder`]
 //! decodes with `rust_h264`.  Picture files hold PNG or JPEG, which [`still`]
 //! decodes.
 
+mod ahead;
 mod decoder;
 mod player;
 mod showing;
@@ -35,7 +38,10 @@ use std::collections::HashMap;
 
 use itertools::{Either, Itertools};
 
-use super::{Active, Command, CueId, Problem, Shown, Workspace, failure::unplayable, items::taken};
+use super::{
+    Active, Command, Cue, CueId, Problem, Shown, Workspace, failure::unplayable, items::taken,
+};
+use ahead::made_ready;
 pub use decoder::Picture;
 use player::{Advanced, Player};
 use showing::Showing;
@@ -51,19 +57,27 @@ pub struct Video {
 impl Video {
     /// Returns the workspace with the files whose picture cannot play, along
     /// with the pictures that have come due since the last sync, each with
-    /// its cue
+    /// its cue.  A run whose picture starts to show takes the player that
+    /// [`Video::make_ready`] made for it.
     pub fn sync(&mut self, workspace: Workspace) -> (Workspace, Vec<(CueId, Picture)>) {
-        // Players whose run has ended, and those made ready that no run
-        // takes, stay behind and go at the end
+        // Players whose run has ended stay behind and go at the end
         let mut ended = std::mem::take(&mut self.runs);
-        let mut ready = std::mem::take(&mut self.ready);
-        let (runs, pictures, failures) = advanced_runs(&workspace, &mut ended, &mut ready);
+        let (runs, pictures, failures) = advanced_runs(&workspace, &mut ended, &mut self.ready);
         self.runs = runs;
-        self.ready = made_ready(&workspace, &mut ready);
         (
             failures.into_iter().fold(workspace, Workspace::apply),
             pictures,
         )
+    }
+
+    /// Makes ready the pictures that may show within `ahead` seconds, once
+    /// the runs have taken theirs: those of the runs that have yet to show,
+    /// and those of `next`, the cues that [`Workspace::ahead`] finds, which
+    /// the next GO of each list may start
+    pub fn make_ready(&mut self, workspace: &Workspace, next: &[(&Cue, f64)], ahead: f64) {
+        // Players made ready that no run took and no cue still wants go
+        let mut ready = std::mem::take(&mut self.ready);
+        self.ready = made_ready(workspace, next, ahead, &mut ready);
     }
 
     /// Returns how many seconds of the show clock pass before the next
@@ -84,10 +98,10 @@ impl Video {
 }
 
 /// Returns the player of the run `active` of a video or picture cue that
-/// shows `showing`, moved on to the clock of the run once the pre-wait is
-/// over: `player`, the player of the run or the one made ready for it, or
-/// else one that starts now.  A player that decodes the clip before a devamp
-/// cue let it go on takes the clip as `shown` has it now.
+/// shows `showing`, moved on to the clock of the run: `player`, the player
+/// of the run or the one made ready for it, or else one that starts now.  A
+/// player that decodes the clip before a devamp cue let it go on takes the
+/// clip as `shown` has it now.
 fn moved_on(
     showing: Option<Showing>,
     shown: Shown,
@@ -98,23 +112,21 @@ fn moved_on(
         .map(|player| player.released(shown))
         .or_else(|| showing.map(|showing| Player::start(showing.path, showing.shown)))
         .ok_or_else(|| Problem::NoFile.to_string())?;
-    if active.shows_picture() {
-        player.advanced(active.played())
-    } else {
-        Ok((player, None))
-    }
+    player.advanced(active.played())
 }
 
 /// Players of the runs, each with the serial number of its run
 type Runs = HashMap<CueId, (u32, Player)>;
 
-/// Players made ready ahead for the cues that may start next
+/// Players made ready ahead for the pictures that may show soon, each
+/// with what it decodes, under its cue
 type Ready = HashMap<CueId, (Showing, Player)>;
 
-/// Returns the players of the runs that go on, the pictures that have come
-/// due, each with its cue, and the commands that fail the files whose
-/// picture cannot play.  Each run takes its player from `ended`, or else
-/// from `ready` where one is made for it.
+/// Returns the players of the runs whose picture shows, the pictures that
+/// have come due, each with its cue, and the commands that fail the files
+/// whose picture cannot play.  Each run takes its player from `ended`, or
+/// else from `ready` where one is made for it.  A run that has yet to show
+/// has none, and its picture is made ready ahead as the others are.
 fn advanced_runs(
     workspace: &Workspace,
     ended: &mut Runs,
@@ -123,6 +135,7 @@ fn advanced_runs(
     let ((runs, pictures), failures): ((Runs, Vec<_>), Vec<_>) = workspace
         .active()
         .iter()
+        .filter(|active| active.shows_picture())
         .filter_map(|active| {
             let shown = active.shown()?;
             let cue = workspace.cue(active.id)?;
@@ -146,19 +159,4 @@ fn advanced_runs(
             Err(reason) => Either::Right(unplayable(workspace, cue, reason)),
         });
     (runs, pictures.into_iter().flatten().collect(), failures)
-}
-
-/// Returns the players of the pictures that the next GO of each list may
-/// start, `ready` as far as they still decode what the cues now show, and
-/// new ones for the rest
-fn made_ready(workspace: &Workspace, ready: &mut Ready) -> Ready {
-    workspace
-        .upcoming()
-        .filter_map(|(cue, path)| {
-            let showing = Showing::of(cue, path, cue.shown()?);
-            let player = taken(ready, &cue.id, |made| made.matches(&showing))
-                .unwrap_or_else(|| Player::start(showing.path.clone(), showing.shown));
-            Some((cue.id, (showing, player)))
-        })
-        .collect()
 }

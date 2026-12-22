@@ -7,7 +7,7 @@ use std::{fs, path::Path};
 use super::{
     GO,
     movie::{broken_movie, movie, picture_number},
-    patiently, showing, showing_cues, synced,
+    patiently, readied, showing, showing_cues, synced,
 };
 use crate::back::{
     Command, Cue, CueId, Kind, Media, Video, Workspace, video::decoder::UNDECODABLE,
@@ -55,7 +55,7 @@ fn next_picture_of_a_run_comes_due_a_picture_after_the_one_it_shows() {
 fn picture_that_the_next_go_starts_is_made_ready_ahead_for_its_run_to_take() {
     let (_directory, path) = movie(15, 5);
     let mut video = Video::default();
-    let (waiting, _) = video.sync(showing(&path, Kind::Video));
+    let waiting = readied(&mut video, showing(&path, Kind::Video));
     assert_eq!((video.ready.len(), video.runs.len()), (1, 0));
     let (playing, early) = video.sync(waiting.apply(GO));
     assert_eq!((video.ready.len(), video.runs.len()), (0, 1));

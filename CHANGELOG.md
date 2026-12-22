@@ -480,6 +480,13 @@ Major changes and improvements in each release of cinq, newest first.
   look at 5,000 files takes about 9 ms where it took 140 to 270 ms.  A file on
   a drive that has stopped answering still costs a wait of at most half a
   second, after which another thread looks at the files after it.
+- A chain of picture or video cues no longer decodes every picture in it as
+  soon as standby reaches it.  cinq now makes ready only the pictures that
+  start within `ready_ahead` seconds, as it does sounds, and at most 8 at a
+  time apart from those that start at the instant of GO, which are always
+  ready; the rest follow as the chain plays.  Before, a slide show of 100
+  pictures at 1920x1080 decoded all 100 at once on 100 threads, and held about
+  800 MB of them until each showed.
 
 ## v0.1.8
 

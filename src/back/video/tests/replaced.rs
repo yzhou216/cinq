@@ -4,7 +4,7 @@
 
 use image::{Rgba, RgbaImage};
 
-use super::{GO, patiently, showing, still::slide, synced};
+use super::{GO, patiently, readied, showing, still::slide, synced};
 use crate::{
     back::{CueId, Kind, Load, Video, Workspace},
     testing::load_files,
@@ -14,7 +14,7 @@ use crate::{
 fn picture_made_ready_ahead_follows_its_file_when_the_file_is_replaced_before_go() {
     let (_directory, path) = slide(Rgba([255, 0, 0, 255]));
     let mut video = Video::default();
-    let waiting = video.sync(showing(&path, Kind::Picture)).0;
+    let waiting = readied(&mut video, showing(&path, Kind::Picture));
     // Hold the player until it has decoded the red picture, without taking
     // the picture from it
     let (made, player) = video

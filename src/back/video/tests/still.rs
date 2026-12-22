@@ -7,7 +7,7 @@ use std::{fs, path::PathBuf};
 use image::{DynamicImage, Rgb, RgbImage, Rgba, RgbaImage};
 use tempfile::TempDir;
 
-use super::{GO, showing, synced};
+use super::{GO, readied, showing, synced};
 use crate::{
     back::{
         Command, CueId, Kind, Video,
@@ -82,7 +82,7 @@ fn video_output_shows_the_picture_of_a_picture_cue_until_it_stops() {
 fn picture_that_the_next_go_shows_is_made_ready_ahead() {
     let (_directory, path) = slide(Rgba([0, 0, 255, 255]));
     let mut video = Video::default();
-    let workspace = video.sync(showing(&path, Kind::Picture)).0;
+    let workspace = readied(&mut video, showing(&path, Kind::Picture));
     assert!(video.ready.contains_key(&CueId(1)));
     let (_, picture) = synced(&mut video, workspace.apply(GO));
     assert!(picture.is_some());

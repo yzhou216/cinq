@@ -28,22 +28,31 @@ impl super::Audio {
             .collect()
     }
 
-    /// Returns the sounds that runs may start within `ahead` seconds, one
-    /// for each device that a cue plays on
-    pub(super) fn upcoming_on(&self, workspace: &Workspace, ahead: f64) -> Vec<Ask> {
-        upcoming(workspace, ahead, |cue| self.devices_of(workspace, cue))
+    /// Returns the sounds that runs may start within `ahead` seconds, of
+    /// those fired and of `next`, one for each device that a cue plays on
+    pub(super) fn upcoming_on(
+        &self,
+        workspace: &Workspace,
+        next: &[(&Cue, f64)],
+        ahead: f64,
+    ) -> Vec<Ask> {
+        upcoming(workspace, next, ahead, |cue| {
+            self.devices_of(workspace, cue)
+        })
     }
 }
 
 /// Returns the sounds that runs may start within `ahead` seconds, one for
 /// each of the `devices` of a cue: first those of the runs that GO has fired
-/// and that have yet to sound, which start soonest, then those that start
-/// cues that have yet to act will fire, and those of the next GO of each
-/// list, through its start cues as well.  Each sound is judged by its own
-/// start, so that sounds that start together are never split, and those that
-/// start at the instant of GO are always among them.
+/// and that have yet to sound, which start soonest, then those of `next`,
+/// the cues that start cues that have yet to act will fire, and those of the
+/// next GO of each list, through its start cues as well, as
+/// [`Workspace::ahead`] finds them.  Each sound is judged by its own start,
+/// so that sounds that start together are never split, and those that start
+/// at the instant of GO are always among them.
 pub(super) fn upcoming(
     workspace: &Workspace,
+    next: &[(&Cue, f64)],
     ahead: f64,
     devices: impl Fn(&Cue) -> Vec<Key>,
 ) -> Vec<Ask> {
@@ -57,7 +66,7 @@ pub(super) fn upcoming(
             active.level,
         ))
     });
-    let next = workspace.ahead().into_iter().filter_map(|(cue, delay)| {
+    let next = next.iter().filter_map(|&(cue, delay)| {
         let starts = delay + widen(cue.pre_wait.value());
         let clip = cue.clip().filter(|_| cue.sounds() && starts <= ahead)?;
         Some(asks(
