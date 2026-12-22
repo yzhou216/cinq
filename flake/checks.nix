@@ -16,9 +16,36 @@
       rustfmt,
       ...
     }:
+    let
+      # Package's sources, vendored crates, and toolchain, with `command` run
+      # in place of its build, tests, and installation
+      cargoCheck =
+        name: tools: command:
+        config.packages.cinq.overrideAttrs (old: {
+          pname = "${old.pname}-${name}";
+          nativeBuildInputs = old.nativeBuildInputs ++ tools;
+          buildPhase = ''
+            runHook preBuild
+            ${command}
+            runHook postBuild
+          '';
+          doCheck = false;
+          installPhase = "touch $out";
+          dontFixup = true;
+        });
+    in
     {
       checks = {
         cinq = config.packages.cinq; # Its build runs the tests
+        # Lints of every target, among them incompatible_msrv, which holds
+        # the standard library to the rust-version of Cargo.toml
+        clippy = cargoCheck "clippy" [ pkgs.clippy ] ''
+          cargo clippy --frozen --all-targets -- --deny warnings
+        '';
+        # Documentation of every item, whose links all resolve
+        rustdoc = cargoCheck "rustdoc" [ ] ''
+          RUSTDOCFLAGS='--deny warnings' cargo doc --frozen --document-private-items --no-deps
+        '';
         reuse = pkgs.runCommandLocal "reuse-lint" { nativeBuildInputs = [ pkgs.reuse ]; } ''
           reuse --root ${../.} lint
           touch "$out"

@@ -23,13 +23,13 @@ Minimal cue-based show controller, the
   mode on `f` that labels each place to click with a few letters.  GO and
   Panic act from anywhere, even halfway through another key sequence, apart
   from Space while a text field has the keyboard.
-- **Audio cues** in WAV, FLAC, Ogg Vorbis, MP3, or AAC, with start and end
-  times, seamless loops of the whole clip or a section of it, and levels that
-  change while they play.
-- **Video cues** in H.264 and MP4, with their sound, which cinq plays
-  itself, decoding the picture with rust_h264, rather than handing the file
-  to another player, and **picture cues** in PNG or JPEG, which hold until
-  something stops them.
+- **Audio cues** in WAV, FLAC, Ogg Vorbis, MP3, or AAC in M4A, with start and
+  end times, seamless loops of the whole clip or a section of it, and levels
+  that change while they play.
+- **Video cues** in H.264, in MP4, M4V, or QuickTime files, with their sound,
+  which cinq plays itself, decoding the picture with rust_h264, rather than
+  handing the file to another player, and **picture cues** in PNG or JPEG, which
+  hold until something stops them.
   Both show on a stage window that each GO of one makes fullscreen.
   A fade that stops a picture or a video, and Panic, fade it out along with
   its sound, to black or to the picture that shows on under it.
@@ -60,7 +60,7 @@ Minimal cue-based show controller, the
 
 #### General
 
-- Cargo
+- Cargo with Rust 1.92 or later
 - [scdoc](https://git.sr.ht/~sircmpwn/scdoc), for the manual pages that a
   build lays out, as below
 
@@ -118,6 +118,23 @@ Security settings, while `sudo installer -pkg` installs it from a terminal.
 The tutorial that these packages hold takes its screenshots in sway, which
 runs on GNU/Linux alone, so other systems build it on a GNU/Linux builder,
 such as the virtual machine of `nix.linux-builder` in nix-darwin.
+
+## Development
+
+`nix develop`, or direnv through `.envrc`, gives a shell with what a build
+needs, scdoc among it, and clippy, rust-analyzer, reuse, and a rustfmt that
+applies the unstable settings of `rustfmt.toml`.  `nix flake check` runs what
+the Native builds workflow checks: the package build with its tests, clippy
+and rustdoc with warnings denied, REUSE, the formatting of every file, and, on
+GNU/Linux, the tutorial.  `nix fmt` formats the files as that check expects.
+
+`CINQ_SHARE_DIR= cargo build` builds cinq without the share directory, and so
+without scdoc.
+
+The `cargo fmt` of rustup's stable toolchain ignores `imports_granularity` in
+`rustfmt.toml`, an unstable setting, with a warning, so imports that it leaves
+alone can still fail the formatting check.  The `cargo fmt` of the dev shell
+and `nix fmt` apply it.
 
 ## Configuration
 

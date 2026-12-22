@@ -44,7 +44,6 @@ fn released(audio: &mut Audio, workspace: &Workspace, mixes: [&mut Mix; 2], path
     });
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn many_gos_made_ready_ahead_leave_no_file_open_once_the_cue_has_stopped() {
     let (mut audio, workspace, mut mix_a, mut mix_b, files) = on_both();
@@ -64,7 +63,6 @@ fn many_gos_made_ready_ahead_leave_no_file_open_once_the_cue_has_stopped() {
     assert!(!audio.preloader.hurrying());
 }
 
-#[cfg(target_os = "linux")]
 #[test]
 fn many_gos_that_wait_on_a_hung_drive_leave_no_thread_or_file_behind_once_it_wakes() {
     let gate = Gate::default();

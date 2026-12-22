@@ -7,6 +7,8 @@
 //! leave behind
 
 mod landing;
+// Files that the process holds open, which Linux alone lists in /proc/self/fd
+#[cfg(target_os = "linux")]
 mod leftovers;
 
 use super::{
