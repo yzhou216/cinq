@@ -2,9 +2,10 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# nix run .#update commits the newest inputs of the flake and the newest
-# crates that the semantic versions and rust-version of Cargo.toml allow,
-# each lock file in a commit of its own, and lists the crates held back
+# nix run .#update commits the newest inputs of the flake, with the Rust
+# of their Nixpkgs in .github/rust-version, and the newest crates that the
+# semantic versions and rust-version of Cargo.toml allow, each lock file in
+# a commit of its own, and lists the crates held back
 {
   perSystem =
     { lib, pkgs, ... }:
@@ -20,8 +21,8 @@
         ];
         text = ''
           cd "$(git rev-parse --show-toplevel)"
-          if ! git diff --quiet HEAD -- flake.lock Cargo.lock; then
-            echo 'update: commit or drop the changes to the lock files first' >&2
+          if ! git diff --quiet HEAD -- flake.lock .github/rust-version Cargo.lock; then
+            echo 'update: commit or drop the changes to the lock files and .github/rust-version first' >&2
             exit 1
           fi
 
@@ -30,7 +31,10 @@
             printf '%s\n' "$log" >&2
             exit 1
           fi
-          if ! git diff --quiet flake.lock; then
+          # Rust of Nixpkgs, which the tests on Windows install with rustup
+          rust=$(nix eval --raw --inputs-from . nixpkgs#rustc.version)
+          echo "$rust" > .github/rust-version
+          if ! git diff --quiet flake.lock .github/rust-version; then
             git commit --quiet --message 'flake: update inputs' --message "$(
               jq --raw-output --argjson old "$old" '
                 def pin: "\(.rev[:7]) (\(.lastModified | strftime("%Y-%m-%d")))";
@@ -41,7 +45,7 @@
                   else "Adding \(.key) \(.value.locked | pin)"
                   end
               ' flake.lock
-            )" flake.lock
+            )" flake.lock .github/rust-version
           fi
 
           if ! log=$(cargo update --verbose 2>&1); then

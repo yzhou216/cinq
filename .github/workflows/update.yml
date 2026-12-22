@@ -27,9 +27,30 @@ jobs:
             git push --force origin HEAD:refs/heads/update
             echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           fi
+      # Advisories against the crates of Cargo.lock, listed beside those held
+      # back, of which a vulnerability alone fails the run
+      - run: |
+          ignored=(
+            # lru's LruCache::pop, unsound when the Drop of a key panics,
+            # which cryoglyph under iced never calls, on keys that drop nothing
+            RUSTSEC-2026-0253
+            # ttf-parser unmaintained, which fontdb brings into iced's font stack
+            RUSTSEC-2026-0192
+            # paste unmaintained, a macro crate that metal brings into wgpu on Darwin
+            RUSTSEC-2024-0436
+          )
+          status=0
+          nix run --inputs-from . nixpkgs#cargo-audit -- audit --json --file Cargo.lock "${ignored[@]/#/--ignore=}" > "$RUNNER_TEMP/audit.json" || status=$?
+          jq --raw-output '
+            (.vulnerabilities.list[] | .kind = "vulnerable"), .warnings[][]
+            | "- \(.kind[:1] | ascii_upcase)\(.kind[1:]) \(.package.name) v\(.package.version)"
+              + if .advisory then ": \(.advisory.id), \(.advisory.title)" else "" end
+          ' "$RUNNER_TEMP/audit.json" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       # Pushes with this token start no workflows, but dispatches do, and
-      # master takes the commits only once every workflow passes on them
-      - if: steps.update.outputs.sha
+      # master takes the commits only once every workflow passes on them,
+      # whatever the audit found
+      - if: ${{ !cancelled() && steps.update.outputs.sha }}
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.update.outputs.sha }}

@@ -13,3 +13,8 @@ SPDX-License-Identifier = "GPL-3.0-or-later"
 path = "doc/demo/*.cinq.toml"
 SPDX-FileCopyrightText = "2026 Yiyu Zhou <yiyu@yiyuzhou.io>"
 SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]] # Rust of the tests on Windows, which the update app writes bare
+path = ".github/rust-version"
+SPDX-FileCopyrightText = "2026 Yiyu Zhou <yiyu@yiyuzhou.io>"
+SPDX-License-Identifier = "GPL-3.0-or-later"

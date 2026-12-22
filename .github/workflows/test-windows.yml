@@ -13,7 +13,6 @@ defaults:
   run:
     shell: bash # Git Bash, with pipefail, in place of PowerShell
 env:
-  RUST_VERSION: '1.99.1' # That of the dev shell, which flake.lock fixes through Nixpkgs
   CINQ_SHARE_DIR: '' # No manual pages, which need scdoc
   CARGO_PROFILE_DEV_DEBUG: '0' # No debug information, for a build and a cache a third smaller
 jobs:
@@ -23,6 +22,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@main
+      - run: echo "RUST_VERSION=$(cat .github/rust-version)" >> "$GITHUB_ENV" # That of the dev shell, which the update app writes from Nixpkgs
       - run: rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update && rustup default "$RUST_VERSION"
       - uses: actions/cache@main
         with:
