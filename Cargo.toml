@@ -50,12 +50,12 @@ iced = { version = "0.14", default-features = false, features = [ # Wayland alon
   "web-colors",
   "wgpu",
 ] }
-if-addrs = "0.15" # Networks that Art-Net and sACN go to
+if-addrs = "0.16" # Networks that Art-Net and sACN go to
 image = { version = "0.25", default-features = false, features = [
   "jpeg",
   "png",
 ] }
-itertools = "0.15"
+itertools = "0.16"
 keyboard-types = "0.8"
 kira = { version = "0.12", default-features = false, features = [
   "aac",
@@ -71,7 +71,7 @@ kira = { version = "0.12", default-features = false, features = [
 miette = { version = "7.6", default-features = false, features = [
   "fancy-no-backtrace",
 ] }
-mp4-atom = "0.17" # Tracks of the files of video cues, which the tests write too
+mp4-atom = "0.18" # Tracks of the files of video cues, which the tests write too
 notify = "9.0"
 open = "5.4"
 pathdiff = "0.2"
@@ -125,7 +125,7 @@ clap_mangen = "0.3"
 embed-manifest = "1.5"
 icns = { version = "0.5", default-features = false, features = ["pngio"] }
 kurbo = "0.13"
-resvg = { version = "0.50", default-features = false }
+resvg = { version = "0.50", default-features = false }                     # Held, as 0.51 adds five crates for SVG filters, which the logo lacks
 strum = { version = "0.28", features = ["derive"] }
 time = { version = "0.3", default-features = false, features = ["std"] }
 
@@ -137,7 +137,7 @@ futures = { version = "0.3", default-features = false, features = ["executor"] }
 iced_runtime = { version = "0.14", default-features = false }                    # Runs the tasks of the update in a test
 icns = { version = "0.5", default-features = false, features = ["pngio"] }
 kurbo = "0.13"
-resvg = { version = "0.50", default-features = false }
+resvg = { version = "0.50", default-features = false }                           # Held with that of the build
 
 [profile.dev.package."*"]
 opt-level = 3

@@ -85,7 +85,7 @@ pub(super) fn file(edits: &[(u64, Option<u64>, i16)]) -> Vec<u8> {
     let moov = encoded(&Moov {
         mvhd: Mvhd {
             timescale: MOVIE,
-            duration: 1000,
+            duration: Some(1000),
             next_track_id: 2,
             ..Mvhd::default()
         },
@@ -100,7 +100,7 @@ pub(super) fn file(edits: &[(u64, Option<u64>, i16)]) -> Vec<u8> {
             mdia: Mdia {
                 mdhd: Mdhd {
                     timescale: RATE,
-                    duration: u64::from(RATE),
+                    duration: Some(u64::from(RATE)),
                     language: "und".into(),
                     ..Mdhd::default()
                 },
@@ -118,6 +118,7 @@ pub(super) fn file(edits: &[(u64, Option<u64>, i16)]) -> Vec<u8> {
                     stbl: stbl.clone(),
                     ..Minf::default()
                 },
+                ..Mdia::default()
             },
             ..Trak::default()
         }],
