@@ -42,12 +42,6 @@ use showing::Showing;
 pub(super) use still::probe as probe_still;
 pub(super) use track::probe;
 
-/// Endings of the video files that play, as MP4, `QuickTime`, and iTunes name them
-pub const VIDEO_FILES: [&str; 3] = ["m4v", "mov", "mp4"];
-
-/// Endings of the picture files that show, as PNG and JPEG name them
-pub const PICTURE_FILES: [&str; 3] = ["jpeg", "jpg", "png"];
-
 #[derive(Default)]
 pub struct Video {
     runs: Runs,

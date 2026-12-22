@@ -20,7 +20,7 @@ pub(super) use clipboard::{EMPTY, Register};
 pub(super) use stopping::Stopping;
 
 use crate::{
-    back::{Command, CueId, Kind, PICTURE_FILES, SOUND_FILES, VIDEO_FILES},
+    back::{Command, CueId, Medium},
     front::{App, Message, Side, Tab},
 };
 
@@ -59,21 +59,25 @@ impl App {
         self.send_all(playing.map(|edit| Command::Edit(id, edit)))
     }
 
+    /// Opens the chooser of a file for cue `id` that offers the files of
+    /// the medium of the cue, or closes it at once where the cue is gone or
+    /// its kind names no file
     pub(super) fn choose_cue_file(&self, id: CueId) -> Task<Message> {
-        let Some(cue) = self.workspace.cue(id) else {
+        let Some((cue, medium)) = self
+            .workspace
+            .cue(id)
+            .and_then(|cue| cue.kind.medium().map(|medium| (cue, medium)))
+        else {
             return Task::done(Message::ChooserClosed);
         };
-        let (title, filter, files) = match cue.kind {
-            Kind::Video => ("Choose video file", "Video files", VIDEO_FILES.as_slice()),
-            Kind::Picture => (
-                "Choose picture file",
-                "Picture files",
-                PICTURE_FILES.as_slice(),
-            ),
-            _ => ("Choose sound file", "Sound files", SOUND_FILES.as_slice()),
+        let (title, filter) = match medium {
+            Medium::Sound => ("Choose sound file", "Sound files"),
+            Medium::Video => ("Choose video file", "Video files"),
+            Medium::Picture => ("Choose picture file", "Picture files"),
         };
         // File choosers on GNU/Linux tell endings apart by case
-        let endings = files
+        let endings = medium
+            .endings()
             .iter()
             .flat_map(|ending| [ending.to_string(), ending.to_uppercase()])
             .collect_vec();

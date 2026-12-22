@@ -32,10 +32,10 @@ use std::time::Duration;
 
 use cue::{Clip, Pass, Shown};
 
-pub use audio::{Audio, Fault, READY_AHEAD, SOUND_FILES, devices as audio_devices};
+pub use audio::{Audio, Fault, READY_AHEAD, devices as audio_devices};
 pub use cue::{
-    Advance, Cue, CueId, CueList, Edit, Groups, IdMap, Kind, LEVELS, LOUDEST, Media, PERCENT,
-    Problem, SILENCE, Stamp, one_line, parse_level, parse_percent, parse_send,
+    Advance, Cue, CueId, CueList, Edit, Groups, IdMap, Kind, LEVELS, LOUDEST, Media, Medium,
+    PERCENT, Problem, SILENCE, Stamp, one_line, parse_level, parse_percent, parse_send,
 };
 pub use light::{Lights, Reports as LightReports};
 pub use load::{Load, Watch, load_each, watch};
@@ -45,7 +45,7 @@ pub use output::{
     Channels, DEVICE_CHANNELS, Device, Output, OutputEdit, OutputId, Sends, output_moved_between,
 };
 pub use patch::{Full, Instrument, InstrumentId, PatchEdit, parse_address};
-pub use video::{PICTURE_FILES, Picture, VIDEO_FILES, Video};
+pub use video::{Picture, Video};
 pub use workspace::{
     Active, Change, Command, Draft, Identity, Phase, Place, Revision, Turn, Unlit, Workspace, dmx,
 };

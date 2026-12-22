@@ -132,6 +132,7 @@ fn effect_of(cue: &Cue, length: f64) -> Effect {
         (Kind::Pause, Some(target)) => Effect::Pause(target),
         (Kind::Devamp, Some(target)) => Effect::Devamp(target),
         (Kind::GoTo, Some(target)) => Effect::GoTo(target),
-        _ => Effect::Nothing,
+        (Kind::Fade | Kind::Stop | Kind::Start | Kind::Pause | Kind::Devamp | Kind::GoTo, None)
+        | (Kind::Wait | Kind::Memo, _) => Effect::Nothing,
     }
 }

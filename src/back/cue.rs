@@ -12,6 +12,7 @@ mod kind;
 mod levels;
 mod list;
 mod media;
+mod medium;
 mod problem;
 mod seconds;
 #[cfg(test)]
@@ -30,6 +31,7 @@ pub use kind::{Advance, Kind};
 pub use levels::{LEVELS, LOUDEST, PERCENT, SILENCE, parse_level, parse_percent, parse_send};
 pub use list::{CueList, Groups};
 pub use media::{Media, Problem, Stamp};
+pub use medium::Medium;
 pub use seconds::Seconds;
 pub(in crate::back) use seconds::widen;
 

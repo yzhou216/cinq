@@ -62,7 +62,15 @@ impl Cue {
             && match self.kind {
                 Kind::Fade => other.kind.has_file(),
                 Kind::Devamp => other.kind.plays_file(),
-                kind => kind.has_target(),
+                Kind::Start | Kind::Stop | Kind::Pause | Kind::GoTo => true,
+                Kind::Audio
+                | Kind::Video
+                | Kind::Picture
+                | Kind::Light
+                | Kind::Network
+                | Kind::Group
+                | Kind::Wait
+                | Kind::Memo => false,
             }
     }
 }

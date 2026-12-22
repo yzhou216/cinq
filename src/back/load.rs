@@ -22,18 +22,20 @@ use rayon::{
 };
 
 pub use self::watch::{Watch, watch};
-use super::{Command, Cue, CueId, Kind, Media, Stamp, Workspace, audio, video};
+use super::{Command, Cue, CueId, Media, Medium, Stamp, Workspace, audio, video};
 
 pub struct Load {
     cue: CueId,
     file: String,
     path: PathBuf,
-    kind: Kind,
+    medium: Medium,
     /// Stamp that the file had when the cue last read it
     seen: Option<Stamp>,
 }
 
 impl Load {
+    /// Returns what to read for each of `cues` that names a file, which a
+    /// cue whose kind uses no file never reads
     pub fn all<'a>(workspace: &Workspace, cues: impl IntoIterator<Item = &'a Cue>) -> Vec<Self> {
         cues.into_iter()
             .filter_map(|cue| {
@@ -41,7 +43,7 @@ impl Load {
                     cue: cue.id,
                     file: cue.file.clone(),
                     path: workspace.path(cue)?,
-                    kind: cue.kind,
+                    medium: cue.kind.medium()?,
                     seen: cue.seen,
                 })
             })
@@ -67,8 +69,8 @@ const READERS_PER_PROCESSOR: usize = 4;
 /// gone since, and sends the commands that record what reading found, one
 /// message for each file as soon as the file is read, until every file is
 /// done.  A show whose files stay as they are costs one look at the stamp
-/// of each.  Each distinct file is read once for each kind of cue that
-/// plays it, in parallel, which shortens opening a large show whose files
+/// of each.  Each distinct file is read once for each medium that cues
+/// read it as, in parallel, which shortens opening a large show whose files
 /// are not cached yet.  A file that is slow to read, or never read, holds
 /// back only the cues that name it.
 pub fn load_each(loads: Vec<Load>, sender: UnboundedSender<Vec<Command>>) {
@@ -107,16 +109,16 @@ fn readers(files: usize) -> Option<ThreadPool> {
 fn load_path(sender: &UnboundedSender<Vec<Command>>, (path, loads): (PathBuf, Vec<Load>)) {
     let now = Stamp::of(&path);
     let stale: Vec<Load> = loads.into_iter().filter(|load| load.stale(now)).collect();
-    let found: HashMap<Kind, Media> = stale
+    let found: HashMap<Medium, Media> = stale
         .iter()
-        .map(|load| load.kind)
+        .map(|load| load.medium)
         .unique()
-        .map(|kind| (kind, probe(&(path.clone(), kind))))
+        .map(|medium| (medium, probe(&(path.clone(), medium))))
         .collect();
     let commands: Vec<Command> = stale
         .into_iter()
         .map(|load| {
-            let media = found[&load.kind].clone();
+            let media = found[&load.medium].clone();
             let seen = now.and_then(|stamp| match media {
                 Media::Failed(_) => stamp.when_readable(&path),
                 _ => Some(stamp),
@@ -135,14 +137,14 @@ fn load_path(sender: &UnboundedSender<Vec<Command>>, (path, loads): (PathBuf, Ve
     }
 }
 
-/// Reads how long a file plays for the kind of cue that plays it, and how
+/// Reads how long a file plays as a file of the medium given, and how
 /// long its sound plays, or why it cannot be played.  A reader that panics
 /// counts as one that cannot read the file, since the panic would end the
 /// load of every file of the show, and the interface would wait for it for
 /// good.  kira and symphonia panic on a WAV whose sample rate is 0, which
 /// this turns into a file that cannot be read.  The panic hook has already
 /// written the panic on standard error by the time this returns.
-fn probe(file: &(PathBuf, Kind)) -> Media {
+fn probe(file: &(PathBuf, Medium)) -> Media {
     panic::catch_unwind(|| read(file))
         .unwrap_or_else(|_| Media::Failed("cannot be read".to_owned()))
 }
@@ -150,17 +152,17 @@ fn probe(file: &(PathBuf, Kind)) -> Media {
 /// Reads the file for [`probe`].  The sound track of a video file has to
 /// play as well, since the cue plays it along with the picture, while a
 /// video file without one plays its picture alone.
-fn read((path, kind): &(PathBuf, Kind)) -> Media {
-    let loaded = match kind {
-        Kind::Video => video::probe(path).and_then(|(duration, sound)| {
+fn read((path, medium): &(PathBuf, Medium)) -> Media {
+    let loaded = match medium {
+        Medium::Video => video::probe(path).and_then(|(duration, sound)| {
             let sound = sound
                 .then(|| audio::probe(path))
                 .transpose()
                 .map_err(|reason| video_sound_reason(&reason))?;
             Ok((duration, sound))
         }),
-        Kind::Picture => video::probe_still(path).map(|()| (0.0, None)),
-        _ => audio::probe(path).map(|probed| (probed.duration, Some(probed))),
+        Medium::Picture => video::probe_still(path).map(|()| (0.0, None)),
+        Medium::Sound => audio::probe(path).map(|probed| (probed.duration, Some(probed))),
     };
     match loaded {
         Ok((duration, sound)) => Media::Loaded {

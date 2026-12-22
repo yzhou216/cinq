@@ -5,7 +5,7 @@
 //! Rules of a field: when it is ignored, whether it reads, and its hint
 
 use super::Field;
-use crate::back::{Advance, Cue, Destination, Kind, osc_packet};
+use crate::back::{Advance, Cue, Destination, Kind, Medium, osc_packet};
 
 impl Field {
     /// Returns why the cue ignores the value of this field, such as the
@@ -47,10 +47,13 @@ impl Field {
 
     pub(super) fn placeholder(self, cue: &Cue) -> &'static str {
         match self {
-            Field::Target if cue.kind == Kind::Audio => "path of a sound file",
-            Field::Target if cue.kind == Kind::Video => "path of a video file",
-            Field::Target if cue.kind == Kind::Picture => "path of a picture file",
-            Field::Target if cue.kind == Kind::Network => "host:port or udp://host:port",
+            Field::Target => match cue.kind.medium() {
+                Some(Medium::Sound) => "path of a sound file",
+                Some(Medium::Video) => "path of a video file",
+                Some(Medium::Picture) => "path of a picture file",
+                None if cue.kind == Kind::Network => "host:port or udp://host:port",
+                None => "",
+            },
             Field::Osc => "/address arguments",
             Field::PreWait | Field::Duration | Field::PostWait | Field::Start => "0",
             Field::End => "end of file",

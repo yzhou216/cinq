@@ -96,7 +96,18 @@ impl Cue {
         match self.kind {
             Kind::Video => self.clip().map(Shown::Clip),
             Kind::Picture => matches!(self.media, Media::Loaded { .. }).then_some(Shown::Still),
-            _ => None,
+            Kind::Audio
+            | Kind::Light
+            | Kind::Fade
+            | Kind::Start
+            | Kind::Stop
+            | Kind::Pause
+            | Kind::Devamp
+            | Kind::GoTo
+            | Kind::Network
+            | Kind::Group
+            | Kind::Wait
+            | Kind::Memo => None,
         }
     }
 

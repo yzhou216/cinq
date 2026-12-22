@@ -48,10 +48,6 @@ use sound::{
     voice::Voice,
 };
 
-/// Endings of the names of the sound files that the sound output plays,
-/// which the features of kira in `Cargo.toml` decide
-pub const SOUND_FILES: [&str; 5] = ["flac", "m4a", "mp3", "ogg", "wav"];
-
 /// Seconds before a sound starts that it is made ready, unless the
 /// configuration file sets another number
 pub const READY_AHEAD: f64 = 10.0;

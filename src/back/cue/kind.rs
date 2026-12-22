@@ -7,6 +7,8 @@
 use serde::{Deserialize, Serialize};
 use strum::{Display, VariantArray};
 
+use super::Medium;
+
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Display, VariantArray, Serialize, Deserialize,
 )]
@@ -50,35 +52,103 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// Returns the medium of the file that a cue of this kind plays or
+    /// shows, or none for a kind that names no file
+    pub fn medium(self) -> Option<Medium> {
+        match self {
+            Kind::Audio => Some(Medium::Sound),
+            Kind::Video => Some(Medium::Video),
+            Kind::Picture => Some(Medium::Picture),
+            Kind::Light
+            | Kind::Fade
+            | Kind::Start
+            | Kind::Stop
+            | Kind::Pause
+            | Kind::Devamp
+            | Kind::GoTo
+            | Kind::Network
+            | Kind::Group
+            | Kind::Wait
+            | Kind::Memo => None,
+        }
+    }
+
     /// Returns whether the operator sets how long the action of this kind
     /// takes.  Audio and video cues take as long as the part of their file
     /// that they play, picture cues last until something stops them, and
     /// the rest are instant.
     pub fn has_duration(self) -> bool {
-        matches!(self, Kind::Light | Kind::Fade | Kind::Wait)
+        match self {
+            Kind::Light | Kind::Fade | Kind::Wait => true,
+            Kind::Audio
+            | Kind::Video
+            | Kind::Picture
+            | Kind::Start
+            | Kind::Stop
+            | Kind::Pause
+            | Kind::Devamp
+            | Kind::GoTo
+            | Kind::Network
+            | Kind::Group
+            | Kind::Memo => false,
+        }
     }
 
     pub fn plays_file(self) -> bool {
-        matches!(self, Kind::Audio | Kind::Video)
+        self.medium().is_some_and(Medium::plays)
     }
 
     pub fn has_file(self) -> bool {
-        self.plays_file() || self == Kind::Picture
+        self.medium().is_some()
     }
 
     pub fn on_stage(self) -> bool {
-        matches!(self, Kind::Video | Kind::Picture)
+        match self {
+            Kind::Video | Kind::Picture => true,
+            Kind::Audio
+            | Kind::Light
+            | Kind::Fade
+            | Kind::Start
+            | Kind::Stop
+            | Kind::Pause
+            | Kind::Devamp
+            | Kind::GoTo
+            | Kind::Network
+            | Kind::Group
+            | Kind::Wait
+            | Kind::Memo => false,
+        }
     }
 
     pub(in crate::back) fn has_level(self) -> bool {
-        self.plays_file() || self == Kind::Fade
+        match self {
+            Kind::Audio | Kind::Video | Kind::Fade => true,
+            Kind::Picture
+            | Kind::Light
+            | Kind::Start
+            | Kind::Stop
+            | Kind::Pause
+            | Kind::Devamp
+            | Kind::GoTo
+            | Kind::Network
+            | Kind::Group
+            | Kind::Wait
+            | Kind::Memo => false,
+        }
     }
 
     pub fn has_target(self) -> bool {
-        matches!(
-            self,
-            Kind::Fade | Kind::Start | Kind::Stop | Kind::Pause | Kind::Devamp | Kind::GoTo
-        )
+        match self {
+            Kind::Fade | Kind::Start | Kind::Stop | Kind::Pause | Kind::Devamp | Kind::GoTo => true,
+            Kind::Audio
+            | Kind::Video
+            | Kind::Picture
+            | Kind::Light
+            | Kind::Network
+            | Kind::Group
+            | Kind::Wait
+            | Kind::Memo => false,
+        }
     }
 }
 
