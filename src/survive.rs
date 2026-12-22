@@ -29,7 +29,7 @@ static FAILED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
 
 /// Returns what `work` returns, or the reason where it panics, which also
 /// goes to standard error, once, as a warning that names `worker`.  A panic
-/// also marks `worker` in [`failed`] until it next finishes an item
+/// also marks `worker` in [`failed`] until it next finishes an item.
 pub fn survived<T>(worker: &str, work: impl FnOnce() -> T) -> Result<T, String> {
     panic::catch_unwind(AssertUnwindSafe(work))
         .inspect(|_| {

@@ -55,7 +55,7 @@ pub(super) struct Movie {
 }
 
 /// Reads the moov box of the MP4 file in `file`, which is `length` bytes
-/// long, or returns none when the file holds none that fits in it.
+/// long, or returns none when the file holds none that fits in it
 pub(super) fn read<R: Read + Seek>(file: &mut R, length: u64) -> Option<Movie> {
     let (_, body) = boxes(&mut *file, 0, length).find(|(kind, _)| *kind == Moov::KIND)?;
     // A box past the limit is damaged or crafted, and reading it whole would

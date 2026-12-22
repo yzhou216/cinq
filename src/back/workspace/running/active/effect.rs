@@ -23,6 +23,8 @@ pub struct Fade {
     pub(in crate::back::workspace) remaining: f64,
     /// Seconds that the whole fade takes
     pub(in crate::back::workspace::running) length: f64,
+    /// Whether the faded cue stops once the fade ends, as it does for a panic
+    /// and for a fade cue set to stop its target
     pub(in crate::back::workspace) then_stop: bool,
     /// Opacity of the picture of the faded cue as the fade starts, which is
     /// less than whole where the fade takes over from one that stops the

@@ -15,7 +15,7 @@ use crate::front::{App, Message};
 impl App {
     /// A window that opens fullscreen keeps the keyboard, while the main
     /// window asks for it back from one that opens as a window, which the
-    /// window manager may refuse, as those of Wayland do.
+    /// window manager may refuse, as those of Wayland do
     pub(in crate::front::update) fn staged(self) -> (Self, Task<Message>) {
         if let Some(window) = self.stage.window {
             let raising = if self.stage.cued {

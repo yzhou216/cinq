@@ -28,7 +28,7 @@ pub(super) fn listing(serial: u64) -> Task<Message> {
 impl App {
     /// Asks for the devices afresh, which supersedes every asking before,
     /// since each opening of a list asks and the answers of a slow sound
-    /// server come in any order.
+    /// server come in any order
     pub(super) fn list_devices(self) -> (Self, Task<Message>) {
         let (devices, serial) = self.devices.asked();
         Self { devices, ..self }.with_task(|_| listing(serial))

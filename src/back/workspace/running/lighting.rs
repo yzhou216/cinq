@@ -87,7 +87,7 @@ impl Workspace {
 
     /// An instrument added takes no identity that a light cue names or that
     /// holds a level, so that the levels of a removed instrument, which undo
-    /// brings back, never pass to another.
+    /// brings back, never pass to another
     pub(in crate::back::workspace) fn patched(self, edit: PatchEdit) -> Self {
         let before = self.patch.clone();
         let after = edit

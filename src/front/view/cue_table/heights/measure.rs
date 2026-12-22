@@ -50,7 +50,7 @@ pub(super) fn lines(text: &str, width: f32, weight: Weight, wrapping: Wrapping) 
     text.split('\n')
         .map(|part| {
             // A fit of a pixel to spare needs no engine, whatever its rounding.  The
-            // columns of a text that is not ASCII, or is bold, are not those of the font
+            // columns of a text that is not ASCII, or is bold, are not those of the font.
             let fits = weight == Weight::Normal
                 && part.is_ascii()
                 && columns_width(part.width()) <= width - 1.0;

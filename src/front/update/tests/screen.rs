@@ -104,7 +104,7 @@ impl Screen {
         self
     }
 
-    /// Measures the list as the wheel used to ask for, once its message came
+    /// Measures the rows of the list and hands the app what the measure found
     pub fn measured(mut self) -> Self {
         let task = self.app.measure_rows();
         self.run(task);

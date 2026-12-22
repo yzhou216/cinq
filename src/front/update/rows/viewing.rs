@@ -17,7 +17,7 @@ use crate::front::{App, Message, Report, message::Height};
 impl App {
     /// Scrolls the rows by `by`, downwards when positive, and keeps
     /// the selection on its row unless that leaves the view, when it moves to
-    /// the nearest row in view, as the cursor does in Vim.
+    /// the nearest row in view, as the cursor does in Vim
     pub(in crate::front::update) fn scrolled(self, by: isize) -> (Self, Task<Message>) {
         let (rows, current, from) = (self.row_count(), self.row(), self.spot());
         self.landing(

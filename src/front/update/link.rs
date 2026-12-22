@@ -44,7 +44,7 @@ impl App {
 
 /// Opens a web page or a file in the program that the desktop opens it
 /// with: through xdg-open on desktops that follow the XDG specifications,
-/// and through the system's own opener elsewhere.
+/// and through the system's own opener elsewhere
 pub(super) fn open_link(target: &OsStr) -> Result<(), String> {
     open::that_detached(target)
         .map_err(|error| format!("Cannot open {}: {error}", target.to_string_lossy()))
@@ -52,7 +52,7 @@ pub(super) fn open_link(target: &OsStr) -> Result<(), String> {
 
 /// Opens the configuration file `file` as [`open_link`] does, after making
 /// it when it is not there yet, except on Darwin, which opens it in the
-/// default text editor, since few programs there say they open TOML.
+/// default text editor, since few programs there say they open TOML
 pub(super) fn edit_config(file: &Path) -> Result<(), String> {
     edit_config_with(file, open_link)
 }
@@ -114,7 +114,7 @@ fn open_tutorial_in(
 /// path under each, where each platform keeps documents: beside the
 /// program on Windows, where the installer package puts it on Darwin, and
 /// in the data directories of the XDG Base Directory Specification
-/// elsewhere, such as `/usr/share`, where the packages for GNU/Linux put it.
+/// elsewhere, such as `/usr/share`, where the packages for GNU/Linux put it
 fn tutorial_places() -> (Vec<PathBuf>, &'static str) {
     if cfg!(windows) {
         let program = env::current_exe().ok();
@@ -135,7 +135,7 @@ fn tutorial_places() -> (Vec<PathBuf>, &'static str) {
 /// Returns the data directories in the order to search them, from the
 /// values of `XDG_DATA_HOME` and `XDG_DATA_DIRS`, whose paths count only
 /// when they are absolute, and from the home directory, which holds the
-/// directory of the user's data when `XDG_DATA_HOME` names none.
+/// directory of the user's data when `XDG_DATA_HOME` names none
 fn data_directories(
     data_home: Option<OsString>,
     data_dirs: Option<&OsStr>,
@@ -159,7 +159,7 @@ fn data_directories(
 }
 
 /// Tells that none of `directories` holds `name`, naming them as a
-/// sentence lists things.
+/// sentence lists things
 fn not_found(name: &str, directories: &[PathBuf]) -> String {
     let shown: Vec<String> = directories
         .iter()

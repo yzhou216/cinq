@@ -51,7 +51,7 @@ impl Column {
 
     /// Returns the text of `cue` in the column, where `known` holds what the
     /// State column looks up for every row: the instruments of the patch that
-    /// it checks light cues against, and the runs of the cues.
+    /// it checks light cues against, and the runs of the cues
     pub(super) fn text(
         self,
         workspace: &Workspace,

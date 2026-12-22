@@ -88,7 +88,7 @@ impl Overlay<Message, Theme, Renderer> for Menu<'_> {
     /// A menu wider than its list, as the menu of a list that cuts its
     /// label short is, moves left as far as it has to for the window to
     /// hold it, as it does under a list at the right edge, and is no wider
-    /// than the window, where it cuts its names short with an ellipsis.
+    /// than the window, where it cuts its names short with an ellipsis
     fn layout(&mut self, renderer: &Renderer, bounds: Size) -> layout::Node {
         let below = bounds.height - self.target.y - self.target.height;
         let above = self.target.y;

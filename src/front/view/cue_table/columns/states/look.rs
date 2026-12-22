@@ -22,7 +22,7 @@ pub(in crate::front::view::cue_table) struct Look<'a> {
     /// holds without a scan of every cue
     pub(super) groups: Option<&'a Groups<'a>>,
     /// Instruments of the patch for the light cues, which a row without them
-    /// checks by reading the patch itself.
+    /// checks by reading the patch itself
     pub(super) patched: Option<&'a HashSet<InstrumentId>>,
     /// Place in the running cues of the first run of each cue that runs, which
     /// a row without it finds by a scan of them all

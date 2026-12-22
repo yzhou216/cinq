@@ -80,7 +80,7 @@ impl Workspace {
 
     /// Carries out a GoTo cue, which moves the standby of the list that
     /// holds its target to the target, as GO moves standby: undo does not
-    /// take the move back.
+    /// take the move back
     pub(in crate::back::workspace) fn moved_to(self, target: CueId) -> Self {
         match self.list_of(target) {
             Some(list) => self.with_standby(list, Some(target)).played_from(list),

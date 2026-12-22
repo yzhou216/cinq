@@ -59,7 +59,7 @@ impl Column {
     /// Returns the width of the column: Device takes what the others leave,
     /// which fit their widest text, so that the state of an output keeps to
     /// one line, and names wrap past [`NAME_ROOM`], unless `gone` has them
-    /// give way to the device.
+    /// give way to the device
     pub(super) fn width(self, app: &App, gone: &[Yield]) -> Length {
         let widest = || self.widest(app);
         let squeezed = |gives: Yield, room: f32| {

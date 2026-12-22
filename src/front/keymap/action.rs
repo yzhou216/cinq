@@ -15,7 +15,7 @@ pub use description::Rows;
 
 /// [`Action::VARIANTS`] lists every action in the order of the help page,
 /// in the groups that a user of Vim scans: GO, Panic, and standby, then
-/// moving, then editing, then the files and the window.
+/// moving, then editing, then the files and the window
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumString, IntoStaticStr, VariantArray)]
 #[strum(serialize_all = "snake_case")]
 pub enum Action {

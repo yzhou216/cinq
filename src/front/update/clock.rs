@@ -13,7 +13,7 @@ use crate::{
 
 impl App {
     /// Ticks of the timer and those that wake for pictures may come out of
-    /// order, and an earlier one counts no time.
+    /// order, and an earlier one counts no time
     pub(super) fn ticked(self, now: Instant) -> Self {
         let elapsed = self
             .last_tick

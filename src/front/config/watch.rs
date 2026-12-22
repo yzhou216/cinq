@@ -111,7 +111,7 @@ async fn reloaded(file: &Path, rewriter: &Rewriter) -> Option<Config> {
 }
 
 /// Puts the watch in place off the executor and hands the watcher back with
-/// the directories now watched and the names that changes to `file` come by.
+/// the directories now watched and the names that changes to `file` come by
 async fn prepared(
     mut watcher: RecommendedWatcher,
     watched: Vec<PathBuf>,

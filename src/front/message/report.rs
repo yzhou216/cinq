@@ -29,10 +29,8 @@ pub enum Report {
     /// Selects the row, counted from zero, where a page scrolled the list
     /// to, unless the place that the key found has changed since, as a key
     /// pressed in between would have changed it
-    Landed {
-        from: Spot,
-        row: usize,
-    },
+    Landed { from: Spot, row: usize },
+    /// What a measure of the rows of the cue list or of the help page found
     Measured(Measured),
     /// A window has drawn, which measures the rows when no measure of them
     /// is kept, since the list is laid out only once the window has drawn
@@ -40,10 +38,7 @@ pub enum Report {
     /// Selects the row, counted from zero, that a measure of the list
     /// found, as a jump, unless the place that the key found has changed
     /// since
-    Reached {
-        from: Spot,
-        row: usize,
-    },
+    Reached { from: Spot, row: usize },
     /// Time that the search line has told that no row matches has passed
     SearchSettled,
     /// Places that a click acts on and the operator can see, in the order
@@ -72,15 +67,19 @@ pub enum Report {
     /// Configuration as its file holds it, read once the watch on the file
     /// is in place and again after each change to it
     Reconfigured(Box<Config>),
+    /// Whether the desktop opened a web page or a file, or why it could not
     LinkOpened(Result<(), String>),
     /// ID and name of each audio device that sound can play on, or why they
     /// could not be listed, for the asking of that number
     AudioDevicesListed(u64, Result<Vec<(String, String)>, String>),
     /// Whether the configuration file kept the audio device chosen last
     AudioDeviceKept(Result<(), String>),
+    /// What saving the show found, once the file is written or the save has
+    /// failed
     Saved(Saved),
     /// Window changed size, to no size at all while it is minimized
     Resized(window::Id, Size),
+    /// Window that the desktop gave the keyboard to
     WindowFocused(window::Id),
     /// Which widgets have the keyboard, as they told after the latest thing
     /// that the operator did

@@ -10,7 +10,7 @@ use std::{
 };
 
 /// Network cues go out over IPv4, as the networks of consoles run, while a
-/// resolver can give IPv6 first, as `::1` for `localhost`.
+/// resolver can give IPv6 first, as `::1` for `localhost`
 pub(super) fn ipv4_address(address: &str) -> io::Result<SocketAddr> {
     address
         .to_socket_addrs()

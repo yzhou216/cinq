@@ -176,8 +176,6 @@ Major changes and improvements in each release of cinq, newest first.
   operator is typing in no longer applies the half-typed text.  Before, the
   click moved a playing cue to the `-2` of `-25`, or stopped it at the half of
   a path.  A click anywhere else still applies the field, as leaving it does.
-  click moved a playing cue to the `-2` of `-25`, or stopped it at the half of a
-  path.  A click anywhere else still applies the field, as leaving it does.
 - A click away from a level, file, send, address, or channels field that holds
   text that does not apply now tells the reason in the status bar.  Before, the
   text vanished with no word, as the field showed the value that holds again.
@@ -225,26 +223,29 @@ Major changes and improvements in each release of cinq, newest first.
   `\t`, `\n`, `\r`, or `\\`.  Before, it printed them as they were, and a name
   with one broke the line of two fields that a script cuts at the tab.
 - A group that follows counts nothing for a cue in it that GO skips for any
-  problem, such as an audio cue with no file or a start cue that lies in its own
-  target.  Before, it counted the pre-wait of such a cue, so the cue after the
-  group waited for a cue that never played.
+  problem, such as an audio cue with no file, a cue whose target is gone, or a
+  start cue that lies in its own target.  Before, it counted the pre-wait of
+  such a cue, so the cue after the group waited for a cue that never played.
 - A group shows the time left of the cues in it as they run now, and indent and
-  outdent set it at once.  Before, a cue in it that GO fired again, or that a
+  outdent set it at once.  A group that follows holds the cue after it while a
+  cue in the group is paused, and the cue fires once the group's time left runs
+  out after the cue resumes.  Before, a cue in it that GO fired again, or that a
   pause cue held, left the group counting down to 0 while the cue still played,
-  and indent and outdent set it at the next tick.
+  the cue after the group fired on schedule while a cue in the group was paused,
+  and indent and outdent set the time left at the next tick.
 - Shift+Backspace in hint mode takes the last letter back, as Backspace does.
   Before, it left hint mode.
 - A picture cue that a fade cue leaves playing, as a fade that does not stop it
   changes nothing of a picture, does not read *fading*.  Before, the *State*
   column and the list of running cues said *fading* until the fade ended.
 - Undo and redo of a level edit move a playing cue by the part of the change
-  that the run followed.  Undo of an edit that the loudest level, +12 dB, held
-  back gives the cue back the level that it had, and undo of an edit made while
-  a fade cue fades the cue out leaves the cue as the edit did, even once the
-  fade cue is stopped.  Before, undo reversed the whole change, so that a cue at
-  +6 dB that an edit to +12 dB took to the loudest level fell to 0 dB, below
-  where it began, and a cue went from -15 dB to -9 dB after an edit from 0 dB to
-  -6 dB.
+  that the run followed, and a cue that fires again after the edit by the whole
+  change.  Undo of an edit that the loudest level, +12 dB, held back gives the
+  cue back the level that it had, and undo of an edit made while a fade cue
+  fades the cue out leaves the cue as the edit did, even once the fade cue is
+  stopped.  Before, undo reversed the whole change, so that a cue at +6 dB that
+  an edit to +12 dB took to the loudest level fell to 0 dB, below where it
+  began, and a cue went from -15 dB to -9 dB after an edit from 0 dB to -6 dB.
 - An OSC command that moves neither the selection nor the cue list in view,
   as a pause, a resume, a stop of a cue, or a start, leaves the text that the
   operator is typing into a level field waiting until the field is left.
@@ -300,10 +301,12 @@ Major changes and improvements in each release of cinq, newest first.
   Enter after a pick leaves it closed.  Before, the repeats of the key picked
   the highlighted option at once and then opened the menu again, so that the
   menu flickered for as long as the key was held.
-- A delete, a paste, an undo, a redo, or any other change that selects another
-  cue takes the keyboard from the field that has it, as going back and a
-  command by OSC do.  Before, the same field of the next cue kept the keyboard,
-  and what was typed next edited that cue.
+- A delete, a paste, an undo, a redo, a GO that moves the selection, opening a
+  show, or any other change that selects another cue takes the keyboard from the
+  field that has it, as going back and a command by OSC do.  Opening a show does
+  so even when its first cue has the same identity as the one that was selected.
+  Before, the same field of the next cue kept the keyboard, and what was typed
+  next edited that cue.
 - A video or MP4 sound file whose tracks hold an edit list of one edit plays
   what the edit keeps, picture and sound alike, as other players play it.  A
   trim that copies the streams, as `ffmpeg -ss -c copy` makes, no longer shows
@@ -435,11 +438,6 @@ Major changes and improvements in each release of cinq, newest first.
   pick to `g p` made the bar say `gp: pick` over a menu that reads no sequence,
   and one that bound Panic to `W` made it say `W: Panic` over a field that types
   the letter.
-- Undo and redo of a level edit leave out the part of the change that the run
-  did not follow only for that run.  A cue that fires again after the edit
-  moves by the whole change.  Before, undo left such a cue off by the dB that
-  the earlier run had held back, so that a cue at +12 dB that fired again went
-  to +6 dB and not to 0 dB when an edit from 0 dB to +12 dB was undone.
 - Pasting a cue from another show, and opening a show file, match the name of
   an output as the outputs do, ignoring spaces around it, so that "House" and
   "House" with a space after it are one output.  The paste keeps the send of a
@@ -448,23 +446,6 @@ Major changes and improvements in each release of cinq, newest first.
   two outputs that differ only by spaces around the name cannot be opened, as
   the output list refuses them.  Before, the paste dropped the send, and the
   file read them as two outputs.
-- A GO that moves the selection, and opening a show, take the keyboard from a
-  field of the cue that was selected, as a delete does, so that what is typed
-  next cannot edit the cue now selected.  Opening a show does so even when its
-  first cue has the same identity as the one that was selected.
-  Before, the keyboard stayed on the field of the old cue, and the keys typed
-  edited the new one.
-- A group that follows no longer waits for a cue in it that GO skips because
-  its target is gone, or because it is a devamp cue for a cue in another list
-  that does not loop, so the cue after the group fires on time.  Before, the
-  group counted the pre-wait of that cue.
-- A group that follows holds the cue after it while a cue in the group is
-  paused, and the cue fires once the group's time left runs out after the cue
-  resumes.  Before, the group showed its time left standing still, yet the cue
-  after it fired on schedule.
-- A video file whose edit list starts at the far end of time no longer ends
-  cinq in a debug build, or gives wrong times in a release build.  It now
-  plays or fails as any damaged file does.
 - A change of `config.toml` while a field is being typed in leaves its text
   waiting until the operator leaves the field.  Before, the text applied at
   once, so that a playing cue jumped to a level typed halfway, as the `-2` of

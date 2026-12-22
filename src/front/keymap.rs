@@ -111,7 +111,7 @@ impl Keymap {
 type Binding<'a> = (Action, &'a [Press]);
 
 /// A binding cannot start with a digit, since digits typed first count the
-/// command.
+/// command
 pub(super) fn binding(text: &str) -> Result<Vec<Press>, String> {
     let keys = press::sequence(text)?;
     match keys.first() {
