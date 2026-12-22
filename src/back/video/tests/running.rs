@@ -105,14 +105,11 @@ fn two_cues_of_one_file_each_follow_the_clock_of_their_own_run() {
         first.apply(Command::Tick(0.3)),
         &[(CueId(1), 9)],
     );
+    // Cue 1 keeps the picture that it shows, as its clock stands still,
+    // while cue 2 starts from the first picture by the clock of its own run
     let both = first.apply(GO);
-    let (_, seen) = until(&mut video, both, &[(CueId(1), 9), (CueId(2), 0)]);
-    let second: Vec<usize> = seen
-        .iter()
-        .filter(|(cue, _)| *cue == CueId(2))
-        .map(|&(_, number)| number)
-        .collect();
-    assert_eq!(second, [0]);
+    let (_, seen) = until(&mut video, both, &[(CueId(2), 0)]);
+    assert_eq!(seen, [(CueId(2), 0)]);
 }
 
 #[test]

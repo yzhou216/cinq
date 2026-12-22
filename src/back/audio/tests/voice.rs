@@ -154,7 +154,12 @@ pub(super) fn opened(devices: Vec<(&str, &mut Mixer)>) -> Result<Voice, String> 
 fn run_that_cannot_start_on_a_later_device_stops_its_sound_on_the_earlier_one() {
     let (mut first, mut mix) = Mixer::bench(2, 2, 8000, 16);
     let (mut full, _) = Mixer::bench(2, 2, 8000, 0);
-    assert!(opened(vec![("a", &mut first), ("b", &mut full)]).is_err());
+    assert_eq!(
+        opened(vec![("a", &mut first), ("b", &mut full)])
+            .err()
+            .as_deref(),
+        Some("the mixer of the device has more to do than it can take")
+    );
     mix.render(&mut [0.0_f32; 512]);
     assert_eq!(mix.sounds(), 0, "nothing keeps the sound on the first");
     let (mut second, _) = Mixer::bench(2, 2, 8000, 16);

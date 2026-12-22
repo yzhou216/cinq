@@ -97,7 +97,15 @@ fn removing_a_file_that_is_gone_is_no_error_but_any_other_failure_is() {
     fs::write(&file, SHOW).expect("the file can be written");
     assert!(remove(&file).is_ok());
     assert!(!file.exists());
-    assert!(remove(directory.path()).is_err(), "a directory stays");
+    // Failure of the system's own, which differs between systems
+    let kind = fs::remove_file(directory.path())
+        .expect_err("a directory is no file")
+        .kind();
+    assert_eq!(
+        remove(directory.path()).map_err(|error| error.kind()),
+        Err(kind),
+        "a directory stays"
+    );
 }
 
 #[test]

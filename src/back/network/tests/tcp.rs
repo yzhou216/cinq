@@ -106,7 +106,7 @@ fn tcp_destination_that_does_not_answer_does_not_delay_messages_to_others() {
     // time a message may wait, so that time stays short enough for the end
     // of the test to wait it out, and above what a datagram needs
     let network = Network::with_patience(Patience {
-        late: Duration::from_secs(2),
+        late: Duration::from_millis(500),
         ..PATIENT
     });
     network.send(message(udp_to(&socket), 9));
@@ -129,15 +129,14 @@ fn tcp_destination_that_does_not_answer_does_not_delay_messages_to_others() {
 fn write_that_times_out_is_told_as_timed_out() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = listener.local_addr().unwrap().to_string();
-    // The peer accepts and never reads, so the buffers fill and the write waits
-    let error = connection::written(
-        None,
-        &address,
-        &vec![0; 64 << 20],
-        Instant::now(),
-        Patience::STANDARD,
-    )
-    .unwrap_err();
+    // The peer accepts and never reads, so the buffers fill and the write
+    // waits, for a tenth of a second rather than the second of the program
+    let patience = Patience {
+        late: Duration::from_millis(100),
+        ..PATIENT
+    };
+    let error = connection::written(None, &address, &vec![0; 64 << 20], Instant::now(), patience)
+        .unwrap_err();
     assert_eq!(error.kind(), ErrorKind::TimedOut);
     drop(listener);
 }

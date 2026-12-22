@@ -118,7 +118,7 @@ fn video_whose_timescale_is_zero_is_refused() {
         },
         ..trak
     });
-    assert!(plays(&zero).is_err(), "{:?}", plays(&zero));
+    assert_eq!(plays(&zero), Err("holds a damaged H.264 track".to_owned()));
 }
 
 #[test]

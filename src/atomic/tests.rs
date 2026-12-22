@@ -129,7 +129,10 @@ fn ordered_write_into_a_directory_that_is_gone_fails_and_creates_nothing() -> io
     // As a show on a drive that was taken out
     let gone = home.path().join("drive");
     let refused = write_ordered(&gone.join("show.cinq.toml"), "text", Cached, 1);
-    assert!(refused.is_err());
+    assert_eq!(
+        refused.map_err(|error| error.kind()),
+        Err(io::ErrorKind::NotFound)
+    );
     assert!(!gone.exists());
     Ok(())
 }

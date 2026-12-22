@@ -43,18 +43,36 @@ duration = 4.0
     );
 }
 
+/// Why a show file whose cue 1 has a light level out of range cannot be read
+const UNLIT: &str = "the cue with the id 1 has a light level that is not between 0 and 100 percent";
+
+/// Returns why a show file whose instrument 1 has the address `at`, as
+/// universe and address, cannot be read
+fn unaddressable(at: &str) -> String {
+    format!(
+        "the instrument with the id 1 has the address {at}, which is not in a universe from 1 to \
+         32768 at an address from 1 to 512"
+    )
+}
+
 #[test]
 fn show_file_with_an_address_or_a_light_level_out_of_range_cannot_be_read() {
     let instrument = |address| format!("[[instrument]]\nid = 1\naddress = {address}\n");
     assert!(Workspace::from_show(&instrument(512), "/show").is_ok());
-    assert!(Workspace::from_show(&instrument(0), "/show").is_err());
+    assert_eq!(
+        Workspace::from_show(&instrument(0), "/show").err(),
+        Some(unaddressable("1/0"))
+    );
     let cue = |level| {
         format!(
             "[[list]]\nname = \"Main\"\n[[list.cue]]\nid = 1\nkind = \"light\"\nlights = {{ 1 = {level} }}\n"
         )
     };
     assert!(Workspace::from_show(&cue(100.0), "/show").is_ok());
-    assert!(Workspace::from_show(&cue(100.5), "/show").is_err());
+    assert_eq!(
+        Workspace::from_show(&cue(100.5), "/show").err().as_deref(),
+        Some(UNLIT)
+    );
 }
 
 #[test]
@@ -62,17 +80,32 @@ fn show_file_with_a_universe_out_of_range_or_a_twin_or_a_nan_level_cannot_be_rea
     let instrument =
         |universe| format!("[[instrument]]\nid = 1\nuniverse = {universe}\naddress = 1\n");
     assert!(Workspace::from_show(&instrument(32_768), "/show").is_ok());
-    assert!(Workspace::from_show(&instrument(0), "/show").is_err());
-    assert!(Workspace::from_show(&instrument(32_769), "/show").is_err());
+    assert_eq!(
+        Workspace::from_show(&instrument(0), "/show").err(),
+        Some(unaddressable("0/1"))
+    );
+    assert_eq!(
+        Workspace::from_show(&instrument(32_769), "/show").err(),
+        Some(unaddressable("32769/1"))
+    );
     let twins = "[[instrument]]\nid = 1\naddress = 1\n[[instrument]]\nid = 1\naddress = 2\n";
-    assert!(Workspace::from_show(twins, "/show").is_err());
+    assert_eq!(
+        Workspace::from_show(twins, "/show").err().as_deref(),
+        Some("more than one instrument has the id 1")
+    );
     let cue = |level| {
         format!(
             "[[list]]\nname = \"Main\"\n[[list.cue]]\nid = 1\nkind = \"light\"\nlights = {{ 1 = {level} }}\n"
         )
     };
-    assert!(Workspace::from_show(&cue("nan"), "/show").is_err());
-    assert!(Workspace::from_show(&cue("-0.5"), "/show").is_err());
+    assert_eq!(
+        Workspace::from_show(&cue("nan"), "/show").err().as_deref(),
+        Some(UNLIT)
+    );
+    assert_eq!(
+        Workspace::from_show(&cue("-0.5"), "/show").err().as_deref(),
+        Some(UNLIT)
+    );
     assert!(Workspace::from_show(&cue("0.0"), "/show").is_ok());
 }
 

@@ -69,7 +69,13 @@ fn message_that_waited_past_its_second_is_dropped_rather_than_sent_late() {
             .iter()
             .all(|(_, problem)| { problem.ends_with(": more than a second late") })
     );
-    assert!(socket.recv(&mut [0; 16]).is_err());
+    // Read that times out, which POSIX systems tell as one that would block
+    assert!(
+        socket.recv(&mut [0; 16]).is_err_and(|error| matches!(
+            error.kind(),
+            ErrorKind::WouldBlock | ErrorKind::TimedOut
+        ))
+    );
     listener.set_nonblocking(true).unwrap();
     assert!(
         listener

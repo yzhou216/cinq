@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use clap::{CommandFactory, Parser};
+use clap::{CommandFactory, Parser, error::ErrorKind};
 use clap_complete::{Generator, Shell};
 use clap_complete_nushell::Nushell;
 use strum::VariantArray;
@@ -30,7 +30,15 @@ fn audio_devices_are_listed_only_by_themselves() {
         ["cinq", "--audio-devices", "show.cinq"],
         ["cinq", "--audio-devices", "--config-dir=."],
     ];
-    assert!(mixed.iter().all(|args| Cli::try_parse_from(args).is_err()));
+    let refused: Vec<_> = mixed
+        .iter()
+        .map(|args| {
+            Cli::try_parse_from(args)
+                .map(|_| ())
+                .map_err(|error| error.kind())
+        })
+        .collect();
+    assert_eq!(refused, [Err(ErrorKind::ArgumentConflict); 2]);
 }
 
 #[test]
@@ -161,6 +169,12 @@ fn description_names_every_kind_of_cue() {
 
 #[test]
 fn empty_config_dir_is_refused() {
-    let refused = Cli::try_parse_from(["cinq", "--config-dir="]).map(|cli| cli.config_dir);
-    assert!(refused.is_err(), "{refused:?}");
+    let refused = Cli::try_parse_from(["cinq", "--config-dir="])
+        .map(|cli| cli.config_dir)
+        .expect_err("an empty directory is refused");
+    assert_eq!(refused.kind(), ErrorKind::ValueValidation);
+    assert!(
+        refused.to_string().contains("must not be empty"),
+        "{refused}"
+    );
 }

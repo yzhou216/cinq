@@ -17,7 +17,7 @@ use kira::{
 };
 use tempfile::TempDir;
 
-use self::decoding::Decoding;
+pub(super) use self::decoding::Decoding;
 use super::{mock_manager, saved, silence_at, voice::audio};
 use crate::{
     back::{
@@ -36,7 +36,7 @@ pub(super) const RATE: u32 = 48_000;
 const TICK: f64 = 0.025;
 
 /// Frames in one step, which is one tick at `RATE`
-const FRAMES: usize = 1200;
+pub(super) const FRAMES: usize = 1200;
 
 /// Returns a directory with a file of `seconds` of silence at `rate`, and
 /// the workspace in which GO has fired an audio cue that loops from `from`

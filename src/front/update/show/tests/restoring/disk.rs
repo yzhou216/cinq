@@ -89,7 +89,13 @@ fn files_set_aside_one_after_another_are_all_kept() {
     let (directory, file, kept, keeper) = on_disk();
     let reader = keeper.reader().expect("the keeper has a directory");
     kept_in(&kept, b"\xFFfirst");
-    assert!(reader.read(Some(&file), directory.path(), None).is_err());
+    let first = reader
+        .read(Some(&file), directory.path(), None)
+        .expect_err("the file is damaged");
+    assert!(
+        first.ends_with("set aside as storm.cinq.toml.unreadable"),
+        "{first}"
+    );
     kept_in(&kept, b"\xFFsecond");
     let reason = reader
         .read(Some(&file), directory.path(), None)

@@ -52,15 +52,15 @@ fn showing_cues(path: &Path, cues: Vec<Cue>) -> Workspace {
     loads.into_iter().fold(workspace, Workspace::apply)
 }
 
-/// Calls `step` on `state` until it reports that it is done or the limit of
-/// the tests runs out, and returns the state.  The steps of these tests wait
-/// for a thread to decode, which takes seconds on a busy machine, so
-/// recursing would leave a stack frame for every poll and overflow the stack
-/// of the test thread, which aborts the whole run instead of failing the one
-/// test.
+/// Calls `step` on `state` until it reports that it is done, and returns the
+/// state, or fails the test once the limit of the tests runs out.  The steps
+/// of these tests wait for a thread to decode, which takes seconds on a busy
+/// machine, so recursing would leave a stack frame for every poll and
+/// overflow the stack of the test thread, which aborts the whole run instead
+/// of failing the one test.
 fn patiently<S>(state: S, mut step: impl FnMut(S) -> (S, bool)) -> S {
     let state = Cell::new(Some(state));
-    let _ = waiting::within(waiting::LIMIT, || {
+    waiting::until("the step that the test waits for", || {
         let (next, done) = step(state.take().expect("each step puts the state back"));
         state.set(Some(next));
         done.then_some(())

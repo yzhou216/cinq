@@ -111,17 +111,20 @@ fn a_host_is_looked_up_again_for_the_first_message_after_a_quiet_spell() {
             crate::back::network::worker::work(&named, &messages, &shared, patience, counted);
         })
     };
-    let send = |byte| {
+    let send = |byte, handed| {
         shared.pending.add(1);
         queue
-            .send((Instant::now(), message(udp_to(&socket), byte).remove(0)))
+            .send((handed, message(udp_to(&socket), byte).remove(0)))
             .unwrap();
         datagram(&socket)
     };
-    assert_eq!(send(1), [1; 4]);
-    // Longer than the quiet spell, which a loaded machine only stretches
-    thread::sleep(Duration::from_millis(150));
-    assert_eq!(send(2), [2; 4]);
+    assert_eq!(send(1, Instant::now()), [1; 4]);
+    // The worker notes when it used the link before it takes the message off
+    // the count, and judges the next message by the time it was handed over
+    // at, which here lies past the quiet spell
+    shared.pending.wait_idle(PATIENCE);
+    assert!(!shared.pending.any(), "the first message is done");
+    assert_eq!(send(2, Instant::now() + patience.quiet * 2), [2; 4]);
     drop(queue);
     worker.join().unwrap();
     assert_eq!(lookups.load(Ordering::Relaxed), 2);

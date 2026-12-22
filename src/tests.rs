@@ -61,7 +61,10 @@ fn reader_that_closes_the_pipe_early_is_no_failure() {
 #[test]
 fn other_write_failures_and_listing_failures_are_reported() {
     let mut full = Failing(io::ErrorKind::StorageFull);
-    assert!(listed(devices(), &mut full).is_err());
+    assert_eq!(
+        listed(devices(), &mut full),
+        Err(io::Error::from(io::ErrorKind::StorageFull).to_string())
+    );
     let mut output = Vec::new();
     assert_eq!(
         listed(Err("no host".into()), &mut output),

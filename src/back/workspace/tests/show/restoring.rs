@@ -45,8 +45,13 @@ fn show_always_holds_a_list() {
 #[test]
 fn show_file_with_a_level_that_no_cue_could_be_given_cannot_be_read() {
     let cue = |level: &str| format!("[[list.cue]]\nid = 1\nkind = \"audio\"\nlevel = {level}\n");
-    assert!(read_list(&cue("60.0")).is_err());
-    assert!(read_list(&cue("nan")).is_err());
+    let beyond = |level: &str| {
+        format!(
+            "the cue with the id 1 has the level {level} dB, which is not between -60 and 12 dB"
+        )
+    };
+    assert_eq!(read_list(&cue("60.0")).err(), Some(beyond("60")));
+    assert_eq!(read_list(&cue("nan")).err(), Some(beyond("NaN")));
     assert!(read_list(&cue("-6.0")).is_ok());
 }
 

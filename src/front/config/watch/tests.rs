@@ -12,7 +12,6 @@ use std::{
     path::PathBuf,
     sync::mpsc,
     thread,
-    time::{Duration, Instant},
 };
 
 use futures::executor;
@@ -95,18 +94,22 @@ fn reading_the_file_does_not_make_the_watcher_read_it_again() -> io::Result<()> 
     let home = TempDir::new()?;
     let file = home.path().join("config.toml");
     fs::write(&file, BOOTH)?;
-    let start = Instant::now();
-    let configs = watched(file, Errors::Log(Box::new(io::sink())));
+    let configs = watched(file.clone(), Errors::Log(Box::new(io::sink())));
     until(&configs, from_file("booth"));
-    // The first reading shows how long the watcher takes to send what it
-    // has seen, which a slow machine makes longer, so that the quiet after it
-    // lasts a multiple of that, and at least as long as it always did
-    let quiet = (start.elapsed() * 8).max(Duration::from_secs(2));
+    // Control: a change saved over the file comes back as a reading in the
+    // time that an opening taken for a change would, which a slow machine
+    // makes longer, so that the quiet after it lasts a multiple of that
+    let draft = home.path().join("config.toml.draft");
+    fs::write(&draft, "keymap = \"vi\"\n")?;
+    fs::rename(&draft, &file)?;
+    let change = waiting::latency("the change coming through", || {
+        configs.try_recv().ok().filter(from_file("vi"))
+    });
     // Reading opens the file, which the watcher sees as well, so a watcher
     // that took the opening for a change would read the file over and over.
     // FSEvents on Darwin may still report the write made just before the
     // watch began, which reads the file once more, and no more.
-    let again = iter::from_fn(|| configs.recv_timeout(quiet).ok())
+    let again = iter::from_fn(|| configs.recv_timeout(change * 3).ok())
         .take(2)
         .count();
     assert!(again <= 1, "the watcher kept reading the file unasked");

@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::{iter, thread, time::Duration};
+use std::iter;
 
 use kira::{
     AudioManager,
@@ -15,8 +15,8 @@ use kira::{
 
 use super::{
     collecting,
-    devamping::{RATE, vamp},
-    mock_manager, saved, silence_at, upcoming,
+    devamping::{Decoding, FRAMES, RATE, vamp},
+    mock_manager, silence_at, upcoming,
     voice::target,
 };
 use crate::{
@@ -52,10 +52,7 @@ fn opened_at(played: f64, rendered: f64, ends: bool) -> (bool, bool) {
     let voice = Voice::open(targets, &directory.path().join("silence.wav"), active, clip)
         .expect("the sound starts");
     let mut render = || mix.render(&mut [0.0_f32; 512]);
-    (0..(rendered * 8000.0 / 256.0) as usize).for_each(|_| {
-        render();
-        thread::sleep(Duration::from_millis(2));
-    });
+    (0..(rendered * 8000.0 / 256.0) as usize).for_each(|_| render());
     let heard = || voice.heard(active, |_| true).is_some();
     if ends {
         waiting::until("the sound stopping", || {
@@ -111,28 +108,32 @@ fn a_run_devamped_in_its_pre_wait_still_takes_the_sound_made_ready() {
         "the run takes it"
     );
 }
+
+/// Plays one step of the backend, waits until the decoder has read ahead
+/// again as far as it does, and returns what the test then knows of it, with
+/// where in its file the sound is
 fn advanced(
     manager: &mut AudioManager<MockBackend>,
     sound: &StreamingSoundHandle<FromFileError>,
-) -> f64 {
+    decoding: Decoding,
+) -> (Decoding, f64) {
     let backend = manager.backend_mut();
     backend.on_start_processing();
     backend.process();
-    thread::sleep(Duration::from_millis(1));
-    sound.position()
+    (decoding.played(false).filled(), sound.position())
 }
 
 /// Plays the sound of a loop from 1 to 3 seconds in a file of 4, from 2.4
 /// seconds, on the mock backend, and takes the loop away once the sound is
 /// `frames` frames short of the end of the loop, with the decoder as far
-/// ahead as it runs.  Returns how many times the sound went back.
+/// ahead as it runs, which each step waits for.  Returns how many times the
+/// sound went back.
 fn wraps_after_taking_the_loop_away(frames: usize) -> usize {
-    let mut manager = mock_manager(RATE, 120);
-    let (_directory, file) = saved("silence.wav", &silence_at(4.0, RATE));
+    let mut manager = mock_manager(RATE, FRAMES);
+    let (decoder, decoding) = Decoding::of(&silence_at(4.0, RATE));
     let mut sound = manager
         .play(
-            StreamingSoundData::from_file(&file)
-                .expect("the sound opens")
+            StreamingSoundData::from_decoder(decoder)
                 .loop_region(Region {
                     start: 1.0.into(),
                     end: EndPosition::Custom(3.0.into()),
@@ -140,14 +141,20 @@ fn wraps_after_taking_the_loop_away(frames: usize) -> usize {
                 .start_position(2.4),
         )
         .expect("the sound plays");
-    thread::sleep(Duration::from_millis(300));
+    // What the test knows of the decoder, which each step takes and puts back
+    let mut kept = Some(decoding.filled());
+    let mut step = |sound: &StreamingSoundHandle<FromFileError>| {
+        let decoding = kept.take().expect("each step puts the decoding back");
+        let (decoding, position) = advanced(&mut manager, sound, decoding);
+        kept = Some(decoding);
+        position
+    };
     let target = 3.0 - frames as f64 / f64::from(RATE);
-    let before: Vec<f64> = iter::from_fn(|| Some(advanced(&mut manager, &sound)))
+    let before: Vec<f64> = iter::repeat_with(|| step(&sound))
         .take_while(|position| *position < target)
         .collect();
-    thread::sleep(Duration::from_millis(50));
     sound.set_loop_region(None);
-    let after: Vec<f64> = (0..200).map(|_| advanced(&mut manager, &sound)).collect();
+    let after: Vec<f64> = (0..20).map(|_| step(&sound)).collect();
     before
         .iter()
         .chain(&after)
