@@ -12,7 +12,7 @@ use super::{
     label, width,
 };
 use crate::{
-    back::{Fault, OutputId},
+    back::{Device, Fault, OutputId},
     front::{App, Problems, config::Config},
 };
 
@@ -53,7 +53,7 @@ fn a_device_that_is_not_found_reads_so_in_words_before_its_id() {
 #[test]
 fn the_default_device_list_says_not_found_only_of_a_device_that_is_not_there() {
     let failing = |fault| App {
-        config: Config::default().with_audio_device(Some("alsa:usb".to_owned())),
+        config: Config::default().with_audio_device(Device::by_id("alsa:usb")),
         problems: Problems {
             audio: vec![(OutputId(1), fault)],
             ..Problems::default()

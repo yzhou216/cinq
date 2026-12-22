@@ -16,7 +16,10 @@ use std::{
 };
 
 use super::{Shared, address::ipv4_address, patience::Patience, worker::work};
-use crate::{back::osc::Outgoing, survive};
+use crate::{
+    back::osc::{Destination, Outgoing},
+    survive::{self, Worker},
+};
 
 /// Queue into the worker of one destination, with each message as handed
 /// over
@@ -33,7 +36,7 @@ pub(super) fn dispatch(
     patience: Patience,
 ) {
     // Each worker's queue by destination, with when it last took a message
-    let mut workers = BTreeMap::<String, (Instant, Queue)>::new();
+    let mut workers = BTreeMap::<Destination, (Instant, Queue)>::new();
     loop {
         // Without a worker to let go, only a message needs a wake
         let received = if workers.is_empty() {
@@ -49,8 +52,8 @@ pub(super) fn dispatch(
         for (handed, outgoing) in batch {
             // Starting a worker can panic, as it fails where the system has
             // no thread to give, and then nothing takes the count back
-            let prepared = survive::survived("network output", || {
-                let destination = outgoing.destination.to_string();
+            let prepared = survive::survived(Worker::NetworkDispatch, || {
+                let destination = outgoing.destination.clone();
                 let queue = workers.remove(&destination).map_or_else(
                     || started(&destination, shared, patience),
                     |(_, queue)| queue,
@@ -81,9 +84,9 @@ pub(super) fn hand(queue: &Queue, message: (Instant, Outgoing), shared: &Shared)
     }
 }
 
-fn started(destination: &str, shared: &Arc<Shared>, patience: Patience) -> Queue {
+fn started(destination: &Destination, shared: &Arc<Shared>, patience: Patience) -> Queue {
     let (queue, messages) = mpsc::channel();
-    let destination = destination.to_owned();
+    let destination = destination.clone();
     let shared = Arc::clone(shared);
     thread::spawn(move || work(&destination, &messages, &shared, patience, ipv4_address));
     queue

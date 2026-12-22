@@ -14,13 +14,14 @@ use std::{fs, io, ops::Range, path::Path};
 use toml::{Value, de::DeTable};
 
 use super::{MADE, make, write};
+use crate::back::Device;
 
 const AUDIO_DEVICE: &str = "audio_device";
 
-/// Keeps the audio device whose ID is `device` in `file`, making the file
-/// when it is not there yet, or takes the setting out for the default
-/// device.  The caller holds the lock of its [`Rewriter`](super::Rewriter).
-pub(super) fn keep_audio_device(file: &Path, device: Option<&str>) -> Result<(), String> {
+/// Keeps the ID of `device` in `file`, making the file when it is not there
+/// yet, or takes the setting out for the default device.  The caller holds
+/// the lock of its [`Rewriter`](super::Rewriter).
+pub(super) fn keep_audio_device(file: &Path, device: &Device) -> Result<(), String> {
     let cannot = |why: String| format!("config.toml cannot keep the audio device: {why}");
     make(file).map_err(|error| cannot(error.to_string()))?;
     // A link to a file that is not there yet leaves make nothing to create,
@@ -38,10 +39,10 @@ pub(super) fn keep_audio_device(file: &Path, device: Option<&str>) -> Result<(),
     write(file, &changed).map_err(|error| cannot(error.to_string()))
 }
 
-/// Returns `text` with `audio_device` set to `device`, or without it for
-/// the default device.  A new setting goes before the first line that is
-/// neither blank nor a comment, where it cannot fall into a table.
-fn with_audio_device(text: &str, device: Option<&str>) -> Result<String, String> {
+/// Returns `text` with `audio_device` set to the ID of `device`, or without
+/// it for the default device.  A new setting goes before the first line that
+/// is neither blank nor a comment, where it cannot fall into a table.
+fn with_audio_device(text: &str, device: &Device) -> Result<String, String> {
     let table = DeTable::parse(text)
         .map_err(|_| "it is not TOML".to_owned())?
         .into_inner();
@@ -57,7 +58,9 @@ fn with_audio_device(text: &str, device: Option<&str>) -> Result<String, String>
     }) {
         return Err("audio_device is a table, not an ID".to_owned());
     }
-    let quoted = device.map(|id| Value::String(id.to_owned()).to_string());
+    let quoted = device
+        .id()
+        .map(|id| Value::String(id.to_owned()).to_string());
     Ok(match (found, quoted) {
         (Some((_, value)), Some(quoted)) => spliced(text, value, &quoted),
         (Some((key, value)), None) => spliced(text, lines(text, key.start..value.end), ""),

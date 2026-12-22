@@ -14,7 +14,7 @@ use iced::Task;
 
 use super::on_own_thread;
 use crate::{
-    back::audio_devices,
+    back::{Device, ListedDevice, audio_devices},
     front::{App, Message, Report},
 };
 
@@ -40,7 +40,7 @@ impl App {
     pub(super) fn with_audio_devices(
         self,
         serial: u64,
-        listed: Result<Vec<(String, String)>, String>,
+        listed: Result<Vec<ListedDevice>, String>,
     ) -> Self {
         Self {
             devices: self.devices.with_listing(serial, listed),
@@ -49,15 +49,13 @@ impl App {
     }
 
     /// Without a configuration directory, the choice lasts until cinq ends
-    pub(super) fn chose_audio_device(self, device: Option<String>) -> (Self, Task<Message>) {
+    pub(super) fn chose_audio_device(self, device: Device) -> (Self, Task<Message>) {
         let (devices, choice) = self.devices.chose();
         let keeping = self.config.source.file().map(|file| {
             let (file, device) = (file.to_owned(), device.clone());
             let rewriter = self.rewriter.clone();
-            on_own_thread(move || {
-                rewriter.keep_latest_audio_device(&file, device.as_deref(), choice)
-            })
-            .map(|kept| Message::Report(Report::AudioDeviceKept(kept)))
+            on_own_thread(move || rewriter.keep_latest_audio_device(&file, &device, choice))
+                .map(|kept| Message::Report(Report::AudioDeviceKept(kept)))
         });
         let app = Self {
             config: self.config.with_audio_device(device),

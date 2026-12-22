@@ -88,14 +88,11 @@ fn destinations_are_those_that_network_cues_name_as_they_read() {
         .build();
     let named = workspace(vec![fire(1, 0.0), udp, memo, unreadable, again]).destinations();
     assert_eq!(
-        named
-            .iter()
-            .map(|(destination, id)| (destination.as_str(), id.0))
-            .collect::<Vec<_>>(),
+        named.into_iter().collect::<Vec<_>>(),
         [
-            ("tcp://10.101.100.20:3037", 1),
-            ("udp://10.101.100.21:8000", 2)
+            (Destination::Tcp("10.101.100.20:3037".to_owned()), CueId(1)),
+            (Destination::Udp("10.101.100.21:8000".to_owned()), CueId(2))
         ],
-        "each destination reads with its scheme, for the first cue that names it"
+        "each destination as it reads, for the first cue that names it"
     );
 }

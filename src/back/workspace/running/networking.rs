@@ -33,7 +33,7 @@ impl Workspace {
     /// Returns the destinations that the network cues name, as the network
     /// output keeps its problems by them, each with the first cue that names
     /// it, which a problem of the destination is told for
-    pub fn destinations(&self) -> BTreeMap<String, CueId> {
+    pub fn destinations(&self) -> BTreeMap<Destination, CueId> {
         self.cues()
             .filter_map(|cue| Some((destination_of(cue)?, cue.id)))
             .unique_by(|(destination, _)| destination.clone())
@@ -42,7 +42,7 @@ impl Workspace {
 
     /// Returns whether `cue` is a network cue whose destination is among
     /// `failed`, the destinations that messages last failed to reach
-    pub fn sends_to_failed(&self, cue: &Cue, failed: &BTreeSet<String>) -> bool {
+    pub fn sends_to_failed(&self, cue: &Cue, failed: &BTreeSet<Destination>) -> bool {
         destination_of(cue).is_some_and(|destination| failed.contains(&destination))
     }
 
@@ -61,9 +61,8 @@ impl Workspace {
 }
 
 /// Returns the destination of a network cue, as the network output names it
-fn destination_of(cue: &Cue) -> Option<String> {
+fn destination_of(cue: &Cue) -> Option<Destination> {
     (cue.kind == Kind::Network)
         .then(|| Destination::parse(&cue.destination))
         .flatten()
-        .map(|destination| destination.to_string())
 }

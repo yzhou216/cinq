@@ -7,53 +7,47 @@
 use std::collections::VecDeque;
 
 use kira::backend::cpal::cpal::{
-    self, Device, I24, SampleFormat, Stream,
+    self, I24, SampleFormat, Stream,
     traits::{HostTrait, StreamTrait},
 };
 use rtrb::RingBuffer;
 
 use super::{COMMANDS, Mix, Mixer, SOUNDS, Tells, config, stream};
-use crate::back::audio::{Fault, devices::device, sound::opener::Hold};
+use crate::back::{
+    Device,
+    audio::{Fault, devices::device, sound::opener::Hold},
+};
 
-/// Returns the device whose ID is `device`, or the only one named `name` on
-/// a machine that gives it another ID, or the default device without an ID
-fn chosen_device(device: Option<&str>, name: Option<&str>) -> Result<Device, String> {
-    match device {
-        Some(id) => device::find(id, name),
-        None => cpal::default_host()
+/// Returns `chosen` by its ID, or the only device of its name on a machine
+/// that gives it another ID, or the default device of the system
+fn chosen_device(chosen: &Device) -> Result<cpal::Device, String> {
+    match chosen {
+        Device::Named { id, name } => device::find(id, name),
+        Device::Default => cpal::default_host()
             .default_output_device()
             .ok_or_else(|| "there is no default audio device".to_owned()),
     }
 }
 
 impl Mixer {
-    /// Opens the device whose ID is `device`, or the only one named `name`
-    /// on a machine that gives it another ID, or the default device without
-    /// an ID, with `channels` channels or more
+    /// Opens `device` by its ID, or the only device of its name on a machine
+    /// that gives it another ID, or the default device of the system, with
+    /// `channels` channels or more
     pub(in crate::back::audio::sound) fn open(
-        device: Option<&str>,
-        name: Option<&str>,
+        device: &Device,
         channels: u16,
     ) -> Result<(Self, Stream), Fault> {
-        Self::start(
-            &chosen_device(device, name).map_err(Fault::Missing)?,
-            channels,
-        )
+        Self::start(&chosen_device(device).map_err(Fault::Missing)?, channels)
     }
 
-    /// Returns how many channels the device whose ID is `device`, or the
-    /// default device without one, would open with for `channels`, without
-    /// opening it, or none where it is not there or cannot play
-    pub(in crate::back::audio::sound) fn offers(
-        device: Option<&str>,
-        name: Option<&str>,
-        channels: u16,
-    ) -> Option<u16> {
-        let (config, _) = config(&chosen_device(device, name).ok()?, channels).ok()?;
+    /// Returns how many channels `device` would open with for `channels`,
+    /// without opening it, or none where it is not there or cannot play
+    pub(in crate::back::audio::sound) fn offers(device: &Device, channels: u16) -> Option<u16> {
+        let (config, _) = config(&chosen_device(device).ok()?, channels).ok()?;
         Some(config.channels)
     }
 
-    fn start(found: &Device, channels: u16) -> Result<(Self, Stream), Fault> {
+    fn start(found: &cpal::Device, channels: u16) -> Result<(Self, Stream), Fault> {
         let (config, format) = config(found, channels)?;
         let (commands, taken) = RingBuffer::new(COMMANDS);
         let (handed, gone) = RingBuffer::new(COMMANDS);

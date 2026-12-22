@@ -12,7 +12,7 @@ use kira::sound::{FromFileError, SoundData, streaming::StreamingSoundData};
 use super::{Ask, Made, Preloaded, Wanted};
 use crate::{
     back::audio::{edit, sound::voice},
-    survive,
+    survive::{self, Worker},
 };
 
 /// Sound data of an open file, which no sound is made of yet, so that a run
@@ -28,7 +28,7 @@ pub(in crate::back::audio) fn opened(wanted: &Wanted) -> Result<Opened, String> 
 /// panics, so that a decoder that panics on a damaged file costs that cue
 /// its sound and not the thread that opens it
 fn surviving<T>(work: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    survive::survived("sound preloader", work)
+    survive::survived(Worker::SoundPreloader, work)
         .map_err(|reason| format!("internal error: {reason}"))
         .and_then(|made| made)
 }

@@ -55,7 +55,7 @@ pub(super) fn show(main: Channels, sub: Channels) -> Workspace {
 }
 
 pub(super) fn patch(workspace: &Workspace) -> Patch {
-    Patch::of(workspace.outputs(), &None)
+    Patch::of(workspace.outputs(), &Device::Default)
 }
 
 /// Longest that a thread waits at a closed [`Gate`], which only bounds a test
@@ -158,7 +158,7 @@ impl Make for Fake {
 /// as the show asks, each with its mix, and the sound of a cue on each
 /// device and one on both, which opens its devices as `fake` does
 pub(super) fn open_on_both(fake: Fake) -> (Audio, Mix, Mix) {
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(fake);
     audio.patch = patch(&show(Channels::MAIN, Channels::Stereo(0, 1)));
     let (mut a, mix_a) = Mixer::bench(2, 2, 8000, 16);

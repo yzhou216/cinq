@@ -7,13 +7,15 @@
 
 use std::time::Duration;
 
+use crate::back::ListedDevice;
+
 #[derive(Default)]
 pub(in crate::front) struct Devices {
     /// Interval at which to look for news of the network output, and of the
     /// audio devices, while either has any
     checks: Option<Duration>,
-    /// ID and name of each audio device, as they were listed last
-    listed: Vec<(String, String)>,
+    /// Audio devices, as they were listed last
+    listed: Vec<ListedDevice>,
     /// Number of the latest asking for the audio devices, whose answer alone
     /// applies, since the answers come in any order
     serial: u64,
@@ -27,7 +29,7 @@ impl Devices {
         self.checks
     }
 
-    pub(in crate::front) fn listed(&self) -> &[(String, String)] {
+    pub(in crate::front) fn listed(&self) -> &[ListedDevice] {
         &self.listed
     }
 
@@ -52,7 +54,7 @@ impl Devices {
     pub(in crate::front) fn with_listing(
         self,
         serial: u64,
-        listed: Result<Vec<(String, String)>, String>,
+        listed: Result<Vec<ListedDevice>, String>,
     ) -> Self {
         if serial != self.serial {
             return self;

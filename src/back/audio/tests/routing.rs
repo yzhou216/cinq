@@ -36,7 +36,7 @@ pub(super) fn on_both_with(fake: Fake) -> (Audio, Workspace, Mix, Mix, Files) {
         .apply(Command::add_output(1, 1))
         .apply(Command::EditOutput(SUB, OutputEdit::Device(named("b"))));
     let workspace = sent_to(workspace, &[MAIN, SUB]);
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(fake);
     let (a, mix_a) = Mixer::bench(2, 2, 8000, 16);
     let (b, mix_b) = Mixer::bench(2, 2, 8000, 16);
@@ -116,14 +116,14 @@ fn moving_an_output_leaves_the_sound_on_two_devices_playing() {
 #[test]
 fn choosing_another_default_device_leaves_the_sounds_on_named_devices_playing() {
     let (mut audio, workspace, _mix_a, mut mix_b, _directory) = on_both();
-    audio.default = Some("a".to_owned());
+    audio.default = Device::by_id("a");
     let on_default = workspace.apply(Command::EditOutput(
         MAIN,
         OutputEdit::Device(Device::Default),
     ));
     let workspace = started(&mut audio, on_default, 2);
     assert_eq!(sounds(&mut mix_b), 1);
-    audio.route(Some("c"));
+    audio.route(&Device::by_id("c"));
     audio.sync(workspace, READY_AHEAD);
     assert!(matches!(
         audio.mixers.get(&Some("b".to_owned())),

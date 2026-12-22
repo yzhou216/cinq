@@ -42,7 +42,7 @@ use std::{
 use super::keymap::Keymap;
 use crate::{
     atomic::{self, Durability},
-    back::READY_AHEAD,
+    back::{Device, READY_AHEAD},
     front::files::read,
 };
 pub(super) use parse::parse;
@@ -67,10 +67,9 @@ pub struct Config {
 }
 
 impl Config {
-    /// Returns the configuration with the sound on the audio device whose
-    /// ID is `device`, or on the default device without one, as the file
-    /// will once it keeps the choice
-    pub fn with_audio_device(self, device: Option<String>) -> Self {
+    /// Returns the configuration with the sound on `device`, as the file will
+    /// once it keeps the choice
+    pub fn with_audio_device(self, device: Device) -> Self {
         Self {
             sound: Sound {
                 device,
@@ -84,9 +83,9 @@ impl Config {
 /// Settings of the sound output
 #[derive(Debug, Clone)]
 pub struct Sound {
-    /// ID of the audio device that sound plays on, or none for the default
-    /// device
-    pub device: Option<String>,
+    /// Audio device that sound plays on, which the file names by its ID
+    /// alone
+    pub device: Device,
     /// Seconds before a sound starts that it is made ready
     pub ready_ahead: f64,
 }
@@ -94,7 +93,7 @@ pub struct Sound {
 impl Default for Sound {
     fn default() -> Self {
         Self {
-            device: None,
+            device: Device::Default,
             ready_ahead: READY_AHEAD,
         }
     }

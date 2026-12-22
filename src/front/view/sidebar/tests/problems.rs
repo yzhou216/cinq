@@ -9,6 +9,7 @@ use crate::{
         fixtures::app_of,
         view::sidebar::problems::{Line, limited, lines},
     },
+    survive::Worker,
     testing::fresh,
 };
 
@@ -62,7 +63,7 @@ fn a_worker_that_survived_a_panic_is_listed_and_counted_until_it_recovers() {
     let calm = App::default();
     let crashed = App {
         problems: Problems {
-            crashed: vec!["light output".to_owned()],
+            crashed: vec![Worker::LightOutput],
             ..Problems::default()
         },
         ..App::default()

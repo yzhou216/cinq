@@ -18,7 +18,10 @@
 mod copying;
 mod pasting;
 
-use crate::back::{Cue, Names, Output};
+use crate::{
+    back::{Cue, Names, Output},
+    front::update::ShowId,
+};
 
 /// Most cues that one paste or one add adds, even of a clipboard that holds
 /// more, which keeps a count typed by mistake from filling the memory
@@ -43,9 +46,8 @@ pub struct Clipped {
 
 #[derive(Default)]
 pub struct Clipboard {
-    /// Serial number of the opening that brought the show the cues came
-    /// from
-    pub(in crate::front::update) show: u64,
+    /// Show that the cues came from
+    pub(in crate::front::update) show: ShowId,
     pub(in crate::front::update) cues: Vec<Cue>,
     /// Names of the outputs and instruments of that show when the cues were
     /// copied, which the sends and the light cues of the cues name
@@ -58,8 +60,8 @@ pub struct Clipboard {
 /// Outputs that were copied or cut last
 #[derive(Default)]
 pub struct Register {
-    /// Serial number of the opening that brought the show they came from
-    pub(in crate::front::update) show: u64,
+    /// Show that they came from
+    pub(in crate::front::update) show: ShowId,
     /// Whether they left the show, so that pasting them back restores them
     pub(in crate::front::update) cut: bool,
     pub(in crate::front::update) outputs: Vec<Output>,

@@ -9,12 +9,13 @@ use std::{fs, io};
 use tempfile::TempDir;
 
 use super::{super::Rewriter, keep_audio_device, with_audio_device};
+use crate::back::Device;
 
 const MADE: &str = "# Settings of cinq\n";
 
 #[test]
 fn new_setting_goes_after_the_comments_and_before_the_tables() {
-    let device = Some("alsa:plughw:CARD=1,DEV=0");
+    let device = &Device::by_id("alsa:plughw:CARD=1,DEV=0");
     let cases = [
         ("", "audio_device = \"alsa:plughw:CARD=1,DEV=0\"\n"),
         (
@@ -43,20 +44,23 @@ fn new_setting_goes_after_the_comments_and_before_the_tables() {
 fn setting_there_changes_in_place_or_goes_for_the_default_device() {
     let text = "keymap = \"vi\"\naudio_device = \"alsa:default\" # House\nready_ahead = 5\n";
     assert_eq!(
-        with_audio_device(text, Some("alsa:pipewire")).as_deref(),
+        with_audio_device(text, &Device::by_id("alsa:pipewire")).as_deref(),
         Ok("keymap = \"vi\"\naudio_device = \"alsa:pipewire\" # House\nready_ahead = 5\n")
     );
     assert_eq!(
-        with_audio_device(text, None).as_deref(),
+        with_audio_device(text, &Device::Default).as_deref(),
         Ok("keymap = \"vi\"\nready_ahead = 5\n")
     );
-    assert_eq!(with_audio_device(MADE, None).as_deref(), Ok(MADE));
+    assert_eq!(
+        with_audio_device(MADE, &Device::Default).as_deref(),
+        Ok(MADE)
+    );
 }
 
 #[test]
 fn id_with_quotes_stays_one_string() {
     let id = "coreaudio:Studio \"A\" \\ B";
-    let text = with_audio_device("", Some(id)).expect("empty text is TOML");
+    let text = with_audio_device("", &Device::by_id(id)).expect("empty text is TOML");
     let read: toml::Table = toml::from_str(&text).expect("the setting is TOML");
     assert_eq!(read["audio_device"].as_str(), Some(id));
 }
@@ -66,7 +70,7 @@ fn file_that_is_not_toml_keeps_no_device() -> io::Result<()> {
     let home = TempDir::new()?;
     let file = home.path().join("config.toml");
     fs::write(&file, "[keys\n")?;
-    let kept = keep_audio_device(&file, Some("alsa:default"));
+    let kept = keep_audio_device(&file, &Device::by_id("alsa:default"));
     assert_eq!(
         kept,
         Err("config.toml cannot keep the audio device: it is not TOML".to_owned())
@@ -79,14 +83,17 @@ fn file_that_is_not_toml_keeps_no_device() -> io::Result<()> {
 fn missing_file_is_made_to_keep_the_device() -> io::Result<()> {
     let home = TempDir::new()?;
     let file = home.path().join("cinq").join("config.toml");
-    assert_eq!(keep_audio_device(&file, Some("alsa:default")), Ok(()));
+    assert_eq!(
+        keep_audio_device(&file, &Device::by_id("alsa:default")),
+        Ok(())
+    );
     assert!(fs::read_to_string(&file)?.ends_with("\naudio_device = \"alsa:default\"\n"));
     Ok(())
 }
 
 #[test]
 fn new_setting_goes_after_the_byte_order_mark_that_an_editor_wrote() {
-    let device = Some("alsa:default");
+    let device = &Device::by_id("alsa:default");
     let cases = [
         ("\u{feff}", "\u{feff}\naudio_device = \"alsa:default\"\n"),
         (
@@ -113,17 +120,19 @@ fn table_named_audio_device_stays_since_it_has_no_line_to_replace() {
         "audio_device.a = 1\nkeymap = \"vi\"\n",
     ];
     cases.into_iter().for_each(|text| {
-        [Some("alsa:default"), None].into_iter().for_each(|device| {
-            assert_eq!(
-                with_audio_device(text, device),
-                Err("audio_device is a table, not an ID".to_owned()),
-                "{text:?}"
-            );
-        });
+        [Device::by_id("alsa:default"), Device::Default]
+            .iter()
+            .for_each(|device| {
+                assert_eq!(
+                    with_audio_device(text, device),
+                    Err("audio_device is a table, not an ID".to_owned()),
+                    "{text:?}"
+                );
+            });
     });
     let inline = "audio_device = { a = 1 }\n";
     assert_eq!(
-        with_audio_device(inline, Some("alsa:default")).as_deref(),
+        with_audio_device(inline, &Device::by_id("alsa:default")).as_deref(),
         Ok("audio_device = \"alsa:default\"\n")
     );
 }
@@ -136,7 +145,7 @@ fn file_stays_when_its_directory_cannot_take_the_new_one() -> io::Result<()> {
     let file = home.path().join("config.toml");
     fs::write(&file, "keymap = \"vi\"\n")?;
     fs::set_permissions(home.path(), fs::Permissions::from_mode(0o500))?;
-    let kept = keep_audio_device(&file, Some("alsa:default"));
+    let kept = keep_audio_device(&file, &Device::by_id("alsa:default"));
     fs::set_permissions(home.path(), fs::Permissions::from_mode(0o700))?;
     // Root writes anywhere, so that nothing is refused
     if kept.is_err() {
@@ -153,7 +162,7 @@ fn read_only_file_stays_in_a_directory_that_takes_the_new_one() -> io::Result<()
     let file = home.path().join("config.toml");
     fs::write(&file, "keymap = \"vi\"\n")?;
     fs::set_permissions(&file, fs::Permissions::from_mode(0o444))?;
-    let kept = keep_audio_device(&file, Some("alsa:default"));
+    let kept = keep_audio_device(&file, &Device::by_id("alsa:default"));
     // Root writes anywhere, so that nothing is refused
     if kept.is_err() {
         assert_eq!(fs::read_to_string(&file)?, "keymap = \"vi\"\n");
@@ -168,19 +177,22 @@ fn the_latest_choice_of_a_device_wins_whichever_write_comes_last() -> io::Result
     let file = home.path().join("config.toml");
     // The thread of the second choice reaches the file before the first's
     assert_eq!(
-        rewriter.keep_latest_audio_device(&file, Some("alsa:b"), 2),
+        rewriter.keep_latest_audio_device(&file, &Device::by_id("alsa:b"), 2),
         Ok(())
     );
     assert_eq!(
-        rewriter.keep_latest_audio_device(&file, Some("alsa:a"), 1),
+        rewriter.keep_latest_audio_device(&file, &Device::by_id("alsa:a"), 1),
         Ok(())
     );
     assert!(fs::read_to_string(&file)?.ends_with("audio_device = \"alsa:b\"\n"));
     // The default device is a choice as well, and a later one still applies
-    assert_eq!(rewriter.keep_latest_audio_device(&file, None, 3), Ok(()));
+    assert_eq!(
+        rewriter.keep_latest_audio_device(&file, &Device::Default, 3),
+        Ok(())
+    );
     assert!(!fs::read_to_string(&file)?.contains("audio_device"));
     assert_eq!(
-        rewriter.keep_latest_audio_device(&file, Some("alsa:c"), 4),
+        rewriter.keep_latest_audio_device(&file, &Device::by_id("alsa:c"), 4),
         Ok(())
     );
     assert!(fs::read_to_string(&file)?.ends_with("audio_device = \"alsa:c\"\n"));

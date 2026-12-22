@@ -17,14 +17,15 @@ mod tests;
 use std::{fmt, iter};
 
 use super::outputs;
-use crate::{back::Device, front::App};
+use crate::{
+    back::{Device, ListedDevice},
+    front::App,
+};
 
 #[derive(Debug, Clone, PartialEq)]
 pub(super) struct Choice {
-    /// None for the default device
-    pub(super) id: Option<String>,
-    /// As the system gives it
-    pub(super) name: String,
+    /// Device that the option chooses, with its name as the system gives it
+    pub(super) device: Device,
     label: String,
 }
 
@@ -36,16 +37,17 @@ impl fmt::Display for Choice {
 
 /// Returns the default, labeled `default`, then `devices`, by the ID and
 /// the name of each
-pub(super) fn choices(devices: &[(String, String)], default: &str) -> Vec<Choice> {
-    let shared = |name: &str| devices.iter().filter(|(_, other)| other == name).count() > 1;
+pub(super) fn choices(devices: &[ListedDevice], default: &str) -> Vec<Choice> {
+    let shared = |name: &str| devices.iter().filter(|other| other.name == name).count() > 1;
     let default = Choice {
-        id: None,
-        name: String::new(),
+        device: Device::Default,
         label: default.to_owned(),
     };
-    let listed = devices.iter().map(|(id, name)| Choice {
-        id: Some(id.clone()),
-        name: name.clone(),
+    let listed = devices.iter().map(|ListedDevice { id, name }| Choice {
+        device: Device::Named {
+            id: id.clone(),
+            name: name.clone(),
+        },
         label: if name.is_empty() {
             id.clone()
         } else if shared(name) {
@@ -62,18 +64,20 @@ pub(super) fn choices(devices: &[(String, String)], default: &str) -> Vec<Choice
 /// output finds the device of a show made on a machine that gives it
 /// another ID
 pub(super) fn chosen<'a>(options: &'a [Choice], device: &Device) -> Option<&'a Choice> {
-    match device {
-        Device::Default => options.iter().find(|option| option.id.is_none()),
-        Device::Named { id, name } => options
-            .iter()
-            .find(|option| option.id.as_ref() == Some(id))
-            .or_else(|| {
-                let mut named = options.iter().filter(|option| {
-                    option.id.is_some() && !name.is_empty() && option.name == *name
-                });
-                named.next().filter(|_| named.next().is_none())
-            }),
-    }
+    let named = |name: &str| {
+        let mut alike = options.iter().filter(|option| match &option.device {
+            Device::Named { name: other, .. } => other == name,
+            Device::Default => false,
+        });
+        alike.next().filter(|_| alike.next().is_none())
+    };
+    options
+        .iter()
+        .find(|option| option.device.same_as(device))
+        .or_else(|| match device {
+            Device::Named { name, .. } if !name.is_empty() => named(name),
+            _ => None,
+        })
 }
 
 /// Returns what the default option of the Device list of an output reads,
@@ -81,12 +85,12 @@ pub(super) fn chosen<'a>(options: &'a [Choice], device: &Device) -> Option<&'a C
 /// in `Default device (System default)`, so that it tells which device an
 /// output on the default plays on
 pub(super) fn default_label(app: &App) -> String {
-    let chosen = app.config.sound.device.as_deref();
+    let chosen = &app.config.sound.device;
     let name = choices(app.devices.listed(), "System default")
         .into_iter()
-        .find(|option| option.id.as_deref() == chosen)
+        .find(|option| option.device.same_as(chosen))
         .map_or_else(
-            || chosen.unwrap_or_default().to_owned(),
+            || chosen.id().unwrap_or_default().to_owned(),
             |option| option.to_string(),
         );
     format!("Default device ({name})")

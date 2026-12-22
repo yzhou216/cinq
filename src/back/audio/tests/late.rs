@@ -19,7 +19,7 @@ use super::{
 };
 use crate::{
     back::{
-        Audio, Command, Cue, CueId, OutputEdit, READY_AHEAD, Workspace,
+        Audio, Command, Cue, CueId, Device, OutputEdit, READY_AHEAD, Workspace,
         audio::sound::{
             mixer::{Mix, Mixer},
             opener::Opener,
@@ -73,7 +73,7 @@ fn two_devices(cue: Cue, bytes: &[u8]) -> (Audio, Workspace, Mix, Mix, Files) {
         .apply(Command::EditOutput(MAIN, OutputEdit::Device(named("a"))))
         .apply(Command::add_output(1, 1))
         .apply(Command::EditOutput(SUB, OutputEdit::Device(named("b"))));
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(Fake::default());
     let (a, mix_a) = Mixer::bench(2, 2, 8000, 16);
     let (b, mix_b) = Mixer::bench(2, 2, 8000, 16);

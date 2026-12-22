@@ -23,7 +23,7 @@ use itertools::Itertools;
 
 use crate::{
     back::{Cue, Stamp, Workspace, bounded::Claims},
-    survive,
+    survive::{self, Worker},
 };
 
 /// Longest wait for the look at one file, past which the file is skipped for
@@ -94,7 +94,7 @@ pub(super) fn following(
     let (alive, dropped) = blocking::channel::<()>();
     thread::spawn(move || {
         while !sender.is_closed() {
-            let differs = survive::survived("media file watch", || files.iter().any(&changed));
+            let differs = survive::survived(Worker::MediaFileWatch, || files.iter().any(&changed));
             if differs.unwrap_or(false) && sender.unbounded_send(()).is_err() {
                 return;
             }
@@ -123,7 +123,7 @@ pub(super) fn looked(
 ) -> bool {
     let seen = file.clone();
     busy.answered(file.path.clone(), wait, "file look", move || {
-        survive::survived("media file watch", || look(&seen)).unwrap_or(false)
+        survive::survived(Worker::MediaFileWatch, || look(&seen)).unwrap_or(false)
     })
     .unwrap_or(false)
 }

@@ -28,7 +28,9 @@ pub(super) fn view<'a>(app: &'a App, output: &'a Output) -> Element<'a, Message>
     let missing = missing(app, output);
     let placeholder = placeholder(app, output);
     let options = choices(app.devices.listed(), &default_label(app));
-    let default_row = options.iter().position(|option| option.id.is_none());
+    let default_row = options
+        .iter()
+        .position(|option| option.device == Device::Default);
     let selected = chosen(&options, &output.device)
         .cloned()
         .filter(|_| !missing);
@@ -45,14 +47,7 @@ pub(super) fn view<'a>(app: &'a App, output: &'a Output) -> Element<'a, Message>
 /// Returns the message that puts the output `id` on the device that `choice`
 /// stands for
 pub(super) fn picked(id: OutputId, choice: Choice) -> Message {
-    let device = match choice.id {
-        None => Device::Default,
-        Some(device) => Device::Named {
-            id: device,
-            name: choice.name,
-        },
-    };
-    Message::OutputDevice(id, device)
+    Message::OutputDevice(id, choice.device)
 }
 
 /// Returns what the list reads while it shows no choice: the device that is

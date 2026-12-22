@@ -16,7 +16,8 @@ use super::{Shared, address::udp_socket, connection, patience::Patience};
 use crate::{
     back::osc::{self, Destination, Outgoing},
     lock::lock,
-    survive, warn,
+    survive::{self, Worker},
+    warn,
 };
 
 /// Open TCP connection of a destination, or the address that the host name
@@ -36,7 +37,7 @@ pub(super) enum Link {
 /// panics fails like one that cannot be sent, and the worker goes on to the
 /// next.
 pub(super) fn work(
-    destination: &str,
+    destination: &Destination,
     messages: &mpsc::Receiver<(Instant, Outgoing)>,
     shared: &Shared,
     patience: Patience,
@@ -56,7 +57,7 @@ pub(super) fn work(
             let link = kept
                 .filter(|(used, _)| !patience.outlasted(*used, handed))
                 .map(|(_, link)| link);
-            let delivered = survive::survived("network output", || {
+            let delivered = survive::survived(Worker::NetworkOutput, || {
                 deliver(link, outgoing, handed, patience, &resolve)
             })
             .unwrap_or_else(|reason| Err(io::Error::other(format!("internal error: {reason}"))));
@@ -69,7 +70,7 @@ pub(super) fn work(
 /// Records in `shared` how the delivery to `destination` ended, with its
 /// problem told to standard error once, and returns the link that the
 /// worker keeps, which a failure takes away
-fn noted(shared: &Shared, destination: &str, delivered: io::Result<Link>) -> Option<Link> {
+fn noted(shared: &Shared, destination: &Destination, delivered: io::Result<Link>) -> Option<Link> {
     match delivered {
         Ok(link) => {
             drop(lock(&shared.problems).remove(destination));
@@ -77,7 +78,7 @@ fn noted(shared: &Shared, destination: &str, delivered: io::Result<Link>) -> Opt
         }
         Err(error) => {
             warn::once(&format!("network cue to {destination}: {error}"));
-            lock(&shared.problems).insert(destination.to_owned(), warn::words(&error));
+            lock(&shared.problems).insert(destination.clone(), warn::words(&error));
             None
         }
     }

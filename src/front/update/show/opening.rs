@@ -111,7 +111,7 @@ impl App {
         Self {
             workspace,
             show: Show {
-                id: self.show.id + 1,
+                id: self.show.id.next(),
                 file,
                 saved: revision,
                 revision,

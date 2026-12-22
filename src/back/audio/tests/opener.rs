@@ -19,7 +19,7 @@ use super::{
 };
 use crate::{
     back::{
-        Audio, Channels, Command, Fault, OutputEdit, READY_AHEAD, Workspace,
+        Audio, Channels, Command, Device, Fault, OutputEdit, READY_AHEAD, Workspace,
         audio::{
             patch::Need,
             sound::{
@@ -89,7 +89,7 @@ fn recorded() -> (Audio, Gate, Arc<Mutex<Vec<String>>>) {
         ..Recording::default()
     };
     let events = Arc::clone(&recording.events);
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(recording);
     (audio, gate, events)
 }
@@ -112,10 +112,10 @@ fn noted(events: &Mutex<Vec<String>>, event: &str) {
 #[test]
 fn stream_that_opens_for_a_default_device_that_was_left_closes_when_it_answers() {
     let (mut audio, gate, events) = recorded();
-    audio.default = Some("a".to_owned());
+    audio.default = Device::by_id("a");
     audio.sync(Workspace::default(), READY_AHEAD);
     noted(&events, "open 0");
-    audio.route(Some("elsewhere"));
+    audio.route(&Device::by_id("elsewhere"));
     audio.sync(Workspace::default(), READY_AHEAD);
     gate.release();
     until(&mut audio, |audio| {
@@ -155,7 +155,7 @@ fn hanging() -> (Audio, Sender<()>, Arc<AtomicUsize>) {
         release: Mutex::new(waiting),
         asked: Arc::clone(&asked),
     };
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(hanging).patient(Duration::from_millis(500));
     (audio, release, asked)
 }

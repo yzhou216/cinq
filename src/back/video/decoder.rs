@@ -43,7 +43,10 @@ use rust_h264::{
 };
 
 use super::track::{Span, Track, within_levels};
-use crate::{back::Pass, survive};
+use crate::{
+    back::Pass,
+    survive::{self, Worker},
+};
 pub(super) use color::Declared;
 pub use color::Picture;
 use color::rgba;
@@ -105,7 +108,7 @@ pub(super) fn start(path: PathBuf, pass: Pass, player: Weak<()>) -> Receiver<Sen
 /// has gone.  A panic in the decoder fails the pass like a damaged file
 /// rather than leaving the player to wait for pictures that never come.
 pub(super) fn concluded(work: impl FnOnce() -> Result<usize, Stop>) -> Option<Sent> {
-    match survive::survived("video decoder", work) {
+    match survive::survived(Worker::VideoDecoder, work) {
         Ok(Ok(0)) | Err(_) => Some(Sent::Failed(UNDECODABLE.to_owned())),
         Ok(Ok(_)) => Some(Sent::Ended),
         Ok(Err(Stop::Failed(reason))) => Some(Sent::Failed(reason)),

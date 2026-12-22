@@ -37,7 +37,7 @@ fn pasted_app(names: &[&str]) -> App {
     let elsewhere = App {
         workspace: with_outputs(Vec::new(), names),
         clipboard: Clipboard {
-            show: copied.show.id().wrapping_add(1),
+            show: copied.show.id().next(),
             ..copied.clipboard
         },
         navigation: copied.navigation.with_selected(None),
@@ -86,7 +86,7 @@ fn a_paste_drops_the_levels_of_instruments_that_the_other_patch_lacks() {
     let elsewhere = App {
         workspace: Workspace::default(),
         clipboard: Clipboard {
-            show: copied.show.id().wrapping_add(1),
+            show: copied.show.id().next(),
             ..copied.clipboard
         },
         navigation: copied.navigation.with_selected(None),
@@ -117,7 +117,7 @@ fn a_paste_finds_the_output_whose_name_differs_only_by_spaces_around_it() {
     let elsewhere = App {
         workspace: with_outputs(Vec::new(), &["House"]),
         clipboard: Clipboard {
-            show: copied.show.id().wrapping_add(1),
+            show: copied.show.id().next(),
             ..copied.clipboard
         },
         navigation: copied.navigation.with_selected(None),

@@ -73,7 +73,7 @@ fn network(app: &App) -> impl Iterator<Item = Line> + '_ {
             problems
                 .crashed
                 .iter()
-                .map(|worker| format!("{}: internal error", capitalized(worker))),
+                .map(|worker| format!("{}: internal error", capitalized(&worker.to_string()))),
         )
         .map(|told| Line::Plain(told, text::danger));
     cues.chain(dangers)

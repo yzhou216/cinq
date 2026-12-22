@@ -12,7 +12,8 @@ use crate::{
         incoming::{self, Message},
         remote::Reading,
     },
-    survive, warn,
+    survive::{self, Worker},
+    warn,
 };
 
 /// Most characters of an unknown address that a warning holds
@@ -61,5 +62,5 @@ fn address(message: &Message) -> String {
 /// that the datagram costs itself and the listener goes on, since anyone on
 /// the network can send one
 pub(super) fn heard(work: impl FnOnce() -> Vec<Heard>) -> Vec<Heard> {
-    survive::survived("OSC listener", work).unwrap_or_default()
+    survive::survived(Worker::OscListener, work).unwrap_or_default()
 }

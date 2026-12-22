@@ -9,7 +9,7 @@ use super::*;
 /// of when its outcome shows, and fails the test where they never do
 fn problems_of<T: Copy>(
     network: &Network,
-    named: &BTreeMap<String, T>,
+    named: &BTreeMap<Destination, T>,
     count: usize,
 ) -> Vec<(T, String)> {
     waiting::until(&format!("{count} problems"), || {
@@ -78,8 +78,8 @@ fn message_that_waited_past_its_second_is_dropped_rather_than_sent_late() {
     );
 }
 
-fn named(destinations: &[Destination]) -> BTreeMap<String, ()> {
-    destinations.iter().map(|to| (to.to_string(), ())).collect()
+fn named(destinations: &[Destination]) -> BTreeMap<Destination, ()> {
+    destinations.iter().map(|to| (to.clone(), ())).collect()
 }
 
 fn refusing() -> Destination {
@@ -93,7 +93,7 @@ fn warning_of_a_destination_that_no_cue_names_any_more_goes_away() {
     network.send(message(destination.clone(), 8));
     let named = named(&[destination]);
     problems_of(&network, &named, 1);
-    assert!(network.problems(&BTreeMap::<String, ()>::new()).is_empty());
+    assert!(network.problems(&BTreeMap::<_, ()>::new()).is_empty());
     assert!(network.problems(&named).is_empty());
 }
 
@@ -102,7 +102,7 @@ fn problem_comes_with_the_value_that_names_its_destination() {
     let destination = refusing();
     let network = Network::open();
     network.send(message(destination.clone(), 9));
-    let named = BTreeMap::from([(destination.to_string(), 4_u8)]);
+    let named = BTreeMap::from([(destination, 4_u8)]);
     let problems = problems_of(&network, &named, 1);
     assert_eq!(problems[0].0, 4);
 }
@@ -152,11 +152,13 @@ fn message_whose_delivery_panics_fails_alone_and_the_worker_sends_the_next() {
     let socket = receiving();
     let shared = std::sync::Arc::new(crate::back::network::Shared::default());
     let (queue, messages) = std::sync::mpsc::channel();
+    let named = Destination::Udp("test:1".to_owned());
     let worker = {
         let shared = std::sync::Arc::clone(&shared);
+        let named = named.clone();
         thread::spawn(move || {
             crate::back::network::worker::work(
-                "test",
+                &named,
                 &messages,
                 &shared,
                 Patience::STANDARD,
@@ -172,7 +174,7 @@ fn message_whose_delivery_panics_fails_alone_and_the_worker_sends_the_next() {
     pending_gone(&shared);
     assert_eq!(
         crate::lock::lock(&shared.problems)
-            .get("test")
+            .get(&named)
             .map(String::as_str),
         Some("internal error: the resolver failed")
     );

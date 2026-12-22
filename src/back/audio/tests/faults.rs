@@ -12,7 +12,7 @@ use super::{
     settle,
 };
 use crate::back::{
-    Audio, Channels, Fault, OutputId,
+    Audio, Channels, Device, Fault, OutputId,
     audio::{
         patch::Need,
         sound::{
@@ -52,7 +52,7 @@ fn refused() -> Fault {
 /// Returns audio on the show of Main on the device `a` and Sub on the device
 /// `b`, opened as `returns` lets
 fn on(returns: &Returns) -> Audio {
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(returns.clone());
     audio.patched(patch(&show(Channels::MAIN, Channels::Stereo(0, 1))));
     audio

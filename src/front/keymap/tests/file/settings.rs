@@ -7,7 +7,7 @@ use std::{fs, io, path::Path};
 use tempfile::TempDir;
 
 use super::*;
-use crate::back::READY_AHEAD;
+use crate::back::{Device, READY_AHEAD};
 
 #[test]
 fn file_is_in_the_directory_named_on_the_command_line_or_else_that_of_the_platform() {
@@ -45,7 +45,7 @@ fn file_sets_the_seconds_ahead_to_make_sounds_ready() {
 fn file_names_the_audio_device_that_sound_plays_on() {
     let (_, sound, _, problems) = config::parse("");
     assert!(problems.is_empty(), "{problems:?}");
-    assert_eq!(sound.device, None);
+    assert_eq!(sound.device, Device::Default);
     let message = "audio_device should be an ID that cinq --audio-devices lists";
     let cases = [
         (
@@ -60,7 +60,7 @@ fn file_names_the_audio_device_that_sound_plays_on() {
     ];
     cases.into_iter().for_each(|(value, device, problem)| {
         let (_, sound, _, problems) = config::parse(&format!("audio_device = {value}\n"));
-        assert_eq!(sound.device.as_deref(), device, "{value}");
+        assert_eq!(sound.device.id(), device, "{value}");
         assert_eq!(messages(&problems), problem.as_slice(), "{value}");
     });
 }

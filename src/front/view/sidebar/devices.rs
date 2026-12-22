@@ -29,10 +29,10 @@ pub(super) fn missing(app: &App) -> bool {
 
 pub(super) fn view(app: &App) -> Element<'_, Message> {
     let options = choices(app.devices.listed(), "System default");
-    let chosen = app.config.sound.device.as_deref();
+    let chosen = &app.config.sound.device;
     let selected = options
         .iter()
-        .find(|option| option.id.as_deref() == chosen)
+        .find(|option| option.device.same_as(chosen))
         .cloned();
     let keymap = &app.config.keymap;
     // Device that is not there reads in yellow, as its warning does, rather
@@ -42,11 +42,11 @@ pub(super) fn view(app: &App) -> Element<'_, Message> {
     let list = dropdown(
         options,
         selected,
-        |choice: Choice| Message::ChooseAudioDevice(choice.id),
+        |choice: Choice| Message::ChooseAudioDevice(choice.device),
         keymap,
     )
     // Device that is not there goes by its ID, which the warnings name
-    .placeholder(placeholder(chosen.unwrap_or_default(), lost))
+    .placeholder(placeholder(chosen.id().unwrap_or_default(), lost))
     .on_open(Message::ListAudioDevices)
     // Outputs on the default device play on the device that this list
     // chooses, which the Device list of an output tells in blue while its

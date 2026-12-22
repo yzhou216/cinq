@@ -48,7 +48,7 @@ fn pasted_app(from: &[&str], lit: &[u32], names: &[&str]) -> App {
     let elsewhere = App {
         workspace: lit_show(names, &[]),
         clipboard: Clipboard {
-            show: copied.show.id().wrapping_add(1),
+            show: copied.show.id().next(),
             ..copied.clipboard
         },
         navigation: copied.navigation.with_selected(None),

@@ -5,6 +5,7 @@
 use std::io::{self, Write};
 
 use super::{listed, words};
+use crate::back::ListedDevice;
 
 /// Output that fails with `kind` at every write
 struct Failing(io::ErrorKind);
@@ -19,8 +20,15 @@ impl Write for Failing {
     }
 }
 
-fn devices() -> Result<Vec<(String, String)>, String> {
-    Ok(vec![("alsa:a".into(), "Card A".into())])
+fn device(id: &str, name: &str) -> ListedDevice {
+    ListedDevice {
+        id: id.to_owned(),
+        name: name.to_owned(),
+    }
+}
+
+fn devices() -> Result<Vec<ListedDevice>, String> {
+    Ok(vec![device("alsa:a", "Card A")])
 }
 
 #[test]
@@ -65,8 +73,8 @@ fn other_write_failures_and_listing_failures_are_reported() {
 #[test]
 fn devices_with_odd_names_stay_one_line_of_two_fields() {
     let odd = Ok(vec![
-        ("alsa:a".into(), "Card A\nSecond line".into()),
-        ("alsa:b".into(), "Card\tB".into()),
+        device("alsa:a", "Card A\nSecond line"),
+        device("alsa:b", "Card\tB"),
     ]);
     let mut output = Vec::new();
     assert_eq!(listed(odd, &mut output), Ok(()));
@@ -81,7 +89,7 @@ fn devices_with_odd_names_stay_one_line_of_two_fields() {
 #[test]
 fn odd_characters_of_a_device_name_print_as_escapes() {
     let mut output = Vec::new();
-    let odd = Ok(vec![("alsa:a".into(), "A\tB\nC\r\\".into())]);
+    let odd = Ok(vec![device("alsa:a", "A\tB\nC\r\\")]);
     assert_eq!(listed(odd, &mut output), Ok(()));
     assert_eq!(output, b"alsa:a\tA\\tB\\nC\\r\\\\\n");
 }

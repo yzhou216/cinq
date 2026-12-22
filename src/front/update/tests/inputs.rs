@@ -33,7 +33,7 @@ fn file_chosen_while_another_show_opened_changes_no_cue_of_it() {
     };
     let (added, _) = app.handled(Message::Add(Side::Below, 1));
     let id = added.navigation.selected().expect("a new cue is selected");
-    let other = added.show.id().wrapping_add(1);
+    let other = added.show.id().next();
     let (chosen, _) = added.handled(Message::FileChosen(other, id, "/show/storm.ogg".into()));
     assert_eq!(chosen.workspace.cue(id).unwrap().file, "");
 }

@@ -17,9 +17,18 @@ use kira::backend::cpal::cpal::{
     traits::{DeviceTrait, HostTrait},
 };
 
-/// Returns the ID and the name of each audio device that sound can play on,
-/// or why those of the default host cannot be listed
-pub fn devices() -> Result<Vec<(String, String)>, String> {
+/// Audio device that sound can play on, as the system lists it
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListedDevice {
+    /// ID that cpal gives the device, by which config.toml names it
+    pub id: String,
+    /// Name that the system gives the device, or empty where it gives none
+    pub name: String,
+}
+
+/// Returns each audio device that sound can play on, or why those of the
+/// default host cannot be listed
+pub fn devices() -> Result<Vec<ListedDevice>, String> {
     let default = cpal::default_host();
     let first = listed(&default).map_err(|error| error.to_string())?;
     // A host that cannot start or list, as JACK without its server, has no
@@ -35,7 +44,7 @@ pub fn devices() -> Result<Vec<(String, String)>, String> {
 /// Returns the devices of `host` that sound can play on, leaving out those
 /// that tell that they only record, as JACK's input does, which cpal lists
 /// among the outputs as well, and the null device of ALSA
-fn listed(host: &Host) -> Result<Vec<(String, String)>, cpal::Error> {
+fn listed(host: &Host) -> Result<Vec<ListedDevice>, cpal::Error> {
     Ok(host
         .output_devices()?
         .filter_map(|device| {
@@ -46,7 +55,7 @@ fn listed(host: &Host) -> Result<Vec<(String, String)>, cpal::Error> {
                 .is_some_and(|description| description.direction() == DeviceDirection::Input);
             let name =
                 description.map_or_else(String::new, |description| description.name().to_owned());
-            plays(&id, records).then_some((id, name))
+            plays(&id, records).then_some(ListedDevice { id, name })
         })
         .collect())
 }
@@ -60,10 +69,11 @@ pub(in crate::back::audio) fn plays(id: &str, records: bool) -> bool {
 }
 
 /// Returns the audio device whose ID is `id`, or else the only device of
-/// [`devices`] named `name`, as on a machine that gives the device another
-/// ID, or why there is none.  Two devices of one name are told apart by ID
-/// alone.
-pub(in crate::back::audio) fn find(id: &str, name: Option<&str>) -> Result<Device, String> {
+/// [`devices`] named `name`, unless `name` is empty, as on a machine that
+/// gives the device another ID, or why there is none.  Two devices of one
+/// name are told apart by ID alone.
+pub(in crate::back::audio) fn find(id: &str, name: &str) -> Result<Device, String> {
+    let name = Some(name).filter(|name| !name.is_empty());
     let by_id = |id: &str| {
         let parsed = DeviceId::from_str(id).ok()?;
         cpal::host_from_id(parsed.host())
@@ -71,14 +81,14 @@ pub(in crate::back::audio) fn find(id: &str, name: Option<&str>) -> Result<Devic
             .device_by_id(&parsed)
     };
     let named = || {
-        let name = name.filter(|name| !name.is_empty())?;
+        let name = name?;
         let listed = devices().ok()?;
-        let mut alike = listed.iter().filter(|(_, listed)| listed == name);
-        let (found, _) = alike.next()?;
-        alike.next().is_none().then(|| by_id(found)).flatten()
+        let mut alike = listed.iter().filter(|listed| listed.name == name);
+        let found = alike.next()?;
+        alike.next().is_none().then(|| by_id(&found.id)).flatten()
     };
     by_id(id).or_else(named).ok_or_else(|| {
-        let named = name.filter(|name| !name.is_empty()).unwrap_or(id);
+        let named = name.unwrap_or(id);
         format!("there is no audio device {named}")
     })
 }

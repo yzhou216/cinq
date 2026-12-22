@@ -47,11 +47,11 @@ pub(super) struct Need {
 }
 
 impl Patched {
-    /// Returns where `output` plays, on the device of `default` where it
-    /// plays on the default device
-    fn of(output: &Output, default: &Key) -> Self {
+    /// Returns where `output` plays, on the device of `default` by its ID
+    /// alone, as config.toml keeps it, where it plays on the default device
+    fn of(output: &Output, default: &Device) -> Self {
         let (key, name) = match &output.device {
-            Device::Default => (default.clone(), None),
+            Device::Default => (default.id().map(str::to_owned), None),
             Device::Named { id, name } => (Some(id.clone()), Some(name.clone())),
         };
         Self {
@@ -63,10 +63,24 @@ impl Patched {
     }
 }
 
+impl Need {
+    /// Returns the device to open, by its ID and by the name that finds it
+    /// on a machine that gives it another ID, or the default device of the
+    /// system
+    pub(super) fn device(&self) -> Device {
+        self.key
+            .clone()
+            .map_or(Device::Default, |id| Device::Named {
+                id,
+                name: self.name.clone().unwrap_or_default(),
+            })
+    }
+}
+
 impl Patch {
     /// Returns where `outputs` play, those on the default device on the
     /// device of `default`
-    pub(super) fn of(outputs: &[Output], default: &Key) -> Self {
+    pub(super) fn of(outputs: &[Output], default: &Device) -> Self {
         Self(
             outputs
                 .iter()

@@ -15,7 +15,7 @@ use super::{
     settle, silent_file,
 };
 use crate::back::{
-    Audio, Channels, CueId, Fault,
+    Audio, Channels, CueId, Device, Fault,
     audio::{
         devices::fault::RETRY,
         sound::{mixer::Mixer, opener::Opener, preload::Wanted},
@@ -34,7 +34,7 @@ fn make_ready(audio: &mut Audio, wanted: &Wanted) {
 /// a cue made ready, and the file of the sound
 fn failed(fake: Fake, faults: [Fault; 2]) -> (Audio, TempDir) {
     let (directory, wanted) = silent_file();
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(fake);
     audio.patch = patch(&show(Channels::MAIN, Channels::Stereo(0, 1)));
     let [a, b] = faults;

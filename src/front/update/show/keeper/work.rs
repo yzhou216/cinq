@@ -12,7 +12,7 @@ use super::{
     change::{Change, Job},
     drafts::Waiting,
 };
-use crate::survive;
+use crate::survive::{self, Worker};
 
 /// Each turn takes every job that waits, makes only the newest change to
 /// each file, in the order of those changes, and then runs what is to run
@@ -45,7 +45,7 @@ pub(super) fn work(
         // A job that panics leaves the later ones to run, and whoever waits
         // on its answer finds the way to it closed
         afters.into_iter().for_each(|then| {
-            let _ = survive::survived("unsaved changes", then);
+            let _ = survive::survived(Worker::UnsavedChanges, then);
         });
     });
 }

@@ -9,7 +9,7 @@ use super::super::{
     settle,
 };
 use crate::back::{
-    Audio, Channels, Command, Fault, Identity, Workspace,
+    Audio, Channels, Command, Device, Fault, Identity, Workspace,
     audio::sound::{mixer::Mixer, opener::Opener},
 };
 
@@ -61,7 +61,7 @@ fn moving_copying_cutting_and_pasting_outputs_open_only_the_devices_that_changed
 fn pasting_an_output_on_a_device_that_cannot_play_does_not_try_it_again() {
     let fake = Fake::default();
     let opened = Arc::clone(&fake.opened);
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(fake);
     let workspace = show(Channels::MAIN, Channels::Stereo(0, 1));
     audio.patch = patch(&workspace);

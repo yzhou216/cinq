@@ -14,7 +14,7 @@ use std::{
 use toml::de::{DeTable, DeValue};
 
 use super::{Problem, spanned};
-use crate::back::{Destination, READY_AHEAD};
+use crate::back::{Destination, Device, READY_AHEAD};
 
 /// Returns the address that `osc_listen` gives, or none to listen to
 /// nothing, with a problem when the setting is not an IP address and a
@@ -61,17 +61,17 @@ fn is_host_name(text: &str) -> bool {
     })
 }
 
-/// Returns the ID that `audio_device` gives, or none for the default
+/// Returns the device of the ID that `audio_device` gives, or the default
 /// device, with a problem when the setting is not a string that could be
 /// an ID.  Whether a device has that ID shows only as the device opens.
-pub(super) fn audio_device(table: &DeTable) -> (Option<String>, Option<Problem>) {
+pub(super) fn audio_device(table: &DeTable) -> (Device, Option<Problem>) {
     match table.get("audio_device").map(spanned) {
-        Some((DeValue::String(id), _)) if !id.is_empty() => (Some(id.to_string()), None),
+        Some((DeValue::String(id), _)) if !id.is_empty() => (Device::by_id(id), None),
         Some((_, span)) => {
             let bad = "audio_device should be an ID that cinq --audio-devices lists";
-            (None, Some(Problem::at(span, bad)))
+            (Device::Default, Some(Problem::at(span, bad)))
         }
-        None => (None, None),
+        None => (Device::Default, None),
     }
 }
 

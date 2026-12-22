@@ -12,13 +12,13 @@
 use iced::Task;
 
 use super::unfocus;
-use crate::front::{App, Message, Spot};
+use crate::front::{App, Message, Spot, update::ShowId};
 
 /// Place in view, which tells a show from another, since cue identities
 /// restart at one in each show
 #[derive(Clone, Copy)]
 pub(in crate::front::update) struct Place {
-    show: u64,
+    show: ShowId,
     spot: Spot,
     searching: bool,
 }

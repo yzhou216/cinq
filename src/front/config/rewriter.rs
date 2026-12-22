@@ -11,7 +11,7 @@ use std::{
 };
 
 use super::edit::keep_audio_device;
-use crate::lock::lock;
+use crate::{back::Device, lock::lock};
 
 /// What the threads that change config.toml share: the lock that each holds
 /// while it reads the file to change it and writes it back, so that two
@@ -36,7 +36,7 @@ impl Rewriter {
     pub fn keep_latest_audio_device(
         &self,
         file: &Path,
-        device: Option<&str>,
+        device: &Device,
         choice: u64,
     ) -> Result<(), String> {
         let mut latest = self.holding();

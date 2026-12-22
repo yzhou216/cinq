@@ -4,14 +4,24 @@
 
 use std::path::PathBuf;
 
-use crate::front::{
-    App,
-    app::Devices,
-    config::{Config, Source},
+use crate::{
+    back::{Device, ListedDevice},
+    front::{
+        App,
+        app::Devices,
+        config::{Config, Source},
+    },
 };
 
-fn listed(id: &str) -> Result<Vec<(String, String)>, String> {
-    Ok(vec![(id.to_owned(), id.to_owned())])
+fn device(id: &str) -> ListedDevice {
+    ListedDevice {
+        id: id.to_owned(),
+        name: id.to_owned(),
+    }
+}
+
+fn listed(id: &str) -> Result<Vec<ListedDevice>, String> {
+    Ok(vec![device(id)])
 }
 
 #[test]
@@ -21,10 +31,7 @@ fn listing_that_ends_after_a_newer_one_does_not_replace_it() {
     assert_eq!((first.units(), second.units()), (1, 1));
     let newer = app.with_audio_devices(2, listed("new"));
     let after = newer.with_audio_devices(1, listed("old"));
-    assert_eq!(
-        after.devices.listed(),
-        [("new".to_owned(), "new".to_owned())]
-    );
+    assert_eq!(after.devices.listed(), [device("new")]);
 }
 
 #[test]
@@ -38,10 +45,7 @@ fn listing_that_ends_before_a_newer_one_is_ignored() {
 #[test]
 fn first_listing_of_a_start_applies() {
     let app = App::default().with_audio_devices(0, listed("first"));
-    assert_eq!(
-        app.devices.listed(),
-        [("first".to_owned(), "first".to_owned())]
-    );
+    assert_eq!(app.devices.listed(), [device("first")]);
 }
 
 fn failing() -> App {
@@ -54,8 +58,8 @@ fn failing() -> App {
 
 #[test]
 fn choosing_a_device_without_a_configuration_directory_lasts_until_cinq_ends() {
-    let (app, task) = failing().chose_audio_device(Some("usb".to_owned()));
-    assert_eq!(app.config.sound.device.as_deref(), Some("usb"));
+    let (app, task) = failing().chose_audio_device(Device::by_id("usb"));
+    assert_eq!(app.config.sound.device.id(), Some("usb"));
     assert_eq!(app.problems.device, None);
     assert_eq!(task.units(), 0);
 }
@@ -68,11 +72,11 @@ fn choosing_a_device_keeps_the_choice_in_the_configuration_file() {
         config,
         ..failing()
     };
-    let (chosen, task) = app.chose_audio_device(Some("usb".to_owned()));
-    assert_eq!(chosen.config.sound.device.as_deref(), Some("usb"));
+    let (chosen, task) = app.chose_audio_device(Device::by_id("usb"));
+    assert_eq!(chosen.config.sound.device.id(), Some("usb"));
     assert_eq!(task.units(), 1);
-    let (default, _) = chosen.chose_audio_device(None);
-    assert_eq!(default.config.sound.device, None);
+    let (default, _) = chosen.chose_audio_device(Device::Default);
+    assert_eq!(default.config.sound.device, Device::Default);
 }
 
 #[test]

@@ -11,7 +11,7 @@ use iced::{Event, event::Status, mouse, window};
 
 use super::{clicked, events::in_window, side_pressed, wheeled};
 use crate::{
-    back::{Audio, CueId, Fault, Lights, Network, Video},
+    back::{Audio, CueId, Device, Fault, Lights, Network, Video},
     front::{
         App, Cinq, Message, Report,
         update::{
@@ -114,7 +114,7 @@ fn subscription_asks_for_a_look_while_an_audio_device_has_failed() {
     let mut cinq = Cinq {
         app: App::default(),
         // No audio host is named cinq, so this device is never there
-        audio: Audio::open(Some("cinq:none")),
+        audio: Audio::open(&Device::by_id("cinq:none")),
         video: Video::default(),
         lights,
         light_reports,

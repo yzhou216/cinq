@@ -15,7 +15,7 @@ fn elsewhere() -> App {
     App {
         workspace: fresh(Vec::new()),
         clipboard: Clipboard {
-            show: copied.show.id().wrapping_add(1),
+            show: copied.show.id().next(),
             ..copied.clipboard
         },
         navigation: copied.navigation.with_selected(None),

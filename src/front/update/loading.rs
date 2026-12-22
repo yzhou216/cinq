@@ -19,7 +19,7 @@
 
 use iced::Task;
 
-use super::streamed_from_own_thread;
+use super::{ShowId, streamed_from_own_thread};
 use crate::{
     back::{Command, Load, load_each},
     front::{App, Message, Report},
@@ -42,7 +42,7 @@ impl App {
         })
     }
 
-    pub(super) fn loaded(self, show: u64, found: Option<Vec<Command>>) -> Self {
+    pub(super) fn loaded(self, show: ShowId, found: Option<Vec<Command>>) -> Self {
         match found {
             Some(found) => self.with_found(show, found),
             None if show == self.show.id() => Self {
@@ -69,7 +69,7 @@ impl App {
         })
     }
 
-    pub(super) fn rechecked(self, show: u64, found: Option<Vec<Command>>) -> Self {
+    pub(super) fn rechecked(self, show: ShowId, found: Option<Vec<Command>>) -> Self {
         match found {
             Some(found) => self.with_found(show, found),
             None if show == self.show.id() => Self {
@@ -82,7 +82,7 @@ impl App {
 
     /// Records what reading the files of the show of identity `show`
     /// found, unless another show has taken its place since
-    fn with_found(self, show: u64, found: Vec<Command>) -> Self {
+    fn with_found(self, show: ShowId, found: Vec<Command>) -> Self {
         if show == self.show.id() {
             self.send_all(found)
         } else {
@@ -95,8 +95,8 @@ impl App {
 /// for each file, then, with no commands, that every file is done
 fn read(
     loads: Vec<Load>,
-    show: u64,
-    done: fn(u64, Option<Vec<Command>>) -> Message,
+    show: ShowId,
+    done: fn(ShowId, Option<Vec<Command>>) -> Message,
 ) -> Task<Message> {
     streamed_from_own_thread(move |sender| load_each(loads, sender))
         .map(move |found| done(show, Some(found.into_iter().flatten().collect())))

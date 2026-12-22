@@ -9,7 +9,7 @@ use std::{fs, io};
 use tempfile::TempDir;
 
 use super::{formatted, reformat};
-use crate::front::config::Rewriter;
+use crate::{back::Device, front::config::Rewriter};
 
 #[test]
 fn spaces_and_blank_lines_even_out_and_comments_line_up() {
@@ -80,7 +80,7 @@ fn keeping_the_device_while_reformatting_loses_neither() -> io::Result<()> {
         scope.spawn(|| {
             (1..=30).for_each(|choice| {
                 rewriter
-                    .keep_latest_audio_device(&file, Some("alsa:default"), choice)
+                    .keep_latest_audio_device(&file, &Device::by_id("alsa:default"), choice)
                     .expect("the device is kept");
             });
         });

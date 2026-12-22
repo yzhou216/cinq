@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use super::on_a;
 use crate::{
     back::{
-        Audio, Channels, Fault, READY_AHEAD,
+        Audio, Channels, Device, Fault, READY_AHEAD,
         audio::{
             patch::Need,
             sound::{
@@ -48,7 +48,7 @@ impl Make for Panicking {
 
 #[test]
 fn device_whose_driver_panics_while_opening_is_refused_and_opens_on_the_next_try() {
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(Panicking::default());
     audio.sync(on_a(Channels::MAIN), READY_AHEAD);
     settle(&mut audio);

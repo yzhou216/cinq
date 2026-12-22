@@ -4,7 +4,7 @@
 
 use super::device;
 use crate::{
-    back::{Command, Device, Fault, OutputEdit, OutputId},
+    back::{Command, Device, Fault, ListedDevice, OutputEdit, OutputId},
     front::{
         App, Message, Problems,
         app::Devices,
@@ -42,12 +42,12 @@ fn a_missing_default_device_keeps_its_name_and_points_to_the_sidebar() {
     let missing = |device: &str| App {
         devices: Devices::default().with_listing(
             0,
-            Ok(vec![(
-                "alsa:pipewire".to_owned(),
-                "PipeWire Sound Server".to_owned(),
-            )]),
+            Ok(vec![ListedDevice {
+                id: "alsa:pipewire".to_owned(),
+                name: "PipeWire Sound Server".to_owned(),
+            }]),
         ),
-        config: Config::default().with_audio_device(Some(device.to_owned())),
+        config: Config::default().with_audio_device(Device::by_id(device)),
         ..failing(Fault::Missing("not found".to_owned()))
     };
     let gone = missing("alsa:gone");
@@ -87,7 +87,10 @@ fn a_missing_default_device_keeps_its_name_and_points_to_the_sidebar() {
 #[test]
 fn choosing_a_device_puts_the_output_on_it_and_the_default_takes_it_off_one() {
     let options = choices(
-        &[("alsa:usb".to_owned(), "USB Audio".to_owned())],
+        &[ListedDevice {
+            id: "alsa:usb".to_owned(),
+            name: "USB Audio".to_owned(),
+        }],
         "Default",
     );
     let [default, usb] = options.as_slice() else {

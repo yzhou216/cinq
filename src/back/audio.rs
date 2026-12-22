@@ -35,8 +35,11 @@ mod upcoming;
 
 use std::{collections::HashMap, time::Instant};
 
-use super::{CueId, OutputId, TICK, Workspace};
-pub use devices::{device::devices, fault::Fault};
+use super::{CueId, Device, OutputId, TICK, Workspace};
+pub use devices::{
+    device::{ListedDevice, devices},
+    fault::Fault,
+};
 use devices::{fault::RETRY, probes::Probes};
 use patch::{Key, Patch};
 use probing::reason;
@@ -53,9 +56,9 @@ use sound::{
 pub const READY_AHEAD: f64 = 10.0;
 
 pub struct Audio {
-    /// ID of the device that outputs on the default device play on, or none
-    /// for the default device of the system
-    default: Option<String>,
+    /// Device that outputs on the default device play on, which is the
+    /// default device of the system where it is the default too
+    default: Device,
     patch: Patch,
     mixers: Mixers,
     /// Thread that opens the devices, which answers once each is open

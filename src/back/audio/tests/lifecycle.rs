@@ -27,7 +27,7 @@ use super::{
 };
 use crate::{
     back::{
-        Audio, CueId, READY_AHEAD, Workspace,
+        Audio, CueId, Device, READY_AHEAD, Workspace,
         audio::sound::{
             mixer::{Mix, Mixer},
             opener::Opener,
@@ -51,7 +51,7 @@ fn with(
     make: impl Fn(&Wanted) -> Result<Opened, String> + Send + Sync + 'static,
     workspace: &Workspace,
 ) -> (Audio, Mix) {
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(Fake::default());
     audio.preloader = Preloader::with(make);
     let (mixer, mix) = Mixer::bench(2, 2, 8000, 16);

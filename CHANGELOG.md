@@ -80,7 +80,9 @@ Major changes and improvements in each release of cinq, newest first.
 - When a part of cinq meets an internal error on one item of its work, as the
   light output does, the sidebar lists a warning that names the part, such as
   `Light output: internal error`, and the status bar counts it, until that part
-  next finishes an item without an error.  Before, only standard error told.
+  next finishes an item without an error.  Network cues have two such parts:
+  `Network dispatch` hands each message to the thread of its destination, and
+  `Network output` sends it.  Before, only standard error told.
 - Holding Enter in the empty File field of a cue opens one file chooser, where
   each key repeat asked for another.
 - The status bar no longer hides the hints of the cue list after an OSC

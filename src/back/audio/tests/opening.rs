@@ -14,7 +14,7 @@ use super::{
     settle,
 };
 use crate::back::{
-    Audio, Channels, Command, Fault, OutputEdit, READY_AHEAD, Workspace,
+    Audio, Channels, Command, Device, Fault, OutputEdit, READY_AHEAD, Workspace,
     audio::{
         devices::fault::RETRY,
         sound::{mixer::Mixer, opener::Opener},
@@ -112,7 +112,7 @@ fn sync_never_waits_on_a_device_and_opens_each_device_once_at_a_time() {
         ..Fake::default()
     };
     let opened = Arc::clone(&fake.opened);
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(fake);
     let began = Instant::now();
     let workspace = show(Channels::MAIN, Channels::Stereo(0, 1));
@@ -131,7 +131,7 @@ fn sync_never_waits_on_a_device_and_opens_each_device_once_at_a_time() {
 
 #[test]
 fn thread_of_a_device_that_the_outputs_no_longer_need_is_let_go() {
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(Fake::default());
     audio.sync(show(Channels::MAIN, Channels::Stereo(0, 1)), READY_AHEAD);
     settle(&mut audio);

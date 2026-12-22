@@ -37,11 +37,23 @@ use crate::{
 pub use keeper::{Keeper, Keeping, Reader, Settler};
 use names::{EXTENSION, chooser, named, with_extension};
 
+/// Identity of a show on screen: the serial number of the opening that
+/// brought it, which tells a show that moved to another file apart from
+/// another show, so that a result that comes back for a show that has gone
+/// leaves the show that stands alone
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ShowId(u64);
+
+impl ShowId {
+    /// Returns the identity of the show that the next opening brings
+    pub(in crate::front) fn next(self) -> Self {
+        Self(self.0 + 1)
+    }
+}
+
 #[derive(Default)]
 pub struct Show {
-    /// Serial number of the opening that brought the show, which tells a
-    /// show that moved to another file apart from another show
-    id: u64,
+    id: ShowId,
     /// File that holds the show, or none for a show not saved yet
     file: Option<PathBuf>,
     /// Revision of the show as its file holds it
@@ -76,7 +88,7 @@ impl Show {
             .map_or(Cow::Borrowed("untitled"), |name| name.to_string_lossy())
     }
 
-    pub(super) fn id(&self) -> u64 {
+    pub(super) fn id(&self) -> ShowId {
         self.id
     }
 
@@ -140,7 +152,7 @@ fn directory_of(file: Option<&Path>) -> PathBuf {
 pub struct Saved {
     /// Identity of the show that was saved, so that a show opened since is
     /// left alone
-    show: u64,
+    show: ShowId,
     /// File that the show went to
     file: PathBuf,
     /// Order in which the save began, among the saves of the run

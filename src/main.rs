@@ -119,13 +119,13 @@ fn escaped(name: &str) -> String {
 
 /// Writes `devices` to `output`, one device to a line
 fn listed(
-    devices: Result<Vec<(String, String)>, String>,
+    devices: Result<Vec<back::ListedDevice>, String>,
     output: &mut impl Write,
 ) -> Result<(), String> {
     devices.and_then(|devices| {
         devices
             .iter()
-            .try_for_each(|(id, name)| writeln!(output, "{id}\t{}", escaped(name)))
+            .try_for_each(|device| writeln!(output, "{}\t{}", device.id, escaped(&device.name)))
             // Reader that stops early, as head does, is no failure
             .or_else(|error| match error.kind() {
                 io::ErrorKind::BrokenPipe => Ok(()),

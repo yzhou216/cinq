@@ -107,7 +107,8 @@ fn a_host_is_looked_up_again_for_the_first_message_after_a_quiet_spell() {
     let worker = {
         let shared = std::sync::Arc::clone(&shared);
         thread::spawn(move || {
-            crate::back::network::worker::work("test", &messages, &shared, patience, counted);
+            let named = Destination::Udp("test:1".to_owned());
+            crate::back::network::worker::work(&named, &messages, &shared, patience, counted);
         })
     };
     let send = |byte| {

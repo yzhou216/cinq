@@ -33,7 +33,7 @@ use std::time::Duration;
 use cue::{Clip, PERCENT, Pass, Shown, Stamp};
 use osc::Outgoing;
 
-pub use audio::{Audio, Fault, READY_AHEAD, devices as audio_devices};
+pub use audio::{Audio, Fault, ListedDevice, READY_AHEAD, devices as audio_devices};
 pub use cue::{
     Advance, Cue, CueId, CueList, Edit, Groups, IdMap, Kind, LEVELS, LOUDEST, Media, Medium,
     Problem, SILENCE, one_line, parse_level, parse_percent, parse_send,

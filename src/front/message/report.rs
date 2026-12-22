@@ -11,11 +11,11 @@ use iced::{Size, window};
 
 use super::{Site, Spot};
 use crate::{
-    back::Command,
+    back::{Command, ListedDevice},
     front::{
         app::Held,
         config::Config,
-        update::{Measured, Saved},
+        update::{Measured, Saved, ShowId},
     },
 };
 
@@ -46,7 +46,7 @@ pub enum Report {
     Hinted(Vec<Site>),
     /// What loading the files of cues found, for the show of an identity,
     /// for one file at a time, and none once every file is done
-    Loaded(u64, Option<Vec<Command>>),
+    Loaded(ShowId, Option<Vec<Command>>),
     /// Time to read again the files that have changed, gone, or come back
     Recheck,
     /// Time to look for news of the network output
@@ -63,15 +63,15 @@ pub enum Report {
     /// What loading again the files that could not be played found, for
     /// the show of an identity, for one file at a time, and none once every
     /// file is done
-    Rechecked(u64, Option<Vec<Command>>),
+    Rechecked(ShowId, Option<Vec<Command>>),
     /// Configuration as its file holds it, read once the watch on the file
     /// is in place and again after each change to it
     Reconfigured(Box<Config>),
     /// Whether the desktop opened a web page or a file, or why it could not
     LinkOpened(Result<(), String>),
-    /// ID and name of each audio device that sound can play on, or why they
-    /// could not be listed, for the asking of that number
-    AudioDevicesListed(u64, Result<Vec<(String, String)>, String>),
+    /// Each audio device that sound can play on, or why they could not be
+    /// listed, for the asking of that number
+    AudioDevicesListed(u64, Result<Vec<ListedDevice>, String>),
     /// Whether the configuration file kept the audio device chosen last
     AudioDeviceKept(Result<(), String>),
     /// What saving the show found, once the file is written or the save has

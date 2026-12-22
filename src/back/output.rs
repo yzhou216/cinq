@@ -32,6 +32,24 @@ pub enum Device {
 }
 
 impl Device {
+    /// Returns the device whose ID is `id`, of a name not known, as
+    /// config.toml names the device that outputs on the default device play
+    /// on
+    pub fn by_id(id: &str) -> Self {
+        Self::Named {
+            id: id.to_owned(),
+            name: String::new(),
+        }
+    }
+
+    /// Returns the ID of the device, or none for the default device
+    pub fn id(&self) -> Option<&str> {
+        match self {
+            Self::Default => None,
+            Self::Named { id, .. } => Some(id),
+        }
+    }
+
     /// Returns whether `other` is the same device, which its ID alone tells,
     /// since a name from before the device was renamed finds the same one
     pub fn same_as(&self, other: &Self) -> bool {

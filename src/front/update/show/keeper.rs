@@ -21,7 +21,7 @@ use std::{
     thread,
 };
 
-use super::Show;
+use super::{Show, ShowId};
 use crate::back::{Draft, Workspace};
 use change::{Change, Job};
 use drafts::{Slot, Waiting, locked};
@@ -41,9 +41,9 @@ pub struct Keeper {
     /// Directory that keeps unsaved changes, if the platform has one
     unsaved_directory: Option<PathBuf>,
     /// Identity and version of the show last seen
-    seen: Option<(u64, u64)>,
+    seen: Option<(ShowId, u64)>,
     /// Kept file written last, with the identity of its show
-    kept: Option<(u64, PathBuf)>,
+    kept: Option<(ShowId, PathBuf)>,
     /// Way to the thread that makes the changes to the kept files, which
     /// closes when the keeper and its readers go, so that the thread ends
     jobs: Arc<mpsc::Sender<Job>>,

@@ -37,7 +37,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::osc::Outgoing;
+use super::osc::{Destination, Outgoing};
 use crate::lock::lock;
 use dispatch::dispatch;
 use patience::Patience;
@@ -49,7 +49,7 @@ const CHECK: Duration = Duration::from_millis(100);
 struct Shared {
     /// Why the last message to each destination failed, in the words of
     /// [`crate::warn::words`], until one gets there
-    problems: Mutex<BTreeMap<String, String>>,
+    problems: Mutex<BTreeMap<Destination, String>>,
     pending: Pending,
 }
 
@@ -104,7 +104,7 @@ impl Network {
     /// inspector shows the destination.  A destination that no cue names any
     /// more is forgotten, since fixing a typo in a cue would otherwise leave
     /// the warning of the old one.
-    pub fn problems<T: Copy>(&self, named: &BTreeMap<String, T>) -> Vec<(T, String)> {
+    pub fn problems<T: Copy>(&self, named: &BTreeMap<Destination, T>) -> Vec<(T, String)> {
         let mut problems = lock(&self.shared.problems);
         problems.retain(|destination, _| named.contains_key(destination));
         problems
@@ -119,7 +119,7 @@ impl Network {
 
     /// Returns the `named` destinations that messages last failed to reach,
     /// so that each cue that names one can tell so on its own row
-    pub fn failed<T>(&self, named: &BTreeMap<String, T>) -> BTreeSet<String> {
+    pub fn failed<T>(&self, named: &BTreeMap<Destination, T>) -> BTreeSet<Destination> {
         lock(&self.shared.problems)
             .keys()
             .filter(|destination| named.contains_key(*destination))

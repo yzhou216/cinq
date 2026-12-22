@@ -62,7 +62,7 @@ fn nothing_is_rechecked_before_a_file_has_been_read() {
 #[test]
 fn a_recheck_of_another_show_changes_nothing() {
     let (app, _) = read_once().recheck();
-    let other = app.show.id() + 1;
+    let other = app.show.id().next();
     let kept = app.rechecked(other, None);
     assert!(kept.rechecking);
     let after = kept.rechecked(other, Some(Vec::new()));
@@ -87,7 +87,7 @@ fn what_a_recheck_found_for_the_show_is_applied() {
             .map(|each| each.media.clone())
     };
     let other = read_once();
-    let stale = other.show.id() + 1;
+    let stale = other.show.id().next();
     let ignored = other.rechecked(stale, Some(vec![found.clone()]));
     assert_ne!(
         media(&ignored),

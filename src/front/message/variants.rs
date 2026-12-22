@@ -13,7 +13,7 @@ use crate::{
     back::{CueId, Device, Edit, Kind, OutputId, PatchEdit, Remote},
     front::{
         keymap::{Action, Press},
-        update::Read,
+        update::{Read, ShowId},
     },
 };
 
@@ -145,7 +145,7 @@ pub enum Message {
     ChooseFile(CueId),
     /// Answers [`Self::ChooseFile`] with the file for the cue of the show
     /// with that serial number, which a show opened since does not take
-    FileChosen(u64, CueId, PathBuf),
+    FileChosen(ShowId, CueId, PathBuf),
     /// Tells that the chooser of [`Self::ChooseFile`] closed, with a file or not
     ChooserClosed,
     /// Undoes a number of changes, stopping at the oldest
@@ -181,9 +181,9 @@ pub enum Message {
     OpenTutorial,
     /// Asks for the audio devices afresh, as their list opens
     ListAudioDevices,
-    /// Plays the sound on the audio device of an ID, or on the default
-    /// device without one, and keeps the choice in the configuration file
-    ChooseAudioDevice(Option<String>),
+    /// Plays the sound on an audio device, or on the default device of the
+    /// system, and keeps the choice in the configuration file
+    ChooseAudioDevice(Device),
     /// Shows the outputs of the show in place of a cue list
     ShowOutputs,
     /// Shows the outputs and selects one of them, as a warning about it does

@@ -26,7 +26,11 @@ use super::{
     reports::Reporter,
     status::Round,
 };
-use crate::{back::TICK, survive, warn};
+use crate::{
+    back::TICK,
+    survive::{self, Worker},
+    warn,
+};
 use frame::{Frame, Sends};
 
 /// Time after which unchanged levels go out again
@@ -79,7 +83,7 @@ pub(super) fn run(
         };
         (latest, leaving) = received;
         let due = !latest.is_empty() || !leaving.is_empty();
-        let round = survive::survived("light output", || {
+        let round = survive::survived(Worker::LightOutput, || {
             // An idle round sends nothing, so it reads no list from the system
             let listing = if due {
                 listing.at(Instant::now(), &list)

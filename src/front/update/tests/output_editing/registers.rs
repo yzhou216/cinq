@@ -116,7 +116,7 @@ fn outputs_have_a_register_apart_from_cues() {
 fn a_cut_output_pasted_in_another_show_is_a_copy_there() {
     let cut = typed(sending_to_sub(), "dd");
     let register = Register {
-        show: cut.show.id().wrapping_add(1),
+        show: cut.show.id().next(),
         cut: true,
         outputs: cut.clipboard.outputs.outputs.clone(),
     };

@@ -70,10 +70,10 @@ impl Make for Devices {
     type Stream = Stream;
 
     fn open(&self, need: &Need) -> Result<(Mixer, Stream), Fault> {
-        Mixer::open(need.key.as_deref(), need.name.as_deref(), need.channels)
+        Mixer::open(&need.device(), need.channels)
     }
 
     fn offers(&self, need: &Need) -> Option<u16> {
-        Mixer::offers(need.key.as_deref(), need.name.as_deref(), need.channels)
+        Mixer::offers(&need.device(), need.channels)
     }
 }

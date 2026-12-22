@@ -9,7 +9,7 @@ use super::{
     settle, until,
 };
 use crate::back::{
-    Audio, Channels, Fault,
+    Audio, Channels, Device, Fault,
     audio::{
         patch::Need,
         sound::{
@@ -59,7 +59,7 @@ fn a_device_is_tried_again_two_seconds_after_its_own_answer_whatever_another_dev
         opens: Arc::default(),
     };
     let opens = Arc::clone(&make.opens);
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     audio.opener = Opener::with(make.clone());
     audio.patch = patch(&show(Channels::MAIN, Channels::Stereo(0, 1)));
     let missing = || Err(Fault::Missing("there is no audio device".to_owned()));

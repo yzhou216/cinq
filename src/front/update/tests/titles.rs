@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::{
-    back::{Audio, Lights, Network, Video},
+    back::{Audio, Device, Lights, Network, Video},
     front::{
         Cinq,
         update::{Keeper, Stage, show::Show},
@@ -20,7 +20,7 @@ fn cinq_of(app: App, stage: window::Id) -> Cinq {
             ..app
         },
         // No audio host is named cinq, so no device opens
-        audio: Audio::open(Some("cinq:none")),
+        audio: Audio::open(&Device::by_id("cinq:none")),
         video: Video::default(),
         lights,
         light_reports,

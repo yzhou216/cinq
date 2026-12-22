@@ -4,12 +4,15 @@
 
 use super::{choices, chosen, default_label, named};
 use crate::{
-    back::Device,
+    back::{Device, ListedDevice},
     front::{App, app::Devices, config::Config},
 };
 
-fn device(id: &str, name: &str) -> (String, String) {
-    (id.to_owned(), name.to_owned())
+fn device(id: &str, name: &str) -> ListedDevice {
+    ListedDevice {
+        id: id.to_owned(),
+        name: name.to_owned(),
+    }
 }
 
 #[test]
@@ -48,10 +51,12 @@ fn output_chooses_its_device_by_id_or_else_by_its_only_name() {
         id: id.to_owned(),
         name: name.to_owned(),
     };
-    let id = |device: &Device| chosen(&options, device).and_then(|option| option.id.clone());
+    let id = |device: &Device| {
+        chosen(&options, device).and_then(|option| option.device.id().map(str::to_owned))
+    };
     assert_eq!(
-        chosen(&options, &Device::Default).map(|option| option.id.clone()),
-        Some(None)
+        chosen(&options, &Device::Default).map(|option| &option.device),
+        Some(&Device::Default)
     );
     assert_eq!(
         id(&named("wasapi:{one}", "Speakers")).as_deref(),
@@ -73,21 +78,24 @@ fn output_chooses_its_device_by_id_or_else_by_its_only_name() {
 
 #[test]
 fn the_default_option_of_an_output_names_the_device_that_the_sidebar_chooses() {
-    let app = |chosen: Option<&str>| App {
+    let app = |chosen: Device| App {
         devices: Devices::default().with_listing(
             0,
             Ok(vec![device("alsa:pipewire", "PipeWire Sound Server")]),
         ),
-        config: Config::default().with_audio_device(chosen.map(str::to_owned)),
+        config: Config::default().with_audio_device(chosen),
         ..App::default()
     };
-    assert_eq!(default_label(&app(None)), "Default device (System default)");
     assert_eq!(
-        default_label(&app(Some("alsa:pipewire"))),
+        default_label(&app(Device::Default)),
+        "Default device (System default)"
+    );
+    assert_eq!(
+        default_label(&app(Device::by_id("alsa:pipewire"))),
         "Default device (PipeWire Sound Server)"
     );
     assert_eq!(
-        default_label(&app(Some("alsa:gone"))),
+        default_label(&app(Device::by_id("alsa:gone"))),
         "Default device (alsa:gone)",
         "a choice that is not there goes by its ID, as in the sidebar"
     );
@@ -96,7 +104,7 @@ fn the_default_option_of_an_output_names_the_device_that_the_sidebar_chooses() {
 #[test]
 fn a_warning_about_the_default_device_names_the_id_that_the_list_chooses() {
     let app = App {
-        config: Config::default().with_audio_device(Some("alsa:nonexistent-main".to_owned())),
+        config: Config::default().with_audio_device(Device::by_id("alsa:nonexistent-main")),
         ..App::default()
     };
     assert_eq!(

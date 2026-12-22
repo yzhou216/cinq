@@ -26,7 +26,7 @@ impl Cinq {
         settler: &Settler,
     ) -> (Self, Task<Message>) {
         let config = config::load(config);
-        let audio = Audio::open(config.sound.device.as_deref());
+        let audio = Audio::open(&config.sound.device);
         let (lights, light_reports) = Lights::open();
         let keeper = Keeper::new(show::unsaved_directory());
         settler.watch(&keeper);
@@ -93,7 +93,7 @@ impl Cinq {
     /// holds what it held `above`.
     fn synced(&mut self, app: App, routed: bool, above: Option<&Above>) -> App {
         if routed {
-            self.audio.route(app.config.sound.device.as_deref());
+            self.audio.route(&app.config.sound.device);
         }
         let (workspace, pictures) = self.video.sync(app.workspace);
         let due = self.video.next_due(&workspace);

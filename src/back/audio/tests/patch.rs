@@ -36,7 +36,7 @@ fn patch() -> Patch {
             output(2, Some("desk"), Channels::Mono(5)),
             output(3, None, Channels::MAIN),
         ],
-        &Some("laptop".to_owned()),
+        &Device::by_id("laptop"),
     )
 }
 
@@ -109,7 +109,7 @@ fn a_device_keeps_the_name_that_any_of_its_outputs_gives_it() {
         ..output(id, None, Channels::MAIN)
     };
     let names = |outputs: &[Output]| -> Vec<Option<String>> {
-        Patch::of(outputs, &key("desk"))
+        Patch::of(outputs, &Device::by_id("desk"))
             .needs()
             .into_iter()
             .map(|need| need.name)
@@ -133,7 +133,10 @@ fn sends_at_the_ends_of_the_levels_are_silence_and_four_times_the_amplitude() {
 
 #[test]
 fn stereo_output_with_its_channels_swapped_sends_left_to_the_higher_one() {
-    let swapped = Patch::of(&[output(1, Some("desk"), Channels::Stereo(1, 0))], &None);
+    let swapped = Patch::of(
+        &[output(1, Some("desk"), Channels::Stereo(1, 0))],
+        &Device::Default,
+    );
     let gains = swapped.gains(&sends(&[(1, 0.0)]), |_| Some(2));
     assert_eq!(gains[0].1.as_ref(), [[0.0, 1.0], [1.0, 0.0]]);
 }
@@ -145,7 +148,7 @@ fn outputs_that_share_a_channel_add_up_on_it() {
             output(1, Some("desk"), Channels::Stereo(0, 1)),
             output(2, Some("desk"), Channels::Mono(1)),
         ],
-        &None,
+        &Device::Default,
     );
     let gains = shared.gains(&sends(&[(1, 0.0), (2, -6.0)]), |_| Some(2));
     let half = 0.5 * 10.0_f32.powf(-6.0 / 20.0);

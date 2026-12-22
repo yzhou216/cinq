@@ -24,7 +24,7 @@ fn missing(name: &str) -> [(OutputId, Fault); 1] {
 
 #[test]
 fn output_on_a_device_that_is_not_there_tells_why_nothing_is_heard() {
-    let mut audio = Audio::open(Some("cinq:none"));
+    let mut audio = Audio::open(&Device::by_id("cinq:none"));
     assert_eq!(
         problems(&mut audio, Workspace::default()),
         missing("cinq:none")
@@ -33,9 +33,9 @@ fn output_on_a_device_that_is_not_there_tells_why_nothing_is_heard() {
 
 #[test]
 fn routing_to_another_device_opens_it() {
-    let mut audio = Audio::open(Some("cinq:first"));
+    let mut audio = Audio::open(&Device::by_id("cinq:first"));
     problems(&mut audio, Workspace::default());
-    audio.route(Some("cinq:second"));
+    audio.route(&Device::by_id("cinq:second"));
     assert_eq!(
         problems(&mut audio, Workspace::default()),
         missing("cinq:second")
@@ -54,7 +54,7 @@ fn output_on_a_named_device_goes_by_its_name_where_the_id_finds_none() {
             MAIN,
             OutputEdit::Channels(Channels::Stereo(4, 5)),
         ));
-    let mut audio = Audio::open(None);
+    let mut audio = Audio::open(&Device::Default);
     assert_eq!(problems(&mut audio, workspace), missing("Desk"));
 }
 
@@ -73,7 +73,7 @@ fn outputs_on_one_device_fail_for_one_fault_whatever_their_channels() {
         .apply(Command::add_output(1, 1));
     let other = workspace.outputs()[1].id;
     let found = problems(
-        &mut Audio::open(None),
+        &mut Audio::open(&Device::Default),
         on_desk(workspace, other, Channels::Stereo(8, 9)),
     );
     let fault = missing("Desk")[0].1.clone();

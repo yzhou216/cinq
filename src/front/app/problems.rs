@@ -6,7 +6,10 @@
 
 use std::collections::BTreeSet;
 
-use crate::back::{CueId, Fault, OutputId};
+use crate::{
+    back::{CueId, Destination, Fault, OutputId},
+    survive::Worker,
+};
 
 #[derive(Default)]
 pub(in crate::front) struct Problems {
@@ -27,7 +30,7 @@ pub(in crate::front) struct Problems {
     pub(in crate::front) network: Vec<(CueId, String)>,
     /// Destinations that messages of network cues failed to reach, which
     /// each cue that names one tells on its row
-    pub(in crate::front) network_failed: BTreeSet<String>,
+    pub(in crate::front) network_failed: BTreeSet<Destination>,
     /// Why no light gets out, until a round of sending gets some out, while
     /// the patch has an instrument
     pub(in crate::front) light: Option<String>,
@@ -36,7 +39,7 @@ pub(in crate::front) struct Problems {
     pub(in crate::front) osc: Option<String>,
     /// Workers that survived a panic on their latest item, until each finishes
     /// an item without one
-    pub(in crate::front) crashed: Vec<String>,
+    pub(in crate::front) crashed: Vec<Worker>,
     /// Latest command from the network that did nothing, as one line, until
     /// a later command acts or the setting changes
     pub(in crate::front) osc_ignored: Option<String>,

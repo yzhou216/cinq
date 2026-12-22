@@ -11,15 +11,14 @@ use std::{fmt, net::Ipv4Addr};
 /// null that the resolver rejects
 const NOT_IN_HOST: [char; 5] = [':', '[', ']', '/', '\0'];
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Destination {
     Tcp(String),
     Udp(String),
 }
 
 /// Writes the destination with its scheme, as `tcp://host:port` or
-/// `udp://host:port`, so that the two read alike and name the worker of the
-/// destination
+/// `udp://host:port`, so that the two read alike in a warning
 impl fmt::Display for Destination {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

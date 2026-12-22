@@ -15,7 +15,7 @@ use super::{EXTENSION, Saved, Show, chooser, named, with_extension};
 use crate::{
     atomic::{Durability::Synced, next_serial, write_ordered},
     front::{App, Message, Problems, Report, notice::Notice, update::on_own_thread},
-    survive::survived,
+    survive::{Worker, survived},
     warn,
 };
 
@@ -32,7 +32,7 @@ pub(super) fn refused(file: &Path, error: &io::Error) -> String {
 /// panic ends in the failure to save that the screen tells and not in
 /// silence
 pub(super) fn survivingly(work: impl FnOnce() -> Result<(), String>) -> Result<(), String> {
-    survived("saving", work).and_then(convert::identity)
+    survived(Worker::Saving, work).and_then(convert::identity)
 }
 
 impl App {

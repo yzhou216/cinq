@@ -7,18 +7,18 @@
 use std::{collections::HashMap, time::Duration};
 
 use super::{
-    Audio, Fault, Mixer, Opener, OutputId, Patch, Preloader, Probes, RETRY, TICK, Workspace,
+    Audio, Device, Fault, Mixer, Opener, OutputId, Patch, Preloader, Probes, RETRY, TICK, Workspace,
 };
 
 impl Audio {
-    /// Plays the outputs on the default device on the device whose ID is
-    /// `default`, or on the default device of the system without one.  The
+    /// Plays the outputs on the default device on `default`, which is the
+    /// default device of the system where it is the default too.  The
     /// devices open as the first sync learns the outputs.  Without a device
     /// to open, the workspace still runs and files still load, but nothing
     /// is heard.
-    pub fn open(default: Option<&str>) -> Self {
+    pub fn open(default: &Device) -> Self {
         Self {
-            default: default.map(str::to_owned),
+            default: default.clone(),
             patch: Patch::default(),
             mixers: HashMap::new(),
             opener: Opener::new(),
@@ -35,8 +35,8 @@ impl Audio {
     /// closes the old, which ends the sounds on the old one and starts them
     /// again on the new from where they are.  Outputs on named devices play
     /// on unbroken.
-    pub fn route(&mut self, default: Option<&str>) {
-        self.default = default.map(str::to_owned);
+    pub fn route(&mut self, default: &Device) {
+        self.default = default.clone();
     }
 
     /// Returns why each output that cannot play cannot: its device is not

@@ -6,11 +6,13 @@
 
 use std::collections::{BTreeSet, HashSet};
 
-use crate::back::{Active, CueId, Groups, IdMap, InstrumentId, OutputId, Problem, Workspace};
+use crate::back::{
+    Active, CueId, Destination, Groups, IdMap, InstrumentId, OutputId, Problem, Workspace,
+};
 
 /// Empty set that [`Look::default`] points at, as a reference to a new one
 /// would not outlive the call
-static NONE: BTreeSet<String> = BTreeSet::new();
+static NONE: BTreeSet<Destination> = BTreeSet::new();
 
 /// Circumstances of a row that tell its State column what to say
 #[derive(Clone, Copy)]
@@ -28,7 +30,7 @@ pub(in crate::front::view::cue_table) struct Look<'a> {
     /// a row without it finds by a scan of them all
     pub(super) running: Option<&'a IdMap<usize>>,
     pub(super) failing: &'a [OutputId],
-    pub(super) unreached: &'a BTreeSet<String>,
+    pub(super) unreached: &'a BTreeSet<Destination>,
 }
 
 impl Default for Look<'_> {
@@ -105,7 +107,7 @@ impl<'a> Look<'a> {
 
     pub(in crate::front::view::cue_table) fn with_unreached(
         self,
-        unreached: &'a BTreeSet<String>,
+        unreached: &'a BTreeSet<Destination>,
     ) -> Self {
         Self { unreached, ..self }
     }
