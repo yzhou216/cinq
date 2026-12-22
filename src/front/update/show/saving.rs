@@ -11,7 +11,7 @@ use std::{
 
 use iced::Task;
 
-use super::{EXTENSION, Saved, Show, chooser, named, with_extension};
+use super::{EXTENSION, Purpose, Saved, Show, chooser, named};
 use crate::{
     atomic::{Durability::Synced, next_serial, write_ordered},
     front::{App, Message, Problems, Report, notice::Notice, update::on_own_thread},
@@ -36,21 +36,21 @@ pub(super) fn survivingly(work: impl FnOnce() -> Result<(), String>) -> Result<(
 }
 
 impl App {
-    pub(in crate::front::update) fn choose_file(&self) -> Task<Message> {
-        let chooser = chooser(self.show.directory())
-            .set_title("Save show")
-            .set_file_name(match &self.show.file {
-                Some(_) => self.show.name().into_owned(),
-                None => format!("untitled.{EXTENSION}"),
-            });
-        Task::future(chooser.save_file())
-            .and_then(|chosen| Task::done(Message::SaveTo(with_extension(chosen.path()))))
+    /// Asks for a chooser of the file to save the show in, which starts in
+    /// the directory of the show and offers its name first
+    pub(in crate::front::update) fn choosing_file(self) -> Self {
+        let name = match &self.show.file {
+            Some(_) => self.show.name().into_owned(),
+            None => format!("untitled.{EXTENSION}"),
+        };
+        let chooser = chooser("Save show", self.show.directory(), Purpose::Save(name));
+        self.asking(chooser)
     }
 
-    pub(in crate::front::update) fn save(&self) -> Task<Message> {
+    pub(in crate::front::update) fn save(self) -> (Self, Task<Message>) {
         match self.show.file.clone() {
-            Some(file) => self.save_to(file),
-            None => self.choose_file(),
+            Some(file) => self.with_task(|app| app.save_to(file)),
+            None => (self.choosing_file(), Task::none()),
         }
     }
 

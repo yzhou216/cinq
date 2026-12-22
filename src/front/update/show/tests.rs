@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod choosing;
 mod collapsing;
 mod files;
 mod keeper;
@@ -95,7 +96,8 @@ fn kept_by(keeper: &mut Keeper, app: &App) -> Option<Keeping> {
     keeper.keep(&app.show, &app.workspace)
 }
 
-fn run(task: Task<Message>) -> Vec<Message> {
+/// Returns the messages that `task` gives, once it has run to its end
+pub(in crate::front::update) fn run(task: Task<Message>) -> Vec<Message> {
     let Some(stream) = into_stream(task) else {
         return Vec::new();
     };

@@ -7,12 +7,10 @@
 
 use std::path::{Path, PathBuf};
 
-use iced::Task;
-
-use super::{Keeping, Read, Show, chooser, named, open};
+use super::{Keeping, Purpose, Read, Show, chooser, named};
 use crate::{
     back::{Command, Workspace},
-    front::{App, History, Message, Notices, Problems, keymap::Action, notice::Notice},
+    front::{App, History, Notices, Problems, keymap::Action, notice::Notice},
 };
 
 impl App {
@@ -41,11 +39,11 @@ impl App {
         }
     }
 
-    pub(in crate::front::update) fn choose_show(&self) -> Task<Message> {
-        let chooser = chooser(self.show.directory()).set_title("Open show");
-        let reader = self.reader.clone();
-        Task::future(chooser.pick_file())
-            .and_then(move |chosen| open(Some(chosen.path().to_owned()), reader.clone()))
+    /// Asks for a chooser of the show to open, which starts in the
+    /// directory of the show on screen
+    pub(in crate::front::update) fn choosing_show(self) -> Self {
+        let chooser = chooser("Open show", self.show.directory(), Purpose::Open);
+        self.asking(chooser)
     }
 
     /// The show that was on screen keeps its own unsaved changes, which the

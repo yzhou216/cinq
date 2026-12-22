@@ -11,7 +11,7 @@ use iced::window;
 
 use super::{
     config::{Config, Rewriter},
-    update::{Clipboard, History, Measures, Reader, Show, Stage},
+    update::{Chooser, Clipboard, History, Measures, Reader, Show, Stage},
 };
 use crate::back::{CueId, CueList, Kind, Workspace};
 
@@ -74,6 +74,9 @@ pub(super) struct App {
     /// Whether a file chooser for a cue is open, so that the key repeats of a
     /// held Enter ask for no second one
     pub(super) choosing: bool,
+    /// File chooser that the message being applied asks for, which the
+    /// update opens and takes away
+    pub(super) chooser: Option<Chooser>,
 }
 
 impl App {

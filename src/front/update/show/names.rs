@@ -9,13 +9,21 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use super::{Chooser, Filter, Purpose};
+
 pub(super) const EXTENSION: &str = "cinq.toml";
 
-pub(super) fn chooser(directory: Option<&Path>) -> rfd::AsyncFileDialog {
-    let chooser = rfd::AsyncFileDialog::new().add_filter("Shows", &[EXTENSION]);
-    match directory {
-        Some(directory) => chooser.set_directory(directory),
-        None => chooser,
+/// Returns the chooser of a show file for `purpose`, titled `title`, which
+/// offers only shows and starts in `directory` where there is one
+pub(super) fn chooser(title: &'static str, directory: Option<&Path>, purpose: Purpose) -> Chooser {
+    Chooser {
+        title,
+        filters: vec![Filter {
+            name: "Shows",
+            endings: vec![EXTENSION.to_owned()],
+        }],
+        directory: directory.map(Path::to_owned),
+        purpose,
     }
 }
 
@@ -31,7 +39,7 @@ pub(super) fn named(file: &Path) -> Cow<'_, str> {
 /// or without the ending.  The save panel of Darwin may add a `.toml` to the
 /// ending that the operator typed, which this takes away.  A typed
 /// `NAME.toml` therefore saves `NAME.cinq.toml`.
-pub(super) fn with_extension(file: &Path) -> PathBuf {
+pub(in crate::front::update) fn with_extension(file: &Path) -> PathBuf {
     match file.file_name().and_then(|name| name.to_str()) {
         Some(name) => file.with_file_name(format!("{}.{EXTENSION}", without_ending(name))),
         None => file.with_added_extension(EXTENSION),

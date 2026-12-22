@@ -7,8 +7,10 @@
 //! Only [`cinq`] sends commands to the back-end outputs, which are the
 //! sound, video, light, and network.  Showing, links, loading, and the
 //! audio device also spawn threads or touch files, each at a boundary of
-//! its own, and every other module only changes the state.
+//! its own, [`chooser`] builds the file choosers that [`cinq`] opens, and
+//! every other module only changes the state.
 
+mod chooser;
 mod cinq;
 mod clock;
 mod device;
@@ -33,6 +35,7 @@ mod tests;
 mod threads;
 
 use super::{App, Message, Report};
+pub(super) use chooser::Chooser;
 pub(super) use editing::{Clipboard, Clipped};
 use link::{edit_config, open_link, open_tutorial};
 pub(super) use rows::{History, Measured, Measures, Rows};

@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Interface together with the parts that have side effects: the sound,
-//! video, light, and network output, the keeper of unsaved changes, and the
-//! windows.  This is the only place where state is replaced.
+//! video, light, and network output, the keeper of unsaved changes, the
+//! windows, and the file choosers.  This is the only place where state is
+//! replaced.
 
 use std::path::{Path, PathBuf};
 
@@ -58,8 +59,9 @@ impl Cinq {
     }
 
     /// Applies one message and lets the parts with side effects catch up,
-    /// as [`Cinq::synced`] tells.  Taking the state out of `self` instead
-    /// of cloning it keeps updates free of copies.
+    /// as [`Cinq::synced`] tells, and opens the file chooser that the
+    /// message asks for, on this thread, the main one.  Taking the state out
+    /// of `self` instead of cloning it keeps updates free of copies.
     pub(in crate::front) fn update(&mut self, message: Message) -> Task<Message> {
         let routed = matches!(
             message,
@@ -78,6 +80,11 @@ impl Cinq {
             .is_some()
             .then(|| self.app.above_places());
         let (app, task) = std::mem::take(&mut self.app).next(message);
+        let (app, chooser) = app.without_chooser();
+        let task = match chooser {
+            Some(chooser) => Task::batch([task, chooser.opened(app.reader.clone())]),
+            None => task,
+        };
         let (app, load) = self.synced(app, routed, above.as_ref()).load();
         let (app, stage) = app.staged();
         self.app = app;

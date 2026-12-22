@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::{after, helping, typed_into};
+use super::{after, file_choosing::asked, helping, typed_into};
 use crate::{
     back::{CueId, Edit, Workspace},
     front::{App, Focus, Message, Report, Setting, Side, app::Held},
@@ -143,17 +143,14 @@ fn a_path_typed_again_after_the_field_was_emptied_names_the_cue_again() {
     assert_eq!(named(&again, id).1, "wind");
 }
 
-// Opening builds a file chooser, which rfd builds only on the main thread on
-// Darwin
-#[cfg(not(target_os = "macos"))]
 #[test]
 fn a_held_enter_opens_one_file_chooser_until_it_closes() {
     let (app, id) = added();
-    let (first, opened) = app.handled(Message::ChooseFile(id));
-    assert_eq!(opened.units(), 1);
-    let (repeat, again) = first.handled(Message::ChooseFile(id));
-    assert_eq!(again.units(), 0);
+    let (first, opened) = asked(app, Message::ChooseFile(id));
+    assert!(opened.is_some());
+    let (repeat, again) = asked(first, Message::ChooseFile(id));
+    assert_eq!(again, None);
     let (closed, _) = repeat.handled(Message::ChooserClosed);
-    let (_, reopened) = closed.handled(Message::ChooseFile(id));
-    assert_eq!(reopened.units(), 1);
+    let (_, reopened) = asked(closed, Message::ChooseFile(id));
+    assert!(reopened.is_some());
 }

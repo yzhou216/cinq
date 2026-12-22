@@ -15,23 +15,18 @@ use super::{
 impl App {
     pub(super) fn outside_by(self, message: Message) -> (Self, Task<Message>) {
         match message {
-            Message::Open => self.with_task(Self::choose_show),
+            Message::Open => (self.choosing_show(), Task::none()),
             Message::Opened(read) => self.opened(*read).revealed(),
-            Message::Save => self.with_task(Self::save),
-            Message::SaveAs => self.with_task(Self::choose_file),
+            Message::Save => self.save(),
+            Message::SaveAs => (self.choosing_file(), Task::none()),
             Message::SaveTo(file) => self.with_task(|app| app.save_to(file)),
             // A held Enter repeats before the chooser takes the keyboard
             Message::ChooseFile(_) if self.choosing => (self, Task::none()),
-            Message::ChooseFile(id) => {
-                let task = self.choose_cue_file(id);
-                (
-                    Self {
-                        choosing: true,
-                        ..self
-                    },
-                    task,
-                )
+            Message::ChooseFile(id) => Self {
+                choosing: true,
+                ..self
             }
+            .choose_cue_file(id),
             Message::ChooserClosed => (
                 Self {
                     choosing: false,

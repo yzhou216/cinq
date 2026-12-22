@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::front::update::chooser::Purpose;
 
 fn stays_open(key: Key) -> bool {
     let open = helping(App::default());
@@ -122,17 +123,20 @@ fn holding_the_key_of_help_leaves_the_page_as_it_is() {
 
 #[test]
 fn holding_the_key_of_open_or_save_opens_one_file_dialog() {
-    ["Control+l", "Control+s", "Control+S"]
-        .into_iter()
-        .for_each(|keys| {
-            let key = sequence(keys)
-                .expect("keys in the tests are valid")
-                .remove(0);
-            // First press builds a file chooser, which rfd builds only on the
-            // main thread on Darwin
-            if !cfg!(target_os = "macos") {
-                assert!(App::default().typed(key, false).1.units() > 0, "{keys}");
-            }
-            assert_eq!(App::default().typed(key, true).1.units(), 0, "{keys}");
-        });
+    let untitled = || Purpose::Save("untitled.cinq.toml".to_owned());
+    [
+        ("Control+l", Purpose::Open),
+        ("Control+s", untitled()),
+        ("Control+S", untitled()),
+    ]
+    .into_iter()
+    .for_each(|(keys, purpose)| {
+        let key = sequence(keys)
+            .expect("keys in the tests are valid")
+            .remove(0);
+        let asked = |repeat| App::default().typed(key, repeat).0.without_chooser().1;
+        let first = asked(false).map(|chooser| chooser.purpose);
+        assert_eq!(first, Some(purpose), "{keys}");
+        assert_eq!(asked(true), None, "{keys}");
+    });
 }

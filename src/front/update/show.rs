@@ -19,7 +19,7 @@ mod names;
 mod opening;
 mod saving;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 
 use std::{
     borrow::Cow,
@@ -29,13 +29,17 @@ use std::{
 
 use iced::Task;
 
-use super::on_own_thread;
+use super::{
+    chooser::{Chooser, Filter, Purpose},
+    on_own_thread,
+};
 use crate::{
     back::Revision,
     front::{App, Message, files::read},
 };
 pub use keeper::{Keeper, Keeping, Reader, Settler};
-use names::{EXTENSION, chooser, named, with_extension};
+pub(super) use names::with_extension;
+use names::{EXTENSION, chooser, named};
 
 /// Identity of a show on screen: the serial number of the opening that
 /// brought it, which tells a show that moved to another file apart from

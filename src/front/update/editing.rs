@@ -19,6 +19,7 @@ pub(in crate::front) use clipboard::{Clipboard, Clipped};
 pub(super) use clipboard::{EMPTY, Register};
 pub(super) use stopping::Stopping;
 
+use super::chooser::{Chooser, Filter, Purpose};
 use crate::{
     back::{Command, CueId, Medium},
     front::{App, Message, Side, Tab},
@@ -59,16 +60,16 @@ impl App {
         self.send_all(playing.map(|edit| Command::Edit(id, edit)))
     }
 
-    /// Opens the chooser of a file for cue `id` that offers the files of
-    /// the medium of the cue, or closes it at once where the cue is gone or
-    /// its kind names no file
-    pub(super) fn choose_cue_file(&self, id: CueId) -> Task<Message> {
+    /// Asks for a chooser of the file of cue `id` that offers the files of
+    /// the medium of the cue, or tells at once that it closed where the cue
+    /// is gone or its kind names no file
+    pub(super) fn choose_cue_file(self, id: CueId) -> (Self, Task<Message>) {
         let Some((cue, medium)) = self
             .workspace
             .cue(id)
             .and_then(|cue| cue.kind.medium().map(|medium| (cue, medium)))
         else {
-            return Task::done(Message::ChooserClosed);
+            return (self, Task::done(Message::ChooserClosed));
         };
         let (title, filter) = match medium {
             Medium::Sound => ("Choose sound file", "Sound files"),
@@ -81,16 +82,25 @@ impl App {
             .iter()
             .flat_map(|ending| [ending.to_string(), ending.to_uppercase()])
             .collect_vec();
-        let chooser = rfd::AsyncFileDialog::new()
-            .set_title(title)
-            .add_filter(filter, &endings)
-            .add_filter("All files", &["*"])
-            .set_directory(self.workspace.file_directory(cue));
-        let show = self.show.id();
-        Task::future(chooser.pick_file()).then(move |chosen| {
-            let file = chosen.map(|chosen| Message::FileChosen(show, id, chosen.path().to_owned()));
-            Task::batch(file.map(Task::done)).chain(Task::done(Message::ChooserClosed))
-        })
+        let chooser = Chooser {
+            title,
+            filters: vec![
+                Filter {
+                    name: filter,
+                    endings,
+                },
+                Filter {
+                    name: "All files",
+                    endings: vec!["*".to_owned()],
+                },
+            ],
+            directory: Some(self.workspace.file_directory(cue)),
+            purpose: Purpose::Cue {
+                show: self.show.id(),
+                cue: id,
+            },
+        };
+        (self.asking(chooser), Task::none())
     }
 
     pub(super) fn with_selected_moved(self, by: isize) -> Self {
