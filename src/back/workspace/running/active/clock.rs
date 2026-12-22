@@ -34,15 +34,18 @@ impl Active {
     /// audio or video cue this is how far its sound has reached through its
     /// clip: for a clip that loops it returns to the start of the loop with
     /// each pass, and once a devamp cue has let the clip go on it runs to the
-    /// end of the clip without going back.
+    /// end of the clip without going back.  For any other cue it is the
+    /// seconds that have played over the length of the action, which starts
+    /// at zero even where rounding makes the time left a hair longer than
+    /// the action as it begins.
     pub fn progress(&self) -> f32 {
         let progress = match (self.phase(), self.effect.clip()) {
             (Phase::Scheduled { .. } | Phase::PreWait { .. }, _) => 0.0,
             (Phase::Running { .. } | Phase::Looping, Some(clip)) => {
                 ((clip.position(self.played()) - clip.start) / clip.length()).min(1.0)
             }
-            (Phase::Running { remaining }, None) if self.length > 0.0 => {
-                1.0 - remaining / self.length
+            (Phase::Running { .. }, None) if self.length > 0.0 => {
+                (self.played() / self.length).min(1.0)
             }
             _ => 1.0,
         };

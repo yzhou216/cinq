@@ -51,3 +51,15 @@ fn progress_of_a_clip_that_does_not_loop_is_how_much_of_it_has_played() {
     .apply(GO);
     assert_eq!(percent(show, 0.0, &[0.0, 1.0, 3.0]), [0, 25, 75]);
 }
+
+#[test]
+fn progress_of_a_wait_is_none_as_its_action_begins_after_a_long_pre_wait() {
+    // 12 and 0.025 less 12 comes out longer than 0.025
+    let wait = Cue::new(CueId(1), "1", Kind::Wait, "Wait")
+        .pre_wait(12.0)
+        .duration(0.025)
+        .build();
+    let begun = workspace(vec![wait]).apply(GO).apply(Command::Tick(12.0));
+    assert!(matches!(phase_of(&begun, 1), Some(Phase::Running { .. })));
+    assert_eq!(begun.active_of(CueId(1)).unwrap().progress(), 0.0);
+}
