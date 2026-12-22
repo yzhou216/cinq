@@ -7,10 +7,26 @@
 //! A row is the texts that a search matches: those that its columns show, but
 //! for the state.
 
+use itertools::Either;
+
 use crate::front::Direction;
 
 #[cfg(test)]
 mod tests;
+
+/// Texts that a search matches of each row, each [`folded`] once, so that a
+/// key typed compares them as they stand
+pub(super) struct Folded(Vec<Vec<String>>);
+
+impl Folded {
+    pub(super) fn of(rows: Vec<Vec<String>>) -> Self {
+        Self(
+            rows.into_iter()
+                .map(|texts| texts.into_iter().map(folded_owned).collect())
+                .collect(),
+        )
+    }
+}
 
 /// Returns the `count` rows that follow `row` down the list, wrapping around
 /// and ending on `row`, or up the list when `direction` is backward.  Without a
@@ -48,36 +64,51 @@ pub(super) fn wrapped(from: Option<usize>, to: Option<usize>, direction: Directi
 /// a word then misses.
 fn folded(text: &str) -> String {
     text.chars()
-        .map(|character| match character {
-            '\u{3c2}' => "\u{3c3}".to_owned(),
-            '\u{131}' | '\u{130}' => "i".to_owned(),
-            '\u{df}' | '\u{1e9e}' => "ss".to_owned(),
-            other => other.to_lowercase().collect(),
+        .flat_map(|character| match character {
+            '\u{3c2}' => Either::Left("\u{3c3}".chars()),
+            '\u{131}' | '\u{130}' => Either::Left("i".chars()),
+            '\u{df}' | '\u{1e9e}' => Either::Left("ss".chars()),
+            other => Either::Right(other.to_lowercase()),
         })
         .collect()
 }
 
-/// Returns whether one of the texts of a row holds `needle`, which is
-/// [`folded`], in any case
+/// Returns `text` [`folded`], in place where it is ASCII, as most texts of a
+/// show are, since an ASCII letter folds to its lowercase alone
+fn folded_owned(text: String) -> String {
+    if text.is_ascii() {
+        let mut text = text;
+        text.make_ascii_lowercase();
+        text
+    } else {
+        folded(&text)
+    }
+}
+
+/// Returns whether one of the [`folded`] texts of a row holds `needle`,
+/// which is folded as well
 fn matches(texts: &[String], needle: &str) -> bool {
-    !needle.is_empty() && texts.iter().any(|text| folded(text).contains(needle))
+    !needle.is_empty() && texts.iter().any(|text| text.contains(needle))
 }
 
 /// Returns the first row after `row` that matches `text`, wrapping around,
 /// so that `row` is the last to match
 pub(super) fn found(
-    rows: &[Vec<String>],
+    rows: &Folded,
     text: &str,
     row: Option<usize>,
     direction: Direction,
 ) -> Option<usize> {
     let needle = folded(text);
-    rows_after(row, rows.len(), direction).find(|&row| matches(&rows[row], &needle))
+    rows_after(row, rows.0.len(), direction).find(|&row| matches(&rows.0[row], &needle))
 }
 
-pub(super) fn matching(rows: &[Vec<String>], text: &str) -> usize {
+pub(super) fn matching(rows: &Folded, text: &str) -> usize {
     let needle = folded(text);
-    rows.iter().filter(|texts| matches(texts, &needle)).count()
+    rows.0
+        .iter()
+        .filter(|texts| matches(texts, &needle))
+        .count()
 }
 
 /// Returns how many steps over `matches` matches end on the match that

@@ -6,8 +6,9 @@ mod closing;
 
 use super::one_list;
 use crate::{
-    back::{Cue, CueId, Kind},
+    back::{Command, Cue, CueId, Edit, Found, Kind, Media},
     front::{App, Direction, Message, Report},
+    testing::audio,
 };
 
 /// Returns the interface with `selected` selected in a show of five fade cues
@@ -100,4 +101,33 @@ fn search_looks_from_where_it_began_with_each_key_typed() {
     let typing = typed(typing, "");
     assert_eq!(typing.navigation.selected(), Some(CueId(2)));
     assert!(typing.typing.search().is_some());
+}
+
+#[test]
+fn search_looks_through_the_texts_that_an_edit_made_while_the_line_was_open() {
+    let renamed = || opened(1).send(Command::Edit(CueId(3), Edit::Name("Hail".to_owned())));
+    assert_eq!(landed(typed(renamed(), "hail")), Some(3));
+    // Name that the edit took away is found no more, so that the selection
+    // goes back to where the search began
+    assert_eq!(landed(typed(renamed(), "thunder")), Some(1));
+}
+
+#[test]
+fn search_looks_through_the_length_of_a_file_read_while_the_line_was_open() {
+    let open = opening(
+        one_list(vec![audio(1), audio(2)], Some(CueId(1))),
+        Direction::Forward,
+    );
+    let read = open.send(Command::Loaded(vec![Found {
+        cue: CueId(2),
+        file: "sound.ogg".to_owned(),
+        media: Media::Loaded {
+            duration: 83.0,
+            sound: Some(83.0),
+            ahead: 0.0,
+        },
+        seen: None,
+    }]));
+    // Length that the Action column tells once the file is read, in place of ?
+    assert_eq!(landed(typed(read, "1:23.0")), Some(2));
 }

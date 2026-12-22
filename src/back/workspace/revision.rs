@@ -37,6 +37,15 @@ impl Workspace {
     }
 }
 
+impl Revision {
+    /// Returns the revision with the groups that are collapsed left out,
+    /// which two shows share where the same changes led to them, however
+    /// their groups are collapsed, so that what their cues hold is the same
+    pub fn without_folds(self) -> Self {
+        Self { folds: 0, ..self }
+    }
+}
+
 /// Returns a number for `id` that no sum of the numbers of other identities
 /// repeats in practice, as the finalizer of SplitMix64 makes it
 fn scattered(id: CueId) -> u64 {

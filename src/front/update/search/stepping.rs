@@ -9,7 +9,7 @@ use iced::Task;
 
 use super::{
     Searched, continued,
-    matching::{found, matching, within_a_lap, wrapped},
+    matching::{Folded, found, matching, within_a_lap, wrapped},
 };
 use crate::front::{App, Message, texts::no_match};
 
@@ -28,7 +28,7 @@ impl App {
         } else {
             *direction
         };
-        let texts = self.row_texts();
+        let texts = Folded::of(self.row_texts());
         let found_rows = matching(&texts, text);
         let steps = within_a_lap(offset.unsigned_abs(), found_rows);
         let (row, went_round) = (0..steps).fold((self.position(), false), |(row, round), _| {

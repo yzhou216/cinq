@@ -23,14 +23,19 @@ impl Workspace {
     }
 
     /// Returns the chain that fires from `start`, without the cues that
-    /// cannot play
+    /// cannot play.  The groups of the list are worked out once for the
+    /// whole chain, where the check of each cue alone would work them out
+    /// again for each.
     pub(super) fn chain_from<'a>(
         &'a self,
         list: &'a CueList,
         start: CueId,
     ) -> impl Iterator<Item = (&'a Cue, f64)> {
-        list.chain(start, &|id| self.cue(id))
-            .filter(move |(cue, _)| self.problem(cue).is_none())
+        let groups = list.groups();
+        groups
+            .chain(start, &|id| self.cue(id))
+            .into_iter()
+            .filter(move |(cue, _)| self.problem_in(&groups, cue).is_none())
     }
 
     /// Fires the standby cue of `list` together with its chain, then moves

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use super::*;
+use crate::front::shorten::shortened;
 
 #[test]
 fn a_chain_with_nothing_to_fire_says_so_and_names_each_cue_with_its_reason() {
@@ -18,7 +19,7 @@ fn a_chain_with_nothing_to_fire_says_so_and_names_each_cue_with_its_reason() {
         let standby = workspace
             .cue(list.standby.expect("a standby cue"))
             .expect("it exists");
-        chain(&workspace, list, standby, &[])
+        chain(&workspace, list, standby, &[], usize::MAX)
     };
     assert_eq!(
         words(vec![audio(1)]),
@@ -104,4 +105,37 @@ fn a_chain_tells_a_delay_of_a_minute_or_more_as_a_clock_as_the_moving_standby_do
         chained(&workspace, 1, &[]),
         "GO fires 2 cues: 1, 2 (+1:10.0)"
     );
+}
+
+#[test]
+fn a_chain_wider_than_its_line_is_told_as_far_as_the_line_shows_and_counted_whole() {
+    let following = |id: u32, kind| {
+        Cue::new(CueId(id), id.to_string(), kind, "Note")
+            .advance(Advance::Continue)
+            .build()
+    };
+    let notes = fresh((1..=50).map(|id| following(id, Kind::Memo)).collect());
+    let silent = fresh((1..=50).map(|id| following(id, Kind::Audio)).collect());
+    let described = |workspace: &Workspace, columns| {
+        let cue = workspace.cue(CueId(1)).expect("it exists");
+        chain(workspace, &workspace.lists()[0], cue, &[], columns)
+    };
+    assert_eq!(
+        described(&notes, 40),
+        "GO fires 50 cues: 1, 2 (+0.0s), 3 (+0.0s)"
+    );
+    assert_eq!(
+        described(&silent, 40),
+        "GO fires nothing: cue 1 (no file set), cue 2 (no file set)"
+    );
+    // Line of 40 columns or fewer shows the text cut short as it shows the
+    // whole chain
+    [&notes, &silent].into_iter().for_each(|workspace| {
+        let whole = described(workspace, usize::MAX);
+        let cut = described(workspace, 40);
+        assert!(cut.len() < whole.len());
+        (0..=40).for_each(|columns| {
+            assert_eq!(shortened(&cut, columns), shortened(&whole, columns));
+        });
+    });
 }

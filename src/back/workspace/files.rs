@@ -73,7 +73,7 @@ impl Workspace {
     /// Returns the count of the changes to what cues hold of their files,
     /// the media and the stamp, which each file read raises, whatever it
     /// found, as does each cue given another file to read
-    pub(in crate::back) fn reads(&self) -> u64 {
+    pub fn reads(&self) -> u64 {
         self.reads
     }
 

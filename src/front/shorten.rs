@@ -39,6 +39,13 @@ pub(in crate::front) fn shortened(name: &str, columns: usize) -> String {
     )
 }
 
+/// Returns whether `text` is too wide for `columns` columns, both as a whole
+/// and by its characters, so that [`shortened`] cuts it, and any longer text
+/// that begins with it, to the same characters at that width or any narrower
+pub(in crate::front) fn overflows(text: &str, columns: usize) -> bool {
+    text.width() > columns && text.chars().map(columns_of).sum::<usize>() > columns
+}
+
 /// Returns `name` cut short to `columns` columns with an ellipsis in place of
 /// its start, since names that share a beginning, as `House speaker pair 01`
 /// and `House speaker pair 02` do, differ at the end

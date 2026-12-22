@@ -493,6 +493,20 @@ Major changes and improvements in each release of cinq, newest first.
   seconds for 10,000 cues, and now records every file read so far in one pass
   over the cues.  Each cue still becomes playable as soon as its own file is
   read.
+- The window keeps up while a long chain of auto-continue or auto-follow cues
+  is at standby.  The line under the standby cue checked each cue of the chain
+  by working out the groups of the whole list again, and told every cue of the
+  chain on each frame, though the line shows only the first few, so that a
+  chain of 500 cues in a list of 5,000 made each frame take about 40 ms, and a
+  chain of 5,000 cues about a third of a second.  Such a frame now takes as
+  long as one without a chain.  The count of the cues that GO fires stays that
+  of the whole chain.
+- A key typed into the search line of a show of thousands of cues no longer
+  waits for the texts of every cue to be worked out again.  The line works
+  them out when it opens, and again only after an edit or a file read, so that
+  a key in a show of 10,000 cues takes about 1 ms where it took up to 30 ms.
+  The keys of the next and previous match take about a fifth of the time that
+  they did.
 
 ## v0.1.8
 

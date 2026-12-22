@@ -34,7 +34,9 @@ use iced::{Task, widget::operation};
 
 use super::{focus::unfocus, keys::MAIN_WINDOW};
 use crate::front::{App, Direction, Message, layout};
+use matching::Folded;
 pub(in crate::front) use state::{Search, Searched};
+use state::{Source, Taken};
 
 /// What the status bar tells when a search goes past the end of the list and
 /// goes on from the other end, as Vim tells when the search hits the bottom
@@ -60,7 +62,7 @@ impl App {
                 Task::none(),
             );
         }
-        let search = Search::opened_at(self.spot(), direction);
+        let search = Search::opened_at(self.spot(), direction, self.search_taken());
         (
             Self {
                 typing: self.typing.with_search(Some(search)),
@@ -68,6 +70,49 @@ impl App {
             },
             operation::focus(layout::SEARCH),
         )
+    }
+
+    /// Returns what the texts of a search line are taken from: the rows,
+    /// the show, and the files that its cues have read, as they stand.  The
+    /// groups that are collapsed count for nothing, as the preview of a match
+    /// expands and closes them, and the texts stay the same.
+    fn search_source(&self) -> Source {
+        Source {
+            rows: self.rows(),
+            show: self.show.id(),
+            revision: self.workspace.revision().without_folds(),
+            reads: self.workspace.reads(),
+        }
+    }
+
+    /// Returns the texts of the rows, folded, as a search line takes them
+    fn search_taken(&self) -> Taken {
+        Taken {
+            from: self.search_source(),
+            rows: Folded::of(self.row_texts()),
+        }
+    }
+
+    /// Takes the texts of the rows anew into the search line, if it is open,
+    /// where the rows or the show have changed since it took them.  The
+    /// texts of a show of thousands of cues take a while to work out, which
+    /// each key typed would otherwise wait for.
+    fn search_retaken(self) -> Self {
+        let source = self.search_source();
+        if self
+            .typing
+            .search()
+            .is_none_or(|search| search.taken.from == source)
+        {
+            return self;
+        }
+        let taken = self.search_taken();
+        Self {
+            typing: self
+                .typing
+                .with_search_changed(|search| Search { taken, ..search }),
+            ..self
+        }
     }
 
     fn warned(self, warned: bool) -> Self {

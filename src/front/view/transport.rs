@@ -34,7 +34,9 @@ fn beside(window: f32) -> bool {
 pub(super) fn view(app: &App, window: f32) -> Element<'_, Message> {
     let list = app.current();
     let standby = list.standby.and_then(|id| app.workspace.cue(id));
-    let [title, notes, chain] = lines(app, standby);
+    // No line of the summary is wider than the window, which bounds how much
+    // of the chain is worth telling
+    let [title, notes, chain] = lines(app, standby, (window / char_width()) as usize);
     let chain = chain_line(app, chain);
     let buttons = buttons(app);
     // The notes and the chain take the width under the title and the buttons,
@@ -82,8 +84,9 @@ fn chain_line(app: &App, chain: String) -> String {
 
 /// Returns the title, the notes, and the chain of `standby`, or of the end
 /// of the list, always three lines, so that the parts below stay where they
-/// are as standby moves
-fn lines(app: &App, standby: Option<&Cue>) -> [String; 3] {
+/// are as standby moves.  The chain is told as far as a line of `columns`
+/// columns shows.
+fn lines(app: &App, standby: Option<&Cue>, columns: usize) -> [String; 3] {
     match standby {
         Some(cue) => {
             let notes = Some(one_line(&cue.notes))
@@ -92,7 +95,13 @@ fn lines(app: &App, standby: Option<&Cue>) -> [String; 3] {
             [
                 format!("Standby: {cue}"),
                 format!("Notes: {notes}"),
-                format::chain(&app.workspace, app.current(), cue, &faults::failing(app)),
+                format::chain(
+                    &app.workspace,
+                    app.current(),
+                    cue,
+                    &faults::failing(app),
+                    columns,
+                ),
             ]
         }
         None => [

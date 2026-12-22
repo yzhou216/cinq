@@ -18,29 +18,30 @@ impl App {
     /// the row where the search began.  Backspace on a line with no text
     /// closes it.
     pub(in crate::front::update) fn search_typed(self, text: String) -> (Self, Task<Message>) {
-        let Some(search) = self.typing.search() else {
-            return (self, Task::none());
+        let app = self.search_retaken();
+        let Some(search) = app.typing.search() else {
+            return (app, Task::none());
         };
         if text.is_empty() && search.text.is_empty() {
-            return self.search_cancelled().revealed_unfocused();
+            return app.search_cancelled().revealed_unfocused();
         }
         let (began, direction) = (search.began, search.direction);
-        let row = self.position_of(began);
-        let matched = found(&self.row_texts(), &text, row, direction);
+        let row = app.position_of(began);
+        let matched = found(&search.taken.rows, &text, row, direction);
         let missed = !text.is_empty() && matched.is_none();
         let went_round = wrapped(row, matched, direction);
         let app = Self {
-            typing: self.typing.with_search_changed(|search| Search {
+            typing: app.typing.with_search_changed(|search| Search {
                 text,
                 missed,
                 warned: missed,
                 recall: None,
                 ..search
             }),
-            notices: self
+            notices: app
                 .notices
                 .with_remark(went_round.then(|| continued(direction))),
-            ..self
+            ..app
         };
         app.search_reclosed()
             .selecting_position(matched.or(row))

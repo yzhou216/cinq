@@ -27,8 +27,8 @@ fn told(workspace: &Workspace) -> String {
 }
 
 /// Returns the chain that GO fires from the cue `standby` of the first list,
-/// while the outputs `failing` have failed
+/// while the outputs `failing` have failed, told whole
 fn chained(workspace: &Workspace, standby: u32, failing: &[OutputId]) -> String {
     let cue = workspace.cue(CueId(standby)).expect("it exists");
-    chain(workspace, &workspace.lists()[0], cue, failing)
+    chain(workspace, &workspace.lists()[0], cue, failing, usize::MAX)
 }

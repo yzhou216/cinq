@@ -80,6 +80,16 @@ fn collapsing_and_expanding_a_group_makes_and_leaves_a_revision() {
 }
 
 #[test]
+fn a_revision_without_folds_stays_as_groups_collapse_but_moves_with_an_edit() {
+    let start = workspace(vec![group(1), within(1, audio(2))]);
+    let first = start.revision().without_folds();
+    let collapsed = start.apply(collapse(&[1], true));
+    assert_eq!(collapsed.revision().without_folds(), first);
+    let renamed = collapsed.apply(rename(2, "Thunder"));
+    assert_ne!(renamed.revision().without_folds(), first);
+}
+
+#[test]
 fn undo_does_not_return_a_collapsed_show_to_the_revision_before() {
     let start = workspace(vec![group(1), audio(2)]);
     let first = start.revision();

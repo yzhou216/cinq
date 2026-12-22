@@ -2,10 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use super::matching;
+use super::{Folded, folded, folded_owned, matching};
 
 fn finds(name: &str, typed: &str) -> bool {
-    matching(&[vec![name.to_owned()]], typed) == 1
+    matching(&Folded::of(vec![vec![name.to_owned()]]), typed) == 1
 }
 
 #[test]
@@ -34,4 +34,10 @@ fn dotted_and_dotless_i_and_sharp_s_match_their_plain_letters() {
 fn letters_that_differ_beyond_their_case_do_not_match() {
     assert!(!finds("Stra\u{df}e", "strase"));
     assert!(!finds("cafe", "caf\u{e9}"));
+}
+
+#[test]
+fn an_ascii_text_folds_in_place_to_what_folding_it_anew_gives() {
+    let ascii: String = (0..=127_u8).map(char::from).collect();
+    assert_eq!(folded_owned(ascii.clone()), folded(&ascii));
 }
