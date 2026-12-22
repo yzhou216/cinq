@@ -9,7 +9,7 @@ use iced::{font::Weight, widget::text::Wrapping};
 
 use super::{
     Heights,
-    measure::{BROKEN, lines, named},
+    measure::{self, BROKEN, lines, named},
 };
 use crate::{
     back::{Cue, Kind, OutputId},
@@ -66,12 +66,14 @@ pub(in super::super) fn heights(
         state: state_width(columns),
         failing: faults::failing(app),
     };
-    layout
-        .numbered()
-        .into_iter()
-        .map(|(row, cue)| plan.row(row, cue))
-        .collect::<Option<Vec<_>>>()
-        .map(Heights::of)
+    measure::pass(|| {
+        layout
+            .numbered()
+            .into_iter()
+            .map(|(row, cue)| plan.row(row, cue))
+            .collect::<Option<Vec<_>>>()
+    })
+    .map(Heights::of)
 }
 
 /// Returns the room that the table leaves the Name column in `room`

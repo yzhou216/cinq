@@ -507,6 +507,12 @@ Major changes and improvements in each release of cinq, newest first.
   a key in a show of 10,000 cues takes about 1 ms where it took up to 30 ms.
   The keys of the next and previous match take about a fifth of the time that
   they did.
+- The cue list of a show of thousands of cues takes a few milliseconds for the
+  heights of its rows in each frame.  Before, a show of about 8,000 cues, or of
+  4,000 whose names are not plain ASCII, such as names with accents or in
+  Chinese, took 60 to 120 ms, since it measured every such name, and every
+  number as wide as its column, anew in each frame.  A frame of 5,000 running
+  cues with accented names now takes 13 ms instead of 72 ms.
 
 ## v0.1.8
 
