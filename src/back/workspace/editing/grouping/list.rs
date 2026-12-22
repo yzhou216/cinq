@@ -17,23 +17,23 @@ impl CueList {
         self.cues.iter().map(|cue| (cue.id, cue.depth)).collect()
     }
 
-    /// Returns the list with its cues in the order and at the depths of
-    /// `arrangement`, and those that it leaves out after them
-    pub(super) fn arranged(self, arrangement: &[(CueId, u8)]) -> Self {
+    /// Returns the list with the cues of its rows from `at` on, as many as
+    /// `arrangement` holds, in the order and at the depths of
+    /// `arrangement`, and those of the rows that it leaves out after them.
+    /// The other rows stay as they are.
+    pub(super) fn arranged(self, at: usize, arrangement: &[(CueId, u8)]) -> Self {
         let places: HashMap<CueId, (usize, u8)> = arrangement
             .iter()
             .enumerate()
             .map(|(place, &(id, depth))| (id, (place, depth)))
             .collect();
-        let cues = self
-            .cues
-            .into_iter()
-            .sorted_by_key(|cue| places.get(&cue.id).map_or(usize::MAX, |&(place, _)| place))
-            .map(|cue| match places.get(&cue.id) {
-                Some(&(_, depth)) => Cue { depth, ..cue },
-                None => cue,
-            })
-            .collect();
+        let end = at.saturating_add(arrangement.len()).min(self.cues.len());
+        let mut cues = self.cues;
+        let rows = &mut cues[at.min(end)..end];
+        rows.sort_by_key(|cue| places.get(&cue.id).map_or(usize::MAX, |&(place, _)| place));
+        rows.iter_mut()
+            .filter_map(|cue| Some((places.get(&cue.id)?, cue)))
+            .for_each(|(&(_, depth), cue)| cue.depth = depth);
         Self { cues, ..self }
     }
 

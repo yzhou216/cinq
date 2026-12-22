@@ -42,14 +42,19 @@ pub enum Change {
     Moved { cue: CueId, from: usize, to: usize },
     /// Cues moved into groups or out of them, or a cue moved with the cues
     /// that it holds where depths change, with the order and depths of the
-    /// cues of their list before and after.  Where `moved` is set the change
-    /// was a move up or down, which moves of one cue in a row make one change
-    /// of, and `deeper` tells whether the cue came to lie deeper.
+    /// cues of the rows of their list from `at` on, before and after.  Where
+    /// `moved` is set the change was a move up or down, which moves of one
+    /// cue in a row make one change of, and `deeper` tells whether the cue
+    /// came to lie deeper.  The rows are those of the whole list while the
+    /// change is the latest, which another can still join, and the history
+    /// keeps only those from the first that the change altered to the last
+    /// once no other can.
     Regrouped {
         list: usize,
         cues: Vec<CueId>,
         deeper: bool,
         moved: bool,
+        at: usize,
         before: Vec<(CueId, u8)>,
         after: Vec<(CueId, u8)>,
     },

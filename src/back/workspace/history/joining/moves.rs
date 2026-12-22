@@ -9,7 +9,9 @@ use crate::back::CueId;
 
 impl Change {
     /// Returns this change followed by the move `next` as one change, where
-    /// both are moves of one cue, and `next` alone otherwise
+    /// both are moves of one cue, and `next` alone otherwise.  A regrouping
+    /// among them holds the rows of the whole list, as the latest change
+    /// does until the history compacts it.
     pub(super) fn moved_on(self, next: Self) -> Self {
         match (self, next) {
             (Self::Moved { cue, from, .. }, Self::Moved { to, .. }) => {
@@ -21,6 +23,7 @@ impl Change {
                     list,
                     deeper,
                     moved: true,
+                    at,
                     before,
                     after,
                     ..
@@ -30,6 +33,7 @@ impl Change {
                 cues: vec![cue],
                 deeper,
                 moved: true,
+                at,
                 before: placed_at(before, cue, from),
                 after,
             },
@@ -39,6 +43,7 @@ impl Change {
                     cues,
                     deeper,
                     moved: true,
+                    at,
                     before,
                     after,
                 },
@@ -48,6 +53,7 @@ impl Change {
                 cues,
                 deeper,
                 moved: true,
+                at,
                 before,
                 after: placed_at(after, cue, to),
             },
@@ -56,6 +62,7 @@ impl Change {
                     list,
                     cues,
                     moved: true,
+                    at,
                     before,
                     ..
                 },
@@ -67,6 +74,7 @@ impl Change {
                 list,
                 cues,
                 moved: true,
+                at,
                 before,
                 after,
             },

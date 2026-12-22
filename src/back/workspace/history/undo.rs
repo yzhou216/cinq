@@ -92,7 +92,9 @@ impl Workspace {
                     .fold(restored, Self::with_standby_moved)
             }
             Change::Moved { cue, from, .. } => self.with_cue_moved(cue, from),
-            Change::Regrouped { list, before, .. } => self.with_arrangement(list, &before),
+            Change::Regrouped {
+                list, at, before, ..
+            } => self.with_arrangement(list, at, &before),
             Change::Edited {
                 cue,
                 undo,
@@ -114,7 +116,9 @@ impl Workspace {
                 .with_standby_moved(standby),
             Change::Deleted { cues, .. } => self.removed(cues.iter().map(|placed| placed.cue.id)),
             Change::Moved { cue, to, .. } => self.with_cue_moved(cue, to),
-            Change::Regrouped { list, after, .. } => self.with_arrangement(list, &after),
+            Change::Regrouped {
+                list, at, after, ..
+            } => self.with_arrangement(list, at, &after),
             Change::Edited {
                 cue,
                 redo,

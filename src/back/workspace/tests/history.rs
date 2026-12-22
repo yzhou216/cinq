@@ -7,6 +7,7 @@ mod runs;
 mod sweep;
 
 use super::*;
+use crate::back::Change;
 
 fn name(workspace: &Workspace, id: u32) -> Option<&str> {
     workspace.cue(CueId(id)).map(|cue| cue.name.as_str())
@@ -77,6 +78,36 @@ fn moves_of_one_cue_in_a_row_make_one_change() {
     let undone = moved.apply(Command::Undo);
     assert_eq!(ids(&undone), [1, 2, 3]);
     assert_eq!(ids(&undone.apply(Command::Redo)), [2, 3, 1]);
+}
+
+#[test]
+fn regrouping_that_a_later_change_follows_keeps_only_the_rows_it_changed() {
+    let list = workspace(vec![
+        audio(5),
+        group(1),
+        within(1, audio(2)),
+        audio(3),
+        audio(4),
+    ]);
+    let moved = list.apply(moving(1, 1)).apply(rename(4, "Later"));
+    let rows = |change: Option<&Change>| match change {
+        Some(Change::Regrouped {
+            at, before, after, ..
+        }) => Some((*at, before.clone(), after.clone())),
+        _ => None,
+    };
+    let kept = Some((
+        1,
+        vec![(CueId(1), 0), (CueId(2), 1), (CueId(3), 0)],
+        vec![(CueId(3), 0), (CueId(1), 0), (CueId(2), 1)],
+    ));
+    let renamed_back = moved.apply(Command::Undo);
+    assert_eq!(rows(renamed_back.undoable()), kept);
+    let undone = renamed_back.apply(Command::Undo);
+    assert_rows(&undone, &[5, 1, 2, 3, 4], &[0, 0, 1, 0, 0]);
+    assert_eq!(rows(undone.redoable()), kept);
+    let redone = undone.apply(Command::Redo);
+    assert_rows(&redone, &[5, 3, 1, 2, 4], &[0, 0, 0, 1, 0]);
 }
 
 #[test]

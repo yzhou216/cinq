@@ -50,6 +50,7 @@ impl Workspace {
             cues: ids.to_vec(),
             deeper,
             moved: false,
+            at: 0,
             before,
             after,
         })
@@ -87,6 +88,7 @@ impl Workspace {
                 cues: vec![id],
                 deeper: now > depth,
                 moved: true,
+                at: 0,
                 before,
                 after,
             }
@@ -114,13 +116,14 @@ impl Workspace {
         Self { lists, ..self }
     }
 
-    /// Puts the cues of a list in the order and at the depths of
-    /// `arrangement` without recording it, as undo and redo do
+    /// Puts the cues of the rows of a list from `at` on in the order and at
+    /// the depths of `arrangement` without recording it, as undo and redo do
     pub(in crate::back::workspace) fn with_arrangement(
         self,
         list: usize,
+        at: usize,
         arrangement: &[(CueId, u8)],
     ) -> Self {
-        self.with_list(list, |cues| cues.arranged(arrangement))
+        self.with_list(list, |cues| cues.arranged(at, arrangement))
     }
 }

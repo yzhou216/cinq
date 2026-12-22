@@ -48,6 +48,16 @@ struct Entry {
     state: u64,
 }
 
+impl Entry {
+    /// Returns the entry as the history keeps it once no change can join it
+    fn compacted(self) -> Self {
+        Self {
+            change: self.change.compacted(),
+            ..self
+        }
+    }
+}
+
 impl History {
     /// Returns the serial of the show as it stands, which is zero before
     /// the first change, and which a move of standby leaves as it was, since
@@ -102,9 +112,16 @@ impl History {
         let kept = Some(change)
             .filter(|change| !change.changes_nothing())
             .map(|change| Entry { change, state });
+        let turn = kept.as_ref().map(|_| Turn::Done);
+        if kept.is_some() {
+            // Change below the new one is joined by no other
+            let below = undo.pop().map(Entry::compacted);
+            undo.extend(below);
+        }
+        undo.extend(kept);
         Self {
-            turn: kept.as_ref().map(|_| Turn::Done),
-            undo: undo.into_iter().chain(kept).collect(),
+            turn,
+            undo,
             redo,
             ended: false,
             issued,
@@ -181,8 +198,11 @@ impl History {
     }
 }
 
-fn moved(mut from: Vec<Entry>, to: Vec<Entry>) -> (Vec<Entry>, Vec<Entry>, Option<Change>) {
-    let entry = from.pop();
+/// Returns the stacks with the latest entry of `from` moved onto `to`, and
+/// the change of that entry, which no other change joins from then on
+fn moved(mut from: Vec<Entry>, mut to: Vec<Entry>) -> (Vec<Entry>, Vec<Entry>, Option<Change>) {
+    let entry = from.pop().map(Entry::compacted);
     let change = entry.as_ref().map(|entry| entry.change.clone());
-    (from, to.into_iter().chain(entry).collect(), change)
+    to.extend(entry);
+    (from, to, change)
 }

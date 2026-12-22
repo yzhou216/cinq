@@ -104,6 +104,46 @@ impl Change {
         }
     }
 
+    /// Returns the change as the history keeps it once no other can join
+    /// it, which for a regrouping is with the rows from the first that it
+    /// altered to the last, all that undo and redo need of it
+    pub(super) fn compacted(self) -> Self {
+        match self {
+            Self::Regrouped {
+                list,
+                cues,
+                deeper,
+                moved,
+                at,
+                before,
+                after,
+            } => {
+                let first = before
+                    .iter()
+                    .zip(&after)
+                    .take_while(|(was, is)| was == is)
+                    .count();
+                let (was, is) = (&before[first..], &after[first..]);
+                let same = was
+                    .iter()
+                    .rev()
+                    .zip(is.iter().rev())
+                    .take_while(|(was, is)| was == is)
+                    .count();
+                Self::Regrouped {
+                    list,
+                    cues,
+                    deeper,
+                    moved,
+                    at: at + first,
+                    before: was[..was.len() - same].to_vec(),
+                    after: is[..is.len() - same].to_vec(),
+                }
+            }
+            change => change,
+        }
+    }
+
     /// Returns whether the change leaves the show as it found it, as edits
     /// or moves in a row that end where they began do
     pub(super) fn changes_nothing(&self) -> bool {
