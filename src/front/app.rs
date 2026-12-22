@@ -16,6 +16,7 @@ use super::{
 use crate::back::{CueId, CueList, Kind, Workspace};
 
 mod devices;
+mod hints;
 mod keyboard;
 mod navigation;
 mod notices;
@@ -23,6 +24,7 @@ mod problems;
 mod typing;
 
 pub(super) use devices::Devices;
+pub(super) use hints::Hints;
 pub(super) use keyboard::{Held, Keyboard};
 pub(super) use navigation::Navigation;
 pub(super) use notices::Notices;

@@ -16,12 +16,9 @@
 //! show.
 
 mod copying;
-mod instruments;
 mod pasting;
 
-use std::collections::BTreeMap;
-
-use crate::back::{Cue, InstrumentId, Output, OutputId};
+use crate::back::{Cue, Names, Output};
 
 /// Most cues that one paste or one add adds, even of a clipboard that holds
 /// more, which keeps a count typed by mistake from filling the memory
@@ -50,12 +47,9 @@ pub struct Clipboard {
     /// from
     pub(in crate::front::update) show: u64,
     pub(in crate::front::update) cues: Vec<Cue>,
-    /// Names of the outputs of that show when the cues were copied, by
-    /// identity, which the sends of the cues name
-    pub(in crate::front::update) output_names: BTreeMap<OutputId, String>,
-    /// Names of the instruments of that show when the cues were copied, by
-    /// identity, which the light cues name, for those that no other bears
-    pub(in crate::front::update) instrument_names: BTreeMap<InstrumentId, String>,
+    /// Names of the outputs and instruments of that show when the cues were
+    /// copied, which the sends and the light cues of the cues name
+    pub(in crate::front::update) names: Names,
     /// Outputs copied or cut, in a register of their own, so that copying
     /// an output keeps the cues that were copied
     pub(in crate::front::update) outputs: Register,

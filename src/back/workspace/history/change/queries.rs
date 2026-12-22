@@ -5,7 +5,7 @@
 //! What a change tells about itself, and how it changes for a list
 
 use super::Change;
-use crate::back::{CueId, Place};
+use crate::back::{CueId, Output, OutputId, Place, output_moved_between};
 
 impl Change {
     pub fn cue(&self) -> Option<CueId> {
@@ -30,6 +30,50 @@ impl Change {
             Change::Standby(standby) => standby.before,
             _ => None,
         }
+    }
+
+    /// Returns the output that a change to the outputs touched once it is
+    /// taken back, or made again where `redone` is set, which the interface
+    /// selects.  An output that the outputs lacked before comes first, then,
+    /// where outputs that were added went away, the anchor that was selected
+    /// when they were, as Vim's undo returns the cursor to where the change
+    /// was made, then the neighbor of the first output that went away, then
+    /// the first that differs, and then the one that moved, which is the
+    /// anchor where two fit.
+    pub fn output(&self, redone: bool) -> Option<OutputId> {
+        let Change::Outputs {
+            before,
+            after,
+            anchor,
+            ..
+        } = self
+        else {
+            return None;
+        };
+        let (was, now) = if redone {
+            (before, after)
+        } else {
+            (after, before)
+        };
+        let absent = |from: &[Output], of: &[Output]| {
+            from.iter()
+                .position(|output| of.iter().all(|other| other.id != output.id))
+        };
+        if let Some(row) = absent(now, was) {
+            return Some(now[row].id);
+        }
+        if let Some(row) = absent(was, now) {
+            let anchored = anchor.filter(|id| now.iter().any(|output| output.id == *id));
+            return anchored.or_else(|| now.get(row).or(now.last()).map(|output| output.id));
+        }
+        let differs = now
+            .iter()
+            .zip(was)
+            .find(|(now, was)| now.id == was.id && now != was);
+        if let Some((now, _)) = differs {
+            return Some(now.id);
+        }
+        output_moved_between(was, now, *anchor).map(|output| output.id)
     }
 
     /// Returns the cue that an addition or a paste went next to, if it did,

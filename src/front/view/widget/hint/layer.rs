@@ -12,11 +12,29 @@ use itertools::Itertools;
 
 use crate::front::{
     Message,
+    app::Hints,
     view::{FONT, TEXT_SIZE, columns_width, line_height, theme},
 };
 
 /// Room between the letters of a label and the edge of its box
 pub(super) const PADDING: f32 = 2.0;
+
+/// Returns the letters still to type of each label of `hints` that begins
+/// with those typed, with the point of the window that its box begins at,
+/// which leaves its place in view
+pub fn labels(hints: &Hints) -> impl Iterator<Item = (&str, Point)> {
+    let shown: Vec<_> = hints.shown().collect();
+    let corners = corners(
+        &shown
+            .iter()
+            .map(|(letters, place)| (*place, letters.chars().count()))
+            .collect::<Vec<_>>(),
+    );
+    shown
+        .into_iter()
+        .zip(corners)
+        .map(|((letters, _), at)| (letters, at))
+}
 
 /// Returns the point of the window that the box of each label begins at, for
 /// the labels of `labels`, each with its place and its number of letters.  The

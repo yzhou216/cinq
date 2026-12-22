@@ -17,26 +17,16 @@
 //! goes, since the labels would no longer lie on their places.
 
 mod labels;
-#[cfg(test)]
-mod testing;
 mod typing;
 
-use iced::{Point, Task};
+use iced::Task;
 
 use super::App;
 use crate::{
     back::CueId,
-    front::{Message, Report, message::Site, view::hint, warnings::warnings},
+    front::{Message, Report, app::Hints, message::Site, view::hint, warnings::warnings},
 };
 use labels::labels;
-
-/// Labels that hint mode has given out, each with its place, and the letters
-/// typed so far
-#[derive(Debug, Default, Clone)]
-pub struct Hints {
-    places: Vec<(String, Site)>,
-    typed: String,
-}
 
 /// What the sidebar holds above the places that hint mode labels, which
 /// decides where those places lie
@@ -44,42 +34,6 @@ pub struct Hints {
 pub struct Above {
     active: Vec<CueId>,
     warnings: usize,
-}
-
-impl Hints {
-    /// Returns the letters typed so far, which the status bar shows
-    pub fn typed(&self) -> &str {
-        &self.typed
-    }
-
-    /// Returns the letters still to type of each label that begins with
-    /// those typed, with the point of the window that its box begins at, which
-    /// leaves its place in view
-    pub fn labels(&self) -> impl Iterator<Item = (&str, Point)> {
-        let shown: Vec<_> = self
-            .places
-            .iter()
-            .filter_map(|(label, place)| {
-                Some((label.strip_prefix(self.typed.as_str())?, place.shown))
-            })
-            .collect();
-        let corners = hint::corners(
-            &shown
-                .iter()
-                .map(|(letters, place)| (*place, letters.chars().count()))
-                .collect::<Vec<_>>(),
-        );
-        shown
-            .into_iter()
-            .zip(corners)
-            .map(|((letters, _), at)| (letters, at))
-    }
-
-    fn begun(&self, typed: &str) -> bool {
-        self.places
-            .iter()
-            .any(|(label, _)| label.starts_with(typed))
-    }
 }
 
 impl App {
@@ -105,10 +59,9 @@ impl App {
             return self.without_hints();
         }
         Self {
-            typing: self.typing.with_hints(Some(Hints {
-                places: labels(places.len()).into_iter().zip(places).collect(),
-                typed: String::new(),
-            })),
+            typing: self.typing.with_hints(Some(Hints::of(
+                labels(places.len()).into_iter().zip(places).collect(),
+            ))),
             ..self
         }
     }

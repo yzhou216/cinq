@@ -5,7 +5,7 @@
 //! Where the rows of a list lie, which the list tells to the operations that
 //! pass through it
 
-use std::sync::Arc;
+use std::{ops::Range, sync::Arc};
 
 /// Top of each row of a list, counted from `origin`, the top of the list
 /// in the layout of the window.  The tops are shared, so that a list that
@@ -39,4 +39,12 @@ impl Tops {
     pub fn hold(&self, rows: usize) -> bool {
         self.rows.len() == rows
     }
+}
+
+/// Returns the rows that lie in part between `from` and `to`, of a list whose
+/// rows start at `tops`, in ascending order, counted from the same place
+pub fn rows_within(tops: &[f32], from: f32, to: f32) -> Range<usize> {
+    let first = tops.partition_point(|&top| top <= from).saturating_sub(1);
+    let end = tops.partition_point(|&top| top < to);
+    first.min(end)..end
 }

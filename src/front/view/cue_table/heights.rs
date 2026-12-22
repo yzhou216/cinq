@@ -23,7 +23,7 @@
 use std::{ops::Range, sync::Arc};
 
 use super::ROW_SEPARATOR;
-use crate::front::layout::Tops;
+use crate::front::layout::{Tops, rows_within};
 
 mod measure;
 mod predict;
@@ -92,12 +92,7 @@ impl Heights {
     /// Returns the rows that lie in part between `from` and `to`, counted
     /// in pixels from the top of the table
     pub(super) fn within(&self, from: f32, to: f32) -> Range<usize> {
-        let first = self
-            .tops
-            .partition_point(|&top| top <= from)
-            .saturating_sub(1);
-        let end = self.tops.partition_point(|&top| top < to);
-        first.min(end)..end
+        rows_within(&self.tops, from, to)
     }
 }
 

@@ -30,24 +30,26 @@ mod workspace;
 
 use std::time::Duration;
 
-use cue::{Clip, Pass, Shown};
+use cue::{Clip, PERCENT, Pass, Shown, Stamp};
+use osc::Outgoing;
 
 pub use audio::{Audio, Fault, READY_AHEAD, devices as audio_devices};
 pub use cue::{
     Advance, Cue, CueId, CueList, Edit, Groups, IdMap, Kind, LEVELS, LOUDEST, Media, Medium,
-    PERCENT, Problem, SILENCE, Stamp, one_line, parse_level, parse_percent, parse_send,
+    Problem, SILENCE, one_line, parse_level, parse_percent, parse_send,
 };
 pub use light::{Lights, Reports as LightReports};
 pub use load::{Load, Watch, load_each, watch};
 pub use network::Network;
-pub use osc::{Destination, Heard, Outgoing, Remote, listen as osc_listen, packet as osc_packet};
+pub use osc::{Destination, Heard, Remote, listen as osc_listen, packet as osc_packet};
 pub use output::{
     Channels, DEVICE_CHANNELS, Device, Output, OutputEdit, OutputId, Sends, output_moved_between,
 };
 pub use patch::{Full, Instrument, InstrumentId, PatchEdit, parse_address};
 pub use video::{Picture, Video};
 pub use workspace::{
-    Active, Change, Command, Draft, Identity, Phase, Place, Revision, Turn, Unlit, Workspace, dmx,
+    Active, Change, Command, Draft, Identity, Losses, Names, Phase, Place, Revision, Turn, Unlit,
+    Workspace, dmx,
 };
 
 /// Interval of the playback clock while any cue is running, which the front

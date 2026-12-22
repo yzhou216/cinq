@@ -28,7 +28,9 @@ use iced::{
 use super::wrap::{Intercept, wrap};
 use crate::front::Message;
 pub use crate::front::message::{Act, Site};
-pub use layer::{corners, layer, width};
+#[cfg(test)]
+pub use layer::corners;
+pub use layer::{labels, layer, width};
 pub use visit::{places, reach};
 
 /// What a place that a click acts on tells operations about itself

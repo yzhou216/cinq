@@ -75,7 +75,9 @@ pub fn view(app: &App) -> Element<'_, Message> {
             hide(window, app.typing.help()),
             app.typing.help().then(|| help::view(app))
         ]),
-        app.typing.hints().map(|hints| hint::layer(hints.labels()))
+        app.typing
+            .hints()
+            .map(|hints| hint::layer(hint::labels(hints)))
     ]
     .into()
 }

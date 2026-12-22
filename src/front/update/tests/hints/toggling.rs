@@ -41,7 +41,7 @@ fn each_label_shows_left_of_its_place_at_its_height() {
         .typing
         .hints()
         .into_iter()
-        .flat_map(|hints| hints.labels())
+        .flat_map(hint::labels)
         .collect();
     let left_of = |x| {
         hint::corners(&[(

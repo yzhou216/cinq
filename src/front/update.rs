@@ -34,7 +34,6 @@ mod threads;
 
 use super::{App, Message, Report};
 pub(super) use editing::{Clipboard, Clipped};
-pub(super) use hints::Hints;
 use link::{edit_config, open_link, open_tutorial};
 pub(super) use rows::{History, Measured, Measures, Rows};
 pub(super) use search::{Search, Searched};

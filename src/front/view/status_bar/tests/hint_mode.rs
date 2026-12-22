@@ -4,8 +4,8 @@
 
 use super::{opened_with, texts};
 use crate::front::{
+    app::Hints,
     keymap::{Keymap, declared, desk},
-    update::Hints,
 };
 
 fn labelling(keymap: Keymap) -> Vec<String> {

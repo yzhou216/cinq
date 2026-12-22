@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{Clipboard, Clipped, instruments::names_of};
+use super::{Clipboard, Clipped};
 use crate::{
     back::{Command, Cue},
     front::{App, Notices, format},
@@ -50,13 +50,7 @@ impl App {
             clipboard: Clipboard {
                 show: self.show.id(),
                 cues,
-                output_names: self
-                    .workspace
-                    .outputs()
-                    .iter()
-                    .map(|output| (output.id, output.name.clone()))
-                    .collect(),
-                instrument_names: names_of(self.workspace.patch()),
+                names: self.workspace.names(),
                 ..self.clipboard
             },
             notices: self.notices.with_clipped(Some(clipped)),

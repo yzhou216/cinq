@@ -27,7 +27,7 @@ use iced::{
     widget::{column, space},
 };
 
-use crate::front::Message;
+use crate::front::{Message, layout::rows_within};
 
 #[cfg(test)]
 mod tests;
@@ -144,12 +144,7 @@ impl<'a> Entries<'a> {
     /// Returns the entries that lie in part between `from` and `to`, counted
     /// in pixels from the top of the column
     fn within(&self, from: f32, to: f32) -> Range<usize> {
-        let first = self
-            .tops
-            .partition_point(|&top| top <= from)
-            .saturating_sub(1);
-        let end = self.tops.partition_point(|&top| top < to);
-        first.min(end)..end
+        rows_within(&self.tops, from, to)
     }
 
     /// Returns where the column of the built entries lies

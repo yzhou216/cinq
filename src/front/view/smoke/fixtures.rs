@@ -11,7 +11,10 @@ use strum::VariantArray;
 
 use crate::{
     back::{Command, Cue, CueId, Fault, InstrumentId, Kind, OutputId, PatchEdit, Workspace},
-    front::{App, Direction, Problems, app::Navigation, update::Hints},
+    front::{
+        App, Direction, Problems,
+        app::{Hints, Navigation},
+    },
     testing::{fresh, loaded, silent, sound},
 };
 

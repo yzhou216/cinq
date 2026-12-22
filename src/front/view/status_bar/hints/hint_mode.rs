@@ -5,7 +5,7 @@
 //! Hints while hint mode has the keyboard
 
 use super::keys::{Hint, Keys};
-use crate::front::{App, keymap::Action, update::Hints};
+use crate::front::{App, app::Hints, keymap::Action};
 
 /// Returns only the keys that act in hint mode, since the others type a letter
 /// of a label or leave it

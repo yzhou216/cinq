@@ -11,7 +11,7 @@ mod tops;
 
 use iced::{Font, Pixels, widget::text::LineHeight};
 
-pub use tops::Tops;
+pub use tops::{Tops, rows_within};
 
 pub use ids::{
     ADDRESS, BUTTON, CHECK, CUES, CURRENT_LIST, FILE, FORMS, HELP, INSPECTOR, NAME, OUTPUT_NAME,

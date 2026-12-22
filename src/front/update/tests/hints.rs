@@ -49,6 +49,6 @@ fn many_labelled() -> App {
 fn shown(app: &App) -> Vec<&str> {
     app.typing
         .hints()
-        .map(|hints| hints.labels().map(|(letters, _)| letters).collect())
+        .map(|hints| hint::labels(hints).map(|(letters, _)| letters).collect())
         .unwrap_or_default()
 }

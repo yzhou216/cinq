@@ -9,9 +9,9 @@ use iced::{
     keyboard::{Key, Modifiers, key::Named},
 };
 
-use super::Hints;
 use crate::front::{
     App, Message,
+    app::Hints,
     keymap::Press,
     message::{Act, Site},
     update::keys::reached,
@@ -48,12 +48,11 @@ impl App {
     /// it begins, or stays as it is if it begins none
     fn hint_typed_as(self, typed: String) -> (Self, Task<Message>) {
         let hints = self.typing.hints().cloned().unwrap_or_default();
-        let whole = hints.places.iter().find(|(label, _)| *label == typed);
-        match whole {
-            Some((_, place)) => self.hint_chosen(place.clone()),
+        match hints.place(&typed) {
+            Some(place) => self.hint_chosen(place.clone()),
             None if hints.begun(&typed) => (
                 Self {
-                    typing: self.typing.with_hints(Some(Hints { typed, ..hints })),
+                    typing: self.typing.with_hints(Some(hints.with_typed(typed))),
                     ..self
                 },
                 Task::none(),

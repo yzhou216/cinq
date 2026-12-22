@@ -12,6 +12,7 @@ mod pasting;
 mod removing;
 
 use self::numbering::Numbers;
+pub use self::pasting::{Losses, Names};
 use super::{
     Workspace,
     history::{Change, Placed, Standby},

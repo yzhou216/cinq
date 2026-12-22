@@ -5,6 +5,7 @@
 //! Copying cues out of the show and pasting them into it, which keeps their
 //! files and the cues they target right wherever they land
 
+mod adapting;
 mod rounds;
 
 use std::{
@@ -13,6 +14,7 @@ use std::{
     path::Path,
 };
 
+pub use self::adapting::{Losses, Names};
 use self::rounds::{rounds, shapes};
 use super::{
     super::{

@@ -7,11 +7,11 @@
 //! the search line and the search before it, hint mode, the help page, and
 //! what has the keyboard
 
-use super::Keyboard;
+use super::{Hints, Keyboard};
 use crate::front::{
     keymap::Press,
     message::Setting,
-    update::{Hints, Search, Searched},
+    update::{Search, Searched},
 };
 
 #[derive(Default)]
