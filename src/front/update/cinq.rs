@@ -97,7 +97,8 @@ impl Cinq {
     /// sound stopped in the same update.  A `routed` message, a reading of
     /// the configuration file or a choice of an audio device, routes the
     /// sound to the device chosen.  Hint mode ends unless the sidebar still
-    /// holds what it held `above`.
+    /// holds what it held `above`.  The files that cues have read are listed
+    /// anew where the show has changed them.
     fn synced(&mut self, app: App, routed: bool, above: Option<&Above>) -> App {
         if routed {
             self.audio.route(&app.config.sound.device);
@@ -134,6 +135,7 @@ impl Cinq {
         .with_keep_problem(kept)
         .hints_after(above)
         .clocked()
+        .rewatched()
     }
 
     pub(in crate::front) fn view(&self, window: window::Id) -> Element<'_, Message> {

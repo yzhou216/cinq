@@ -11,9 +11,14 @@
 //! interface nothing between changes, which a timer that fired every
 //! interval would not, since each message rebuilds the view.
 
+mod watched;
+
 use std::{
     path::PathBuf,
-    sync::mpsc::{self as blocking, RecvTimeoutError},
+    sync::{
+        Arc,
+        mpsc::{self as blocking, RecvTimeoutError},
+    },
     thread,
     time::Duration,
 };
@@ -25,19 +30,22 @@ use crate::{
     back::{Cue, Stamp, Workspace, bounded::Claims},
     survive::{self, Worker},
 };
+pub use watched::Watched;
 
-/// Longest wait for the look at one file, past which the file is skipped for
-/// this look, since a stat on a mount that has gone can wait without end
+/// Wait for the look at one file, of which a look that does not answer
+/// costs at least one and at most two before the file is skipped for this
+/// look, since a stat on a mount that has gone can wait without end
 const LOOK_WAIT: Duration = Duration::from_millis(250);
 
-/// Paths that a helper thread is looking at, so that a file that does not
-/// answer costs one blocked thread, however often the watch starts anew
+/// Paths whose look has not answered, each of which holds a helper thread,
+/// so that a file that does not answer costs one blocked thread, however
+/// often the watch starts anew
 static LOOKING: Claims<PathBuf> = Claims::new();
 
 /// File that a cue has read, as the cue saw it
 ///
-/// The list of these identifies a watch, so that a file read anew, which
-/// changes the stamp that its cue holds, starts the next look.
+/// Another list of these starts another watch, so that a file read anew,
+/// which changes the stamp that its cue holds, starts the next look.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Watch {
     path: PathBuf,
@@ -55,6 +63,10 @@ impl Watch {
             })
             .unique()
             .collect()
+    }
+
+    fn path(&self) -> &PathBuf {
+        &self.path
     }
 
     /// Returns whether the file is not as the cue saw it.  A cue that has
@@ -76,25 +88,26 @@ impl Watch {
 /// `files` is not as its cue saw it, until the stream is dropped.  A file
 /// that the cue read again ends the difference, since its next watch holds
 /// the new stamp.
-pub fn watch(files: Vec<Watch>, every: Duration) -> impl Stream<Item = ()> {
-    following(files, every, |file| {
-        looked(&LOOKING, file, LOOK_WAIT, Watch::changed)
+pub fn watch(files: Arc<[Watch]>, every: Duration) -> impl Stream<Item = ()> {
+    following(files, every, |files| {
+        looked(&LOOKING, files, LOOK_WAIT, Watch::changed)
     })
 }
 
-/// Runs [`watch`] with `changed` looking at each file.  A look that panics
-/// counts as no change and the thread looks again at the next interval,
-/// since a thread that had gone would never wake the interface again.
+/// Runs [`watch`] with `pass` telling at each interval whether a file
+/// differs.  A pass that panics counts as no change and the thread looks
+/// again at the next interval, since a thread that had gone would never
+/// wake the interface again.
 pub(super) fn following(
-    files: Vec<Watch>,
+    files: Arc<[Watch]>,
     every: Duration,
-    changed: impl Fn(&Watch) -> bool + Send + 'static,
+    pass: impl Fn(&Arc<[Watch]>) -> bool + Send + 'static,
 ) -> impl Stream<Item = ()> {
     let (sender, receiver) = mpsc::unbounded();
     let (alive, dropped) = blocking::channel::<()>();
     thread::spawn(move || {
         while !sender.is_closed() {
-            let differs = survive::survived(Worker::MediaFileWatch, || files.iter().any(&changed));
+            let differs = survive::survived(Worker::MediaFileWatch, || pass(&files));
             if differs.unwrap_or(false) && sender.unbounded_send(()).is_err() {
                 return;
             }
@@ -111,19 +124,20 @@ pub(super) fn following(
     })
 }
 
-/// Returns what `look` makes of `file` on a thread of its own, or no change
-/// when it has not answered after `wait`, so that the other files are still
-/// looked at and this one again at the next interval.  A file whose earlier
-/// look has not answered is skipped with no wait.
+/// Returns whether `look` finds one of `files` not as its cue saw it,
+/// looking at them in order on one helper thread.  A file whose look has
+/// not answered after `wait` counts as no change, and another thread looks
+/// at the files after it in the same pass, so that a file that hangs costs
+/// one wait and hides no change of another.  A file whose earlier look has
+/// not answered is skipped with no wait, and a look that panics counts as
+/// no change.
 pub(super) fn looked(
     busy: &'static Claims<PathBuf>,
-    file: &Watch,
+    files: &Arc<[Watch]>,
     wait: Duration,
-    look: impl FnOnce(&Watch) -> bool + Send + 'static,
+    look: impl Fn(&Watch) -> bool + Send + Sync + 'static,
 ) -> bool {
-    let seen = file.clone();
-    busy.answered(file.path.clone(), wait, "file look", move || {
-        survive::survived(Worker::MediaFileWatch, || look(&seen)).unwrap_or(false)
+    busy.any(files, Watch::path, wait, "file look", move |file| {
+        survive::survived(Worker::MediaFileWatch, || look(file)).unwrap_or(false)
     })
-    .unwrap_or(false)
 }

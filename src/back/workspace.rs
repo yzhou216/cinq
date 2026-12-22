@@ -68,6 +68,9 @@ pub struct Workspace {
     next_run: u32,
     directory: PathBuf,
     history: History,
+    /// Count of the changes to what cues hold of their files, which each
+    /// file read raises, as does each cue given another file to read
+    reads: u64,
 }
 
 impl Default for Workspace {
@@ -113,6 +116,7 @@ impl Workspace {
             next_run: 0,
             directory: PathBuf::new(),
             history: History::default(),
+            reads: 0,
         }
     }
 }

@@ -5,7 +5,7 @@
 use std::{
     fs,
     path::PathBuf,
-    sync::mpsc,
+    sync::{Arc, Mutex, mpsc},
     time::{Duration, Instant},
 };
 
@@ -18,18 +18,19 @@ use crate::{
         audio::tests::silence,
         bounded::Claims,
         load::{
-            Watch, watch,
-            watch::{following, looked},
+            watch,
+            watch::{Watch, following, looked},
         },
     },
+    lock::lock,
     waiting,
 };
 
 /// Time between the looks of a watch at its files
 const EVERY: Duration = Duration::from_millis(10);
 
-fn watched(workspace: &Workspace) -> Vec<Watch> {
-    Watch::all(workspace, workspace.to_recheck())
+fn watched(workspace: &Workspace) -> Arc<[Watch]> {
+    Watch::all(workspace, workspace.to_recheck()).into()
 }
 
 /// Returns how long the watch of the files that have been read takes to
@@ -136,20 +137,31 @@ fn pipe_among_the_files_does_not_hold_back_the_others() {
 }
 
 #[test]
-fn file_that_never_answers_is_skipped_while_the_others_are_looked_at() {
+fn file_that_never_answers_costs_one_wait_and_hides_no_change_after_it() {
     static BUSY: Claims<PathBuf> = Claims::new();
     let directory = directory();
     let files = watched(&read(&directory, &["good.wav", "fake.wav"]));
+    let hung = files[0].clone();
     let (_held, blocked) = mpsc::channel::<()>();
-    let started = Instant::now();
-    // Waits until the test ends, as a stat on a dead mount does
-    let first = looked(&BUSY, &files[0], Duration::from_millis(20), move |_| {
-        let _ = blocked.recv();
+    let blocked = Arc::new(Mutex::new(blocked));
+    let (began, beginning) = mpsc::channel();
+    // First file tells that its look began and then waits until the test
+    // ends, as a stat on a dead mount does, and holds the lock meanwhile, so
+    // that a second look at it waits too.  Every other file has changed.
+    let look = move |file: &Watch| {
+        if *file == hung {
+            let _ = began.send(());
+            let _ = lock(&blocked).recv();
+        }
         true
-    });
-    let again = looked(&BUSY, &files[0], Duration::from_secs(5), |_| true);
-    let other = looked(&BUSY, &files[1], waiting::LIMIT, |_| true);
-    assert!(!first && !again && other);
+    };
+    let started = Instant::now();
+    let first = looked(&BUSY, &files, Duration::from_millis(20), look.clone());
+    // Helper that the first pass left has claimed the file once its look
+    // began, however late the helper started
+    assert!(beginning.recv_timeout(waiting::LIMIT).is_ok());
+    let again = looked(&BUSY, &files, Duration::from_secs(5), look);
+    assert!(first && again);
     // One short wait in all, and none for the file that still holds its helper
     assert!(started.elapsed() < Duration::from_secs(5));
 }
@@ -165,7 +177,7 @@ fn dropped_watch_ends_its_thread_without_waiting_out_the_interval() {
     }
     let (ended, ends) = mpsc::channel();
     let thread_owns = Ends(ended);
-    let woken = following(Vec::new(), Duration::from_secs(3600), move |_| {
+    let woken = following(Arc::new([]), Duration::from_secs(3600), move |_| {
         let _ = &thread_owns;
         false
     });

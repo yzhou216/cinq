@@ -19,7 +19,7 @@ use itertools::chain;
 
 use super::keys;
 use crate::{
-    back::{Heard, TICK, Watch, osc_listen, watch},
+    back::{Heard, TICK, osc_listen, watch},
     front::{App, Message, Report, config},
 };
 use events::{clicked, drawn, focused, in_main, side_pressed, wheeled};
@@ -107,14 +107,15 @@ impl App {
         })
     }
 
-    /// Returns the watch over the files that cues have read, if any
+    /// Returns the watch over the files that cues have read, if any.  The
+    /// files kept since the last message serve unless the show has changed
+    /// them since, and another list of files starts another watch, so that
+    /// a file read anew starts the next one.
     fn rechecks(&self) -> Option<Subscription<Message>> {
-        // The files that cues have read identify the watch, so that a file
-        // read anew starts the next one
-        Some(Watch::all(&self.workspace, self.workspace.to_recheck()))
-            .filter(|files| !files.is_empty())
-            .map(|files| {
-                Subscription::run_with(files, |files| watch(files.clone(), RECHECK))
+        Some(self.watched.clone().of(&self.workspace, self.show.id()))
+            .filter(|watched| !watched.is_empty())
+            .map(|watched| {
+                Subscription::run_with(watched, |watched| watch(watched.files(), RECHECK))
                     .map(|()| Message::Report(Report::Recheck))
             })
     }

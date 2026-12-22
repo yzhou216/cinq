@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod anew;
 #[cfg(unix)]
 mod hung;
 mod recheck;
 mod watch;
+mod watched;
 
 use std::{fs, path::Path};
 

@@ -475,6 +475,11 @@ Major changes and improvements in each release of cinq, newest first.
   mode off, so that the keys could edit the show opened at once.
 - Putting a cue on standby after an undo leaves the change for redo to make
   again, as GO does.  Before, it emptied redo.
+- The watch over the files of a show no longer starts a thread for each file
+  every two seconds.  It looks at the files in order on one thread, so that a
+  look at 5,000 files takes about 9 ms where it took 140 to 270 ms.  A file on
+  a drive that has stopped answering still costs a wait of at most half a
+  second, after which another thread looks at the files after it.
 
 ## v0.1.8
 

@@ -11,9 +11,9 @@ use iced::window;
 
 use super::{
     config::{Config, Rewriter},
-    update::{Chooser, Clipboard, History, Measures, Reader, Show, Stage},
+    update::{Chooser, Clipboard, History, Measures, Reader, Show, ShowId, Stage},
 };
-use crate::back::{CueId, CueList, Kind, Workspace};
+use crate::back::{CueId, CueList, Kind, Watched, Workspace};
 
 mod devices;
 mod hints;
@@ -71,6 +71,9 @@ pub(super) struct App {
     pub(super) loading: bool,
     /// Whether the files that could not be played are being read again
     pub(super) rechecking: bool,
+    /// Files that cues have read, which the watch over them looks at, kept
+    /// from one message to the next
+    pub(super) watched: Watched<ShowId>,
     /// Whether a file chooser for a cue is open, so that the key repeats of a
     /// held Enter ask for no second one
     pub(super) choosing: bool,

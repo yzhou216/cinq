@@ -69,6 +69,13 @@ impl App {
         })
     }
 
+    /// Returns the state with the files that cues have read kept up to
+    /// date, which lists them anew only when the show has changed them
+    pub(super) fn rewatched(self) -> Self {
+        let watched = self.watched.of(&self.workspace, self.show.id());
+        Self { watched, ..self }
+    }
+
     pub(super) fn rechecked(self, show: ShowId, found: Option<Vec<Command>>) -> Self {
         match found {
             Some(found) => self.with_found(show, found),

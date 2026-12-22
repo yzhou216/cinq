@@ -95,9 +95,7 @@ impl Workspace {
             .cue(id)
             .is_some_and(|cue| workspace.path(cue) != path);
         if refiled {
-            workspace
-                .stopped(id)
-                .with_list_of(id, |cues| cues.loaded(id, Media::Unloaded, None))
+            workspace.stopped(id).with_media(id, Media::Unloaded, None)
         } else {
             workspace
         }
@@ -121,6 +119,16 @@ impl Workspace {
             Media::Failed(_) => self.skipped(id),
             _ => self,
         };
-        workspace.with_list_of(id, |cues| cues.loaded(id, media, seen))
+        workspace.with_media(id, media, seen)
+    }
+
+    /// Returns the workspace with what cue `id` holds of its file replaced,
+    /// which the count of reads tells
+    fn with_media(self, id: CueId, media: Media, seen: Option<Stamp>) -> Self {
+        Self {
+            reads: self.reads.wrapping_add(1),
+            ..self
+        }
+        .with_list_of(id, |cues| cues.loaded(id, media, seen))
     }
 }

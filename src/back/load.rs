@@ -21,7 +21,7 @@ use rayon::{
     iter::{IndexedParallelIterator, IntoParallelIterator, ParallelIterator},
 };
 
-pub use self::watch::{Watch, watch};
+pub use self::watch::{Watched, watch};
 use super::{Command, Cue, CueId, Media, Medium, Stamp, Workspace, audio, video};
 
 pub struct Load {

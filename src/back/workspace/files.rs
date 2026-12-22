@@ -65,6 +65,18 @@ impl Workspace {
         }
     }
 
+    /// Returns the directory that relative paths start from
+    pub(in crate::back) fn relative_root(&self) -> &Path {
+        &self.directory
+    }
+
+    /// Returns the count of the changes to what cues hold of their files,
+    /// the media and the stamp, which each file read raises, whatever it
+    /// found, as does each cue given another file to read
+    pub(in crate::back) fn reads(&self) -> u64 {
+        self.reads
+    }
+
     /// Returns the path of the file of `cue`, its parts joined by the
     /// separator of the platform, since a relative name joins them with a
     /// slash, which Windows would leave among its backslashes

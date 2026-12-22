@@ -9,7 +9,11 @@
 //! on a thread of its own and waits for the answer a limited time, and a
 //! question whose earlier ask has not answered is not asked again, so that
 //! a hung mount costs one blocked thread and not one for each ask.
+//! [`Claims::any`] asks the questions of a pass, such as the look at each
+//! file of a show, in order on one helper thread, so that a pass costs one
+//! thread and not one for each question.
 
+mod pass;
 #[cfg(test)]
 mod tests;
 

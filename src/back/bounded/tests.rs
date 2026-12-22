@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use super::Claims;
 use crate::waiting;
@@ -45,4 +45,15 @@ fn key_whose_ask_is_still_going_is_not_asked_again_and_stays_claimed() {
         (first, again, once_more, other),
         (None, None, None, Some(()))
     );
+}
+
+#[test]
+fn pass_goes_on_past_an_ask_that_panicked() {
+    static CLAIMS: Claims<u8> = Claims::new();
+    let items: Arc<[u8]> = Arc::new([1, 2]);
+    let ask = |item: &u8| {
+        assert_ne!(*item, 1, "a stat that panics");
+        *item == 2
+    };
+    assert!(CLAIMS.any(&items, |item| item, WAIT, "ask", ask));
 }

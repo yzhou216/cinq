@@ -39,7 +39,7 @@ pub use cue::{
     Problem, SILENCE, one_line, parse_level, parse_percent, parse_send,
 };
 pub use light::{Lights, Reports as LightReports};
-pub use load::{Load, Watch, load_each, watch};
+pub use load::{Load, Watched, load_each, watch};
 pub use network::Network;
 pub use osc::{Destination, Heard, Remote, listen as osc_listen, packet as osc_packet};
 pub use output::{
