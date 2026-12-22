@@ -14,7 +14,7 @@ use std::{fs, path::Path};
 use super::{Load, readers, video_sound_reason};
 use crate::{
     back::{
-        Command, Cue, CueId, Kind, Media,
+        Cue, CueId, Found, Kind, Media,
         audio::{
             NOT_SOUND,
             tests::{silence, silence_at},
@@ -30,13 +30,10 @@ fn playing(id: u32, kind: Kind, file: &str) -> Cue {
         .build()
 }
 
-fn findings(commands: Vec<Command>) -> Vec<(u32, Media)> {
-    commands
+fn findings(found: Vec<Found>) -> Vec<(u32, Media)> {
+    found
         .into_iter()
-        .filter_map(|command| match command {
-            Command::Loaded { cue, media, .. } => Some((cue.0, media)),
-            _ => None,
-        })
+        .map(|found| (found.cue.0, found.media))
         .collect()
 }
 

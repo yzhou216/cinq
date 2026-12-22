@@ -21,7 +21,7 @@ use iced::Task;
 
 use super::{ShowId, streamed_from_own_thread};
 use crate::{
-    back::{Command, Load, load_each},
+    back::{Command, Found, Load, load_each},
     front::{App, Message, Report},
 };
 
@@ -42,7 +42,7 @@ impl App {
         })
     }
 
-    pub(super) fn loaded(self, show: ShowId, found: Option<Vec<Command>>) -> Self {
+    pub(super) fn loaded(self, show: ShowId, found: Option<Vec<Found>>) -> Self {
         match found {
             Some(found) => self.with_found(show, found),
             None if show == self.show.id() => Self {
@@ -76,7 +76,7 @@ impl App {
         Self { watched, ..self }
     }
 
-    pub(super) fn rechecked(self, show: ShowId, found: Option<Vec<Command>>) -> Self {
+    pub(super) fn rechecked(self, show: ShowId, found: Option<Vec<Found>>) -> Self {
         match found {
             Some(found) => self.with_found(show, found),
             None if show == self.show.id() => Self {
@@ -88,22 +88,23 @@ impl App {
     }
 
     /// Records what reading the files of the show of identity `show`
-    /// found, unless another show has taken its place since
-    fn with_found(self, show: ShowId, found: Vec<Command>) -> Self {
+    /// found, as one command, unless another show has taken its place since
+    fn with_found(self, show: ShowId, found: Vec<Found>) -> Self {
         if show == self.show.id() {
-            self.send_all(found)
+            self.send(Command::Loaded(found))
         } else {
             self
         }
     }
 }
 
-/// Returns the task that reads the files of `loads` and tells what it finds
-/// for each file, then, with no commands, that every file is done
+/// Returns the task that reads the files of `loads` and tells what it finds,
+/// in one message for every file read by the time the interface takes it,
+/// then, with nothing found, that every file is done
 fn read(
     loads: Vec<Load>,
     show: ShowId,
-    done: fn(ShowId, Option<Vec<Command>>) -> Message,
+    done: fn(ShowId, Option<Vec<Found>>) -> Message,
 ) -> Task<Message> {
     streamed_from_own_thread(move |sender| load_each(loads, sender))
         .map(move |found| done(show, Some(found.into_iter().flatten().collect())))

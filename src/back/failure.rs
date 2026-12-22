@@ -17,7 +17,7 @@ use std::{
     time::Duration,
 };
 
-use super::{Command, Cue, Media, Stamp, Workspace, bounded::Claims};
+use super::{Command, Cue, Found, Media, Stamp, Workspace, bounded::Claims};
 use crate::warn;
 
 /// Longest wait for the stamp of a file, past which the failure is recorded
@@ -36,12 +36,12 @@ pub(super) fn unplayable(workspace: &Workspace, cue: &Cue, reason: String) -> Co
             Stamp::of(path)?.when_readable(path)
         })
     });
-    Command::Loaded {
+    Command::Loaded(vec![Found {
         cue: cue.id,
         file: cue.file.clone(),
         media: Media::Failed(reason),
         seen,
-    }
+    }])
 }
 
 /// Keys of the stats in flight, of which one at a time is enough, so that a

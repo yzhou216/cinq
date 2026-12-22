@@ -27,12 +27,7 @@ impl Workspace {
             Command::Standby { list, cue } => self.moved_standby(list, cue),
             Command::ShowMode(show_mode) => Self { show_mode, ..self },
             Command::Heard { cue, run, played } => self.heard(cue, run, played),
-            Command::Loaded {
-                cue,
-                file,
-                media,
-                seen,
-            } => self.loaded(cue, &file, media, seen),
+            Command::Loaded(found) => self.loaded(found),
             Command::EndRun => self.run_ended(),
             Command::Undo => self.undone(),
             Command::Redo => self.redone(),

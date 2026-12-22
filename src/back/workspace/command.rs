@@ -125,15 +125,19 @@ pub enum Command {
     /// Moves the clock of a run toward the seconds of its clip that its
     /// sound has played, as the audio device keeps time
     Heard { cue: CueId, run: u32, played: f64 },
-    /// Records what loading the file of a cue found, along with the stamp
-    /// that the file had then, from which the next look at it tells whether
-    /// it has changed
-    Loaded {
-        cue: CueId,
-        file: String,
-        media: Media,
-        seen: Option<Stamp>,
-    },
+    /// Records what loading the files of cues found, for as many files as
+    /// have been read at once, in one pass over the cues
+    Loaded(Vec<Found>),
+}
+
+/// What loading the file of a cue found, along with the stamp that the file
+/// had then, from which the next look at it tells whether it has changed
+#[derive(Debug, Clone)]
+pub struct Found {
+    pub cue: CueId,
+    pub file: String,
+    pub media: Media,
+    pub seen: Option<Stamp>,
 }
 
 /// Where in its list a new cue goes

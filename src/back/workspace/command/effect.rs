@@ -54,7 +54,7 @@ impl Command {
             | Command::ShowMode(_)
             | Command::EndRun
             | Command::Heard { .. }
-            | Command::Loaded { .. } => Effect::Playback,
+            | Command::Loaded(_) => Effect::Playback,
         }
     }
 

@@ -6,7 +6,7 @@ use super::show;
 use crate::{
     back::{Load, Media},
     front::App,
-    testing::{load_files, loaded},
+    testing::{found, load_files},
 };
 
 #[test]
@@ -79,7 +79,7 @@ fn what_a_recheck_found_for_the_show_is_applied() {
         .next()
         .map(|cue| (cue.id, cue.file_name().unwrap_or_default().to_owned()))
         .expect("a cue to recheck");
-    let found = loaded(cue.0, &file, Media::Failed("drive gone".to_owned()));
+    let gone = found(cue.0, &file, Media::Failed("drive gone".to_owned()));
     let media = |app: &App| {
         app.workspace
             .cues()
@@ -88,11 +88,11 @@ fn what_a_recheck_found_for_the_show_is_applied() {
     };
     let other = read_once();
     let stale = other.show.id().next();
-    let ignored = other.rechecked(stale, Some(vec![found.clone()]));
+    let ignored = other.rechecked(stale, Some(vec![gone.clone()]));
     assert_ne!(
         media(&ignored),
         Some(Media::Failed("drive gone".to_owned()))
     );
-    let after = app.rechecked(id, Some(vec![found]));
+    let after = app.rechecked(id, Some(vec![gone]));
     assert_eq!(media(&after), Some(Media::Failed("drive gone".to_owned())));
 }

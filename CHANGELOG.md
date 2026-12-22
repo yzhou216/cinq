@@ -487,6 +487,12 @@ Major changes and improvements in each release of cinq, newest first.
   ready; the rest follow as the chain plays.  Before, a slide show of 100
   pictures at 1920x1080 decoded all 100 at once on 100 threads, and held about
   800 MB of them until each showed.
+- Opening a show of thousands of cues, or looking again at its files after many
+  of them changed, no longer pauses cinq while the files are read.  cinq went
+  through every cue of a list for each file read, which took more than two
+  seconds for 10,000 cues, and now records every file read so far in one pass
+  over the cues.  Each cue still becomes playable as soon as its own file is
+  read.
 
 ## v0.1.8
 

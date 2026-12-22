@@ -8,7 +8,7 @@ use super::super::{
     Workspace,
     history::{Change, Unfollowed},
 };
-use crate::back::{CueId, Edit, Kind, Media, Stamp};
+use crate::back::{CueId, Edit, Found, IdMap, Kind, Media, Stamp};
 
 impl Workspace {
     /// Edits a cue and records the edit, unless it leaves the setting as it
@@ -101,25 +101,47 @@ impl Workspace {
         }
     }
 
-    /// Records what loading the file of a cue found, unless the cue has
-    /// been given another file since loading began.  A run whose sound
-    /// could not start then ends, and the rest of its chain plays on, as GO
-    /// skips a cue that cannot play.
-    pub(in crate::back::workspace) fn loaded(
-        self,
-        id: CueId,
-        file: &str,
-        media: Media,
-        seen: Option<Stamp>,
-    ) -> Self {
-        if self.cue(id).is_none_or(|cue| cue.file != file) {
-            return self;
-        }
-        let workspace = match media {
-            Media::Failed(_) => self.skipped(id),
-            _ => self,
+    /// Records what loading the files of cues found, except for a cue that
+    /// has been given another file since loading began, in one pass over
+    /// the cues however many files were read.  A run whose sound could not
+    /// start then ends, and the rest of its chain plays on, as GO skips a
+    /// cue that cannot play.  Of two findings for one cue the later stands,
+    /// as it would if each came on its own.
+    pub(in crate::back::workspace) fn loaded(self, found: Vec<Found>) -> Self {
+        let current: Vec<Found> = {
+            let cues = self.cues_of(found.iter().map(|found| found.cue));
+            found
+                .into_iter()
+                .filter(|found| {
+                    cues.get(&found.cue)
+                        .is_some_and(|cue| cue.file == found.file)
+                })
+                .collect()
         };
-        workspace.with_media(id, media, seen)
+        let failed: Vec<CueId> = current
+            .iter()
+            .filter(|found| matches!(found.media, Media::Failed(_)))
+            .map(|found| found.cue)
+            .collect();
+        let by_cue: IdMap<Found> = current
+            .into_iter()
+            .map(|found| (found.cue, found))
+            .collect();
+        let reads = if by_cue.is_empty() {
+            self.reads
+        } else {
+            self.reads.wrapping_add(1)
+        };
+        let workspace = failed.into_iter().fold(self, Self::skipped);
+        Self {
+            lists: workspace
+                .lists
+                .into_iter()
+                .map(|list| list.with_found(&by_cue))
+                .collect(),
+            reads,
+            ..workspace
+        }
     }
 
     /// Returns the workspace with what cue `id` holds of its file replaced,

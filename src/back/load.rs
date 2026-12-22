@@ -22,7 +22,7 @@ use rayon::{
 };
 
 pub use self::watch::{Watched, watch};
-use super::{Command, Cue, CueId, Media, Medium, Stamp, Workspace, audio, video};
+use super::{Cue, CueId, Found, Media, Medium, Stamp, Workspace, audio, video};
 
 pub struct Load {
     cue: CueId,
@@ -66,14 +66,14 @@ impl Load {
 const READERS_PER_PROCESSOR: usize = 4;
 
 /// Reads the files of `loads` that no cue has read, or that have changed or
-/// gone since, and sends the commands that record what reading found, one
-/// message for each file as soon as the file is read, until every file is
-/// done.  A show whose files stay as they are costs one look at the stamp
-/// of each.  Each distinct file is read once for each medium that cues
-/// read it as, in parallel, which shortens opening a large show whose files
-/// are not cached yet.  A file that is slow to read, or never read, holds
-/// back only the cues that name it.
-pub fn load_each(loads: Vec<Load>, sender: UnboundedSender<Vec<Command>>) {
+/// gone since, and sends what reading found, one message for each file as
+/// soon as the file is read, until every file is done.  A show whose files
+/// stay as they are costs one look at the stamp of each.  Each distinct
+/// file is read once for each medium that cues read it as, in parallel,
+/// which shortens opening a large show whose files are not cached yet.  A
+/// file that is slow to read, or never read, holds back only the cues that
+/// name it.
+pub fn load_each(loads: Vec<Load>, sender: UnboundedSender<Vec<Found>>) {
     let files: Vec<(PathBuf, Vec<Load>)> = loads
         .into_iter()
         .into_group_map_by(|load| load.path.clone())
@@ -106,7 +106,7 @@ fn readers(files: usize) -> Option<ThreadPool> {
 
 /// Reads the file at `path` for the cues that name it, if any of them has
 /// to read it, and sends what reading found
-fn load_path(sender: &UnboundedSender<Vec<Command>>, (path, loads): (PathBuf, Vec<Load>)) {
+fn load_path(sender: &UnboundedSender<Vec<Found>>, (path, loads): (PathBuf, Vec<Load>)) {
     let now = Stamp::of(&path);
     let stale: Vec<Load> = loads.into_iter().filter(|load| load.stale(now)).collect();
     let found: HashMap<Medium, Media> = stale
@@ -115,7 +115,7 @@ fn load_path(sender: &UnboundedSender<Vec<Command>>, (path, loads): (PathBuf, Ve
         .unique()
         .map(|medium| (medium, probe(&(path.clone(), medium))))
         .collect();
-    let commands: Vec<Command> = stale
+    let read: Vec<Found> = stale
         .into_iter()
         .map(|load| {
             let media = found[&load.medium].clone();
@@ -123,7 +123,7 @@ fn load_path(sender: &UnboundedSender<Vec<Command>>, (path, loads): (PathBuf, Ve
                 Media::Failed(_) => stamp.when_readable(&path),
                 _ => Some(stamp),
             });
-            Command::Loaded {
+            Found {
                 media,
                 seen,
                 cue: load.cue,
@@ -131,9 +131,9 @@ fn load_path(sender: &UnboundedSender<Vec<Command>>, (path, loads): (PathBuf, Ve
             }
         })
         .collect();
-    if !commands.is_empty() {
+    if !read.is_empty() {
         // Receiver has gone only when the program is closing
-        let _ = sender.unbounded_send(commands);
+        let _ = sender.unbounded_send(read);
     }
 }
 

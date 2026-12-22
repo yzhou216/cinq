@@ -48,8 +48,8 @@ pub use output::{
 pub use patch::{Full, Instrument, InstrumentId, PatchEdit, parse_address};
 pub use video::{Picture, Video};
 pub use workspace::{
-    Active, Change, Command, Draft, Identity, Losses, Names, Phase, Place, Revision, Turn, Unlit,
-    Workspace, dmx,
+    Active, Change, Command, Draft, Found, Identity, Losses, Names, Phase, Place, Revision, Turn,
+    Unlit, Workspace, dmx,
 };
 
 /// Interval of the playback clock while any cue is running, which the front

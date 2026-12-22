@@ -14,7 +14,7 @@ use futures::channel::mpsc::{self, TryRecvError, UnboundedReceiver};
 use super::{findings, playing};
 use crate::{
     back::{
-        Command, Kind, Media,
+        Found, Kind, Media,
         audio::tests::silence,
         load::{Load, load_each},
     },
@@ -24,7 +24,7 @@ use crate::{
 
 /// Returns what the next file read found, or none once every file is done
 /// or when a minute has passed
-fn next(receiver: &mut UnboundedReceiver<Vec<Command>>) -> Option<Vec<Command>> {
+fn next(receiver: &mut UnboundedReceiver<Vec<Found>>) -> Option<Vec<Found>> {
     // A closed channel ends the wait at once, unlike a quiet one
     waiting::within(Duration::from_secs(60), || match receiver.try_recv() {
         Ok(found) => Some(Some(found)),

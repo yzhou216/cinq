@@ -11,7 +11,7 @@ use iced::{Size, window};
 
 use super::{Site, Spot};
 use crate::{
-    back::{Command, ListedDevice},
+    back::{Found, ListedDevice},
     front::{
         app::Held,
         config::Config,
@@ -45,8 +45,9 @@ pub enum Report {
     /// that they lie in the window, which the labels of hint mode go to
     Hinted(Vec<Site>),
     /// What loading the files of cues found, for the show of an identity,
-    /// for one file at a time, and none once every file is done
-    Loaded(ShowId, Option<Vec<Command>>),
+    /// for the files read since the report before, and none once every file
+    /// is done
+    Loaded(ShowId, Option<Vec<Found>>),
     /// Time to read again the files that have changed, gone, or come back
     Recheck,
     /// Time to look for news of the network output
@@ -61,9 +62,9 @@ pub enum Report {
     /// The address of `osc_listen` that could not be listened on is now
     OscListening,
     /// What loading again the files that could not be played found, for
-    /// the show of an identity, for one file at a time, and none once every
-    /// file is done
-    Rechecked(ShowId, Option<Vec<Command>>),
+    /// the show of an identity, for the files read since the report before,
+    /// and none once every file is done
+    Rechecked(ShowId, Option<Vec<Found>>),
     /// Configuration as its file holds it, read once the watch on the file
     /// is in place and again after each change to it
     Reconfigured(Box<Config>),

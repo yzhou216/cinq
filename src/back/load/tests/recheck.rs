@@ -8,7 +8,10 @@ use tempfile::TempDir;
 
 use super::{findings, playing};
 use crate::{
-    back::{CueId, Kind, Media, Workspace, audio::tests::silence, failure::unplayable, load::Load},
+    back::{
+        Command, CueId, Kind, Media, Workspace, audio::tests::silence, failure::unplayable,
+        load::Load,
+    },
     testing::{fresh, load_files, loaded, temporary},
 };
 
@@ -30,9 +33,8 @@ pub(super) fn read(directory: &TempDir, files: &[&str]) -> Workspace {
         .map(|(file, id)| playing(id, Kind::Audio, file))
         .collect();
     let workspace = fresh(cues).directory(directory.path());
-    load_files(Load::all(&workspace, workspace.unloaded()))
-        .into_iter()
-        .fold(workspace, Workspace::apply)
+    let found = load_files(Load::all(&workspace, workspace.unloaded()));
+    workspace.apply(Command::Loaded(found))
 }
 
 /// Returns what a look at the files that have been read finds that has

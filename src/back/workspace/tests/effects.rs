@@ -68,12 +68,7 @@ fn group_of(effect: Effect) -> Vec<Command> {
                 run: 0,
                 played: 0.0,
             },
-            Command::Loaded {
-                cue,
-                file: String::new(),
-                media: Media::Unloaded,
-                seen: None,
-            },
+            Command::Loaded(Vec::new()),
         ],
     }
 }

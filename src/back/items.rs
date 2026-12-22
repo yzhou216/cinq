@@ -5,20 +5,24 @@
 //! Changes to vectors and maps that move their items instead of cloning
 //! them
 
+#[cfg(test)]
+mod tests;
+
 use std::{collections::HashMap, hash::Hash};
 
 /// Returns the items with the one at an index changed, or unchanged when
-/// the index is past the end
+/// the index is past the end.  The item leaves its place for the change
+/// and comes back to it, swapped with the last item and back, so that no
+/// other item moves.
 pub(super) fn replaced<T>(items: Vec<T>, index: usize, change: impl FnOnce(T) -> T) -> Vec<T> {
-    let mut change = Some(change);
+    let mut items = items;
+    if index < items.len() {
+        let item = items.swap_remove(index);
+        items.push(change(item));
+        let last = items.len() - 1;
+        items.swap(index, last);
+    }
     items
-        .into_iter()
-        .enumerate()
-        .map(|(at, item)| match change.take_if(|_| at == index) {
-            Some(change) => change(item),
-            None => item,
-        })
-        .collect()
 }
 
 pub(super) fn replaced_where<T>(

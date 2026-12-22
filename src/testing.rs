@@ -11,7 +11,7 @@ use futures::channel::mpsc;
 use itertools::Itertools;
 use tempfile::TempDir;
 
-use crate::back::{Command, Cue, CueId, CueList, Kind, Load, Media, Workspace, load_each};
+use crate::back::{Command, Cue, CueId, CueList, Found, Kind, Load, Media, Workspace, load_each};
 
 /// Returns a workspace with one list of cues, none of whose files has loaded
 pub(crate) fn fresh(cues: Vec<Cue>) -> Workspace {
@@ -39,7 +39,12 @@ pub(crate) fn silent(seconds: f32) -> Media {
 /// Returns the command that records that `file` of cue `id` has loaded as
 /// `media`
 pub(crate) fn loaded(id: u32, file: &str, media: Media) -> Command {
-    Command::Loaded {
+    Command::Loaded(vec![found(id, file, media)])
+}
+
+/// Returns what reading `file` of cue `id` found, when it found `media`
+pub(crate) fn found(id: u32, file: &str, media: Media) -> Found {
+    Found {
         cue: CueId(id),
         file: file.to_owned(),
         media,
@@ -89,17 +94,14 @@ pub(crate) fn group(id: u32) -> Cue {
     Cue::new(CueId(id), id.to_string(), Kind::Group, "Group").build()
 }
 
-/// Reads every file of `loads` on this thread and returns the commands
-/// that record what reading found, in the order of the cues
-pub(crate) fn load_files(loads: Vec<Load>) -> Vec<Command> {
+/// Reads every file of `loads` on this thread and returns what reading
+/// found, in the order of the cues
+pub(crate) fn load_files(loads: Vec<Load>) -> Vec<Found> {
     let (sender, mut receiver) = mpsc::unbounded();
     load_each(loads, sender);
     iter::from_fn(|| receiver.try_recv().ok())
         .flatten()
-        .sorted_by_key(|command| match command {
-            Command::Loaded { cue, .. } => cue.0,
-            _ => 0,
-        })
+        .sorted_by_key(|found| found.cue.0)
         .collect()
 }
 

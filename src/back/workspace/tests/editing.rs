@@ -7,6 +7,7 @@ mod numbering;
 mod running;
 
 use super::*;
+use crate::testing::found;
 
 #[test]
 fn show_mode_blocks_edits_but_not_playback() {
@@ -80,6 +81,32 @@ fn loading_ignores_a_file_that_has_been_replaced() {
         .apply(GO)
         .apply(not_found(1));
     assert!(playing.active_of(CueId(1)).is_some());
+}
+
+#[test]
+fn files_read_together_are_recorded_as_if_each_had_come_alone() {
+    let fired = lists_of(vec![
+        vec![continuing_after(1, 2.0), audio(2), audio(3)],
+        vec![audio(4)],
+    ])
+    .apply(GO)
+    .apply(edit(3, Edit::File("other.ogg".to_owned())));
+    let failed = Media::Failed("file not found".to_owned());
+    let together = fired.apply(Command::Loaded(vec![
+        found(1, "sound.ogg", failed.clone()),
+        found(2, "sound.ogg", sound(5.0)),
+        found(3, "sound.ogg", sound(5.0)),
+        found(4, "sound.ogg", failed.clone()),
+        found(4, "sound.ogg", sound(7.0)),
+    ]));
+    // Run that could not start ends and its chain plays on
+    assert_eq!(running(&together), [2]);
+    let media = |id| together.cue(CueId(id)).map(|cue| cue.media.clone());
+    assert_eq!(media(1), Some(failed));
+    assert_eq!(media(2), Some(sound(5.0)));
+    // Cue given another file since keeps waiting for it
+    assert_eq!(media(3), Some(Media::Unloaded));
+    assert_eq!(media(4), Some(sound(7.0)));
 }
 
 #[test]

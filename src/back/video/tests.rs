@@ -32,8 +32,8 @@ use super::{
 };
 use crate::{
     back::{
-        Clip, Cue, CueId, Kind, Load, Picture, READY_AHEAD, Video, Workspace, cue::clip::Loop,
-        workspace::tests::GO,
+        Clip, Command, Cue, CueId, Kind, Load, Picture, READY_AHEAD, Video, Workspace,
+        cue::clip::Loop, workspace::tests::GO,
     },
     testing::{fresh, load_files},
     waiting,
@@ -50,8 +50,8 @@ fn showing(path: &Path, kind: Kind) -> Workspace {
 fn showing_cues(path: &Path, cues: Vec<Cue>) -> Workspace {
     let directory = path.parent().expect("the file is in a directory");
     let workspace = fresh(cues).directory(directory);
-    let loads = load_files(Load::all(&workspace, workspace.unloaded()));
-    loads.into_iter().fold(workspace, Workspace::apply)
+    let found = load_files(Load::all(&workspace, workspace.unloaded()));
+    workspace.apply(Command::Loaded(found))
 }
 
 /// Returns `workspace` once `video` has caught up with it and made ready

@@ -11,7 +11,9 @@ pub use groups::Groups;
 
 use std::collections::HashSet;
 
-use crate::back::{Cue, CueId, Edit, Kind, Media, Place, Stamp, items::replaced_where};
+use crate::back::{
+    Cue, CueId, Edit, Found, IdMap, Kind, Media, Place, Stamp, items::replaced_where,
+};
 
 #[derive(Debug, Clone)]
 pub struct CueList {
@@ -144,6 +146,19 @@ impl CueList {
 
     pub(in crate::back) fn loaded(self, id: CueId, media: Media, seen: Option<Stamp>) -> Self {
         self.with_cue(id, |cue| Cue { media, seen, ..cue })
+    }
+
+    /// Records what loading their files found for the cues of `found`, in
+    /// one pass over the list that changes those cues alone
+    pub(in crate::back) fn with_found(self, found: &IdMap<Found>) -> Self {
+        let mut cues = self.cues;
+        cues.iter_mut()
+            .filter_map(|cue| Some((found.get(&cue.id)?, cue)))
+            .for_each(|(found, cue)| {
+                cue.media = found.media.clone();
+                cue.seen = found.seen;
+            });
+        Self { cues, ..self }
     }
 
     fn with_cue(self, id: CueId, change: impl FnOnce(Cue) -> Cue) -> Self {

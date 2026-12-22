@@ -6,7 +6,7 @@ use image::{Rgba, RgbaImage};
 
 use super::{GO, patiently, readied, showing, still::slide, synced};
 use crate::{
-    back::{CueId, Kind, Load, Video, Workspace},
+    back::{Command, CueId, Kind, Load, Video},
     testing::load_files,
 };
 
@@ -34,7 +34,7 @@ fn picture_made_ready_ahead_follows_its_file_when_the_file_is_replaced_before_go
         .expect("the picture can be replaced");
     // The media watch finds the change and the cue reads the file again
     let reread = load_files(Load::all(&waiting, waiting.to_recheck()));
-    let waiting = reread.into_iter().fold(waiting, Workspace::apply);
+    let waiting = waiting.apply(Command::Loaded(reread));
     let (_, picture) = synced(&mut video, waiting.apply(GO));
     let (_, picture) = picture.expect("the picture comes due");
     assert_eq!(picture.pixels[..4], [0, 0, 255, 255]);
