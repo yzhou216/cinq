@@ -68,6 +68,18 @@ impl<'a> Rig<'a> {
         }
     }
 
+    /// Builds the widget anew from `element`, keeping the state of its tree,
+    /// as iced does after each update
+    pub(in crate::front::view) fn rebuilt(&mut self, element: Element<'a, Message>) {
+        self.element = element;
+        self.tree.diff(&self.element);
+        self.node = self.element.as_widget_mut().layout(
+            &mut self.tree,
+            &self.renderer,
+            &layout::Limits::new(Size::ZERO, self.size),
+        );
+    }
+
     pub(in crate::front::view) fn send_at(&mut self, event: &Event, cursor: mouse::Cursor) -> Run {
         let mut messages = Vec::new();
         let mut shell = Shell::new(&mut messages);

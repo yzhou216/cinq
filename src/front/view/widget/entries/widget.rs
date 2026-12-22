@@ -51,7 +51,9 @@ impl Widget<Message, Theme, Renderer> for Entries<'_> {
         let range = if whole {
             0..self.count
         } else {
-            want.start.min(self.count)..want.end.min(self.count)
+            // List that shrank past the range wanted builds as many entries at its end
+            let end = want.end.min(self.count);
+            want.start.min(end.saturating_sub(want.len()))..end
         };
         let (node, uniform) = self.arrange(tree, renderer, limits, range, height);
         let (node, whole) = if uniform || whole {

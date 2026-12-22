@@ -153,3 +153,26 @@ fn a_short_column_builds_every_entry() {
     let count = |element| scrolled(&mut Rig::sized(element, WINDOW), 0.0).texts.len();
     assert_eq!(count(windowed(10)), count(whole(10)));
 }
+
+#[test]
+fn a_list_scrolled_to_its_end_shows_its_end_once_it_shrinks() {
+    let mut near = Rig::sized(windowed(200), WINDOW);
+    let _ = scrolled(&mut near, 1.0e9);
+    near.rebuilt(windowed(80));
+    let _ = near.send(&iced::Event::Window(window::Event::RedrawRequested(
+        Instant::now(),
+    )));
+    let mut peek = Peek::default();
+    near.operate(&mut peek);
+    let full = scrolled(&mut Rig::sized(whole(80), WINDOW), 1.0e9);
+    let seen = |peek: &Peek| {
+        let view = peek.view.expect("the column scrolls");
+        peek.texts
+            .iter()
+            .filter(|(bounds, _)| bounds.intersects(&view))
+            .map(|(_, text)| text.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(seen(&peek).iter().any(|text| text == "Entry 79"));
+    assert_eq!(seen(&peek), seen(&full));
+}

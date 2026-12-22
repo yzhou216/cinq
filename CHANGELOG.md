@@ -483,6 +483,10 @@ Major changes and improvements in each release of cinq, newest first.
 - cinq says on standard error when it cannot catch the signals that end it, as
   Control+c.  Before, it said nothing, and such a signal ended cinq at once,
   without waiting for its files or leaving the problems screen.
+- cinq no longer ends when many cues stop at once while more than 64 are
+  running and the list of running cues in the sidebar is scrolled towards its
+  end.  Before, a list left shorter than its first entry in view ended the
+  program, and with it the sound, video, and light of the show.
 
 ## v0.1.8
 
