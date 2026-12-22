@@ -51,7 +51,8 @@ impl App {
     /// The show that was on screen keeps its own unsaved changes, which the
     /// keeper keeps as they happen.  A show opened again while it is on
     /// screen with unsaved changes brings back the changes on screen, since
-    /// its kept file may still wait for the newest of them.
+    /// its kept file may still wait for the newest of them.  Show mode stays
+    /// as it was, and locks the show opened once its kept changes are back.
     pub(in crate::front::update) fn opened(self, read: Read) -> Self {
         let name = read
             .file
@@ -66,8 +67,10 @@ impl App {
                 // again brings back, as starting cinq without a show does
                 // for a new show
                 let told = (self.show.unsaved() && !again).then(|| self.kept_note());
+                let locked = self.workspace.show_mode();
                 self.replaced_by(workspace, read.file)
                     .with_kept(kept, &name, &saved)
+                    .send(Command::ShowMode(locked))
                     .starting(told)
             }
             Err(problem) => Self {

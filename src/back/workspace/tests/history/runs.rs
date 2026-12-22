@@ -5,7 +5,6 @@
 use super::*;
 
 #[test]
-#[ignore = "moving standby forgets the change that redo makes again"]
 fn moving_standby_after_an_undo_leaves_the_change_to_redo() {
     let undone = workspace(vec![audio(1), audio(2), audio(3)])
         .apply(rename(1, "Storm"))
@@ -13,6 +12,20 @@ fn moving_standby_after_an_undo_leaves_the_change_to_redo() {
         .apply(move_standby(3));
     assert!(undone.redoable().is_some());
     assert_eq!(name(&undone.apply(Command::Redo), 1), Some("Storm"));
+}
+
+#[test]
+fn moving_standby_after_an_undo_drops_the_move_of_standby_that_redo_held() {
+    let undone = workspace(vec![audio(1), audio(2), audio(3)])
+        .apply(rename(1, "Storm"))
+        .apply(move_standby(2))
+        .apply(Command::Undo)
+        .apply(Command::Undo)
+        .apply(move_standby(3));
+    let redone = undone.apply(Command::Redo);
+    assert_eq!(name(&redone, 1), Some("Storm"));
+    assert_eq!(standby(&redone), Some(3));
+    assert!(redone.redoable().is_none());
 }
 
 #[test]

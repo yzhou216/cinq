@@ -104,7 +104,7 @@ fn a_paste_into_another_show_drops_the_levels_of_names_that_are_not_unique() {
 }
 
 #[test]
-#[ignore = "design choice for the owner: a cut light cue pasted back binds to an instrument added since that took the identity of the one it set"]
+#[ignore = "design choice for the owner, left: a cut light cue pasted back binds to an instrument added since that took the identity of the one it set"]
 fn a_cut_light_cue_pasted_back_does_not_set_an_instrument_that_took_the_identity_of_another() {
     let app = App {
         workspace: lit_show(&["One", "Spot"], &[2]),

@@ -35,7 +35,7 @@ fn lands(names: &[&str], text: &str) -> Option<u32> {
 }
 
 #[test]
-#[ignore = "a search tells a composed letter from the same letter written as two"]
+#[ignore = "known bug, left: a search tells a composed letter from the same letter written as two, and Unicode normalization needs a new dependency that the owner picks"]
 fn a_letter_typed_composed_finds_the_same_letter_written_as_two() {
     // A name from a file made on Darwin may hold the accent apart
     assert_eq!(lands(&["Intro", "Cafe\u{301} scene"], "caf\u{e9}"), Some(2));

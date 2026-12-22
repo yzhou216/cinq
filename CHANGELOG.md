@@ -468,6 +468,11 @@ Major changes and improvements in each release of cinq, newest first.
   running and the list of running cues in the sidebar is scrolled towards its
   end.  Before, a list left shorter than its first entry in view ended the
   program, and with it the sound, video, and light of the show.
+- Show mode stays on when another show opens, and locks the show opened
+  once its unsaved changes are back.  Before, opening a show turned show
+  mode off, so that the keys could edit the show opened at once.
+- Putting a cue on standby after an undo leaves the change for redo to make
+  again, as GO does.  Before, it emptied redo.
 
 ## v0.1.8
 

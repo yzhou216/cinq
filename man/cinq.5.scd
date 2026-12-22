@@ -1566,12 +1566,16 @@ page.
 *redo*
 	Redo the change undone last, or as many changes as the count, stopping at
 	the newest.
+	A move of standby since the undo, by GO or by *standby*, leaves the
+	changes to redo, except the moves of that standby.
 	The status bar tells it as *undo* does.
 
 *open*
 	Open a show that the file chooser of the desktop picks.
 	The show on screen keeps its unsaved changes, as *cinq-show*(5)
 	describes.
+	Show mode stays on or off as it was, so that a show opened in show mode
+	is locked as well.
 	While the show has no file and no cues, and no field has the keyboard, the
 	status bar hints this key, and the hint gives way right after those of
 	*next_list*, *next_tab*, and *hint*, before any key that acts.

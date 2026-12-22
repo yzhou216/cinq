@@ -153,7 +153,7 @@ fn video_whose_edit_list_is_of_several_edits_plays_whole() {
 }
 
 #[test]
-#[ignore = "an empty edit that delays the start is not read, as no sound could follow it"]
+#[ignore = "known bug, left: an empty edit that delays the start is not read, as the sound cannot be delayed to follow it; cinq-show(5) lists it under BUGS"]
 fn video_whose_edit_list_starts_with_an_empty_edit_plays_late() {
     // A second of nothing, then the five pictures of a sixth of a second
     let seconds = plays(&edited(&[(1000, None), (167, Some(0))])).expect("the video plays");

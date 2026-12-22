@@ -9,7 +9,6 @@ fn locked(app: App) -> App {
 }
 
 #[test]
-#[ignore = "opening a show silently turns show mode off"]
 fn opening_another_show_keeps_show_mode_on() {
     let app = locked(storm()).opened(found(Some(CALM), Some(SHOW), None));
     assert!(app.workspace.show_mode());
@@ -21,4 +20,5 @@ fn kept_changes_come_back_in_a_show_opened_from_show_mode() {
     let app = locked(storm()).opened(found(Some(CALM), Some(SHOW), Some(&kept)));
     let name = app.workspace.cue(CueId(1)).map(|cue| cue.name.as_str());
     assert_eq!(name, Some("Changed"));
+    assert!(app.workspace.show_mode());
 }

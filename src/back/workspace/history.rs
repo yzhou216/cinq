@@ -72,9 +72,19 @@ impl History {
     }
 
     /// Returns the history with a change made, after which redo has nothing
-    /// to make again
+    /// to make again.  A move of standby, which edits no show, leaves redo
+    /// the edits to make again, as GO does, and drops only the moves of that
+    /// standby, which it takes the place of.
     fn recorded(self, change: Change) -> Self {
         let issued = self.issued + 1;
+        let redo = match &change {
+            Change::Standby(moved) => self
+                .redo
+                .into_iter()
+                .filter(|entry| !entry.change.moves_standby_of(moved.list))
+                .collect(),
+            _ => Vec::new(),
+        };
         let mut undo = self.undo;
         let latest = undo.pop_if(|last| {
             !self.ended && self.turn == Some(Turn::Done) && last.change.takes(&change)
@@ -95,7 +105,7 @@ impl History {
         Self {
             turn: kept.as_ref().map(|_| Turn::Done),
             undo: undo.into_iter().chain(kept).collect(),
-            redo: Vec::new(),
+            redo,
             ended: false,
             issued,
             ..self
